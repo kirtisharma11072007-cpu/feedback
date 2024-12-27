@@ -1,4 +1,3 @@
-// Sidebar.jsx
 import React from "react";
 import { Link } from "react-router-dom";
 import "../styles/Sidebar.css";
@@ -12,8 +11,8 @@ const Sidebar = () => {
       <nav className="sidebar-nav">
         <ul className="sidebar-list">
           <li>
-            <Link to="/" className="sidebar-link">
-              LOGIN
+            <Link to="/" className="sidebar-link active">
+              Login
             </Link>
           </li>
           <li>

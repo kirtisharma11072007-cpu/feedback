@@ -1,11 +1,14 @@
 /* Sidebar.css */
 .sidebar {
-  background-color: #2d3748; 
+  background-color: #2d3748;
   color: white;
-  width: 16rem; /* 64 units width */
+  width: 16rem; /* Sidebar width */
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  position: sticky;
+  top: 0;
+  height: 135vh; /* Full height of the screen */
+  z-index: 10; /* Ensures the sidebar stays on top */
 }
 
 .sidebar-header {
@@ -35,7 +38,7 @@
 .sidebar-link {
   display: block;
   padding: 0.5rem 1rem;
-  border-radius: 0.375rem; /* rounded */
+  border-radius: 0.375rem;
   text-decoration: none;
   color: white;
   transition: background-color 0.3s ease;
@@ -43,4 +46,13 @@
 
 .sidebar-link:hover {
   background-color: #4a5568; /* hover:bg-gray-700 */
+}
+
+/* Main content styling */
+.main-content {
+  margin-left: 16rem; /* Sidebar width */
+  padding: 2rem;
+  min-height: 100vh;
+  overflow-y: auto; /* Handle overflow if content exceeds */
+  background-color: #f7fafc; /* Background color for content area */
 }

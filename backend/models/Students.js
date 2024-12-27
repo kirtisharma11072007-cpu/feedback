@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 
 const StudentSchema = new mongoose.Schema({
   name: { type: String, required: true },
-  roll_no: { type: String, required: true },
+  rollNo: { type: String, required: true },
   university_roll_no: { type: String, required: true }, // New field
   branch: { type: String, required: true },
   class: { type: String, required: true },
