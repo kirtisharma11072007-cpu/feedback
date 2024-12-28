@@ -1,16 +1,18 @@
 import React from "react";
 import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
-import "@coreui/coreui/dist/css/coreui.min.css"; // For CoreUI styling
+import "@coreui/coreui/dist/css/coreui.min.css";
 import StudentDetails from "./components/StudentDetails";
 import SubjectSelection from "./components/SubjectSelection";
+import Login from "./components/Login";
 import FeedbackForm from "./components/FeedbackForm";
-import Thankyou from "./components/Thankyou"
+import Thankyou from "./components/Thankyou";
+import Register from "./components/Regsiter";
 
 const App = () => {
   const steps = {
-    "/": 1, // Step 1: Login (Student Details)
-    "/subject-selection": 2, // Step 2: Select Subjects
-    "/feedback": 3, // Step 3: Feedback Form
+    "/": 1,
+    "/subject-selection": 2,
+    "/feedback": 3,
   };
 
   const currentStep = steps[window.location.pathname] || 0;
@@ -19,6 +21,8 @@ const App = () => {
   return (
     <Router>
       <Routes>
+      <Route path="/register" element={<Register />} />
+        <Route path="/login" element={<Login />} />
         <Route path="/" element={<StudentDetails />} />
         <Route path="/subject-selection" element={<SubjectSelection />} />
         <Route path="/feedback" element={<FeedbackForm />} />

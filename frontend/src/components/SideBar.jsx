@@ -11,7 +11,7 @@ const Sidebar = () => {
       <nav className="sidebar-nav">
         <ul className="sidebar-list">
           <li>
-            <Link to="/" className="sidebar-link active">
+            <Link to="/login  " className="sidebar-link active">
               Login
             </Link>
           </li>
