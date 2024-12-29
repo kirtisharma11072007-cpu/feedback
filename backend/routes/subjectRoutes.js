@@ -10,9 +10,11 @@ router.get('/:id', async (req, res) => {
 
 router.get('/', async (req, res) => {
   const { branch, year } = req.query;
+  console.log(branch, year,13);
 
   try {
     const subjects = await Subject.find({ branch, year });
+    console.log(subjects);
     res.json(subjects);
   } catch (error) {
     console.error('Error fetching subjects:', error);

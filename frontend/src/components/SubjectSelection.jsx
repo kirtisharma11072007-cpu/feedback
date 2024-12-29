@@ -1,10 +1,14 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import React, { useEffect, useContext, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import Sidebar from "./SideBar";
 import { CFormCheck } from "@coreui/react";
+import StudentContext from "./StudentContext";
 
 const SubjectSelection = () => {
+  const { studentDetails, setStudentDetails } = useContext(StudentContext);
+  const { branch, classYear, name, rollNo } = studentDetails;
+  console.log(branch, classYear, name, rollNo);
   const [subjects, setSubjects] = useState([]);
   const [selectedSubjects, setSelectedSubjects] = useState({
     main: [],
@@ -12,11 +16,8 @@ const SubjectSelection = () => {
   });
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const location = useLocation();
   const navigate = useNavigate();
 
-  const { studentId, branch, classYear, name, rollNo } = location.state || {};
-  console.log(studentId, branch, classYear, name, rollNo,"studentId, branch, classYear, name, rollNo");
   useEffect(() => {
     if (!branch || !classYear) {
       console.error("Branch or Class Year is missing!");
@@ -75,33 +76,42 @@ const SubjectSelection = () => {
       return;
     }
 
+    if (!rollNo) {
+      setErrorMessage("Student ID (Roll No) is missing.");
+      return;
+    }
+
     try {
-      const formattedSubjects = [
-        ...selectedSubjects.main,
-        ...selectedSubjects.elective,
-      ];
+      const formattedSubjects = {
+        main: selectedSubjects.main.map((subject) => ({
+          subject_id: subject.subject_id,
+          subject_name: subject.subject_name,
+        })),
+        elective: selectedSubjects.elective.map((subject) => ({
+          subject_id: subject.subject_id,
+          subject_name: subject.subject_name,
+        })),
+      };
 
-      const response = await axios.put(
-        `http://localhost:5000/api/students/${studentId}`,
-        { subjects: formattedSubjects }
-      );
+      setStudentDetails((prevData) => ({
+        ...prevData,
+        subjects: formattedSubjects,
+      }));
 
-      // Navigate to the feedback page, passing selected subjects and student data
-      navigate("/feedback", { state: { studentId, selectedSubjects } });
+      navigate("/feedback");
     } catch (error) {
       setErrorMessage("Error saving subjects. Please try again later.");
     }
   };
 
   const handlePrevious = () => {
-    navigate("/", { state: { studentId, name, rollNo, branch, classYear } });
+    navigate("/");
   };
 
   return (
     <div className="flex h-screen">
       <Sidebar />
       <main className="flex-1 bg-gray-50 p-6">
-        {/* Steps Indicator */}
         <div className="mb-6">
           <div className="relative pt-1">
             <div className="flex mb-2 items-center justify-between">
@@ -133,7 +143,6 @@ const SubjectSelection = () => {
           </div>
         </div>
 
-        {/* Student Information (Compact Inline Layout) */}
         <div className="bg-white p-4 rounded-lg shadow-lg mb-8">
           <div className="flex justify-between text-lg text-gray-700">
             <div>
@@ -151,7 +160,6 @@ const SubjectSelection = () => {
           </div>
         </div>
 
-        {/* Subject Selection */}
         <div className="mb-8">
           <h3 className="text-xl font-semibold text-gray-800">Main Subjects</h3>
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -163,7 +171,7 @@ const SubjectSelection = () => {
                   className="flex items-center space-x-3 p-4 border rounded-lg shadow-sm hover:bg-blue-50"
                 >
                   <CFormCheck
-                    id={`main-subject-${subject._id}`} // Unique id for accessibility
+                    id={`main-subject-${subject._id}`}
                     label={subject.name}
                     checked={selectedSubjects.main.some(
                       (item) => item.subject_id === subject._id
@@ -176,7 +184,6 @@ const SubjectSelection = () => {
           </div>
         </div>
 
-        {/* Elective Subjects */}
         <div>
           <h3 className="text-xl font-semibold text-gray-800">
             Elective Subjects
@@ -190,7 +197,7 @@ const SubjectSelection = () => {
                   className="flex items-center space-x-3 p-4 border rounded-lg shadow-sm hover:bg-blue-50"
                 >
                   <CFormCheck
-                    id={`elective-subject-${subject._id}`} // Unique id for accessibility
+                    id={`elective-subject-${subject._id}`}
                     label={subject.name}
                     checked={selectedSubjects.elective.some(
                       (item) => item.subject_id === subject._id
@@ -205,7 +212,6 @@ const SubjectSelection = () => {
           </div>
         </div>
 
-        {/* Submit Button */}
         <div className="mt-8 text-center">
           <button
             onClick={handleSubmit}
@@ -223,7 +229,6 @@ const SubjectSelection = () => {
           )}
         </div>
 
-        {/* Previous Button */}
         <div className="mt-4 text-center">
           <button
             onClick={handlePrevious}
@@ -238,23 +243,3 @@ const SubjectSelection = () => {
 };
 
 export default SubjectSelection;
-
-// <div className="bg-white p-6 rounded-lg shadow-lg mb-8">
-//   <div className="text-center">
-//     <h2 className="text-xl font-semibold text-blue-700">Student Information</h2>
-//     <div className="mt-4">
-//       <p className="text-lg text-gray-700">
-//         <strong>Name:</strong> {name}
-//       </p>
-//       <p className="text-lg text-gray-700">
-//         <strong>Roll No:</strong> {rollNo}
-//       </p>
-//       <p className="text-lg text-gray-700">
-//         <strong>Branch:</strong> {branch}
-//       </p>
-//       <p className="text-lg text-gray-700">
-//         <strong>Class Year:</strong> {classYear}
-//       </p>
-//     </div>
-//   </div>
-// </div>;

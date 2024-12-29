@@ -12,6 +12,7 @@ const FeedbackSchema = new mongoose.Schema({
       ]
     }
   ],
+  additional_feedback: {type: String, default: null},
   submitted_at: { type: Date, default: Date.now },
 });
 

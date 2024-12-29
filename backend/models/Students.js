@@ -3,18 +3,25 @@ const mongoose = require("mongoose");
 const StudentSchema = new mongoose.Schema({
   name: { type: String, required: true },
   rollNo: { type: String, required: true },
-  university_roll_no: { type: String, required: true }, // New field
+  universityRollNo: { type: String, required: true },
   branch: { type: String, required: true },
-  class: { type: String, required: true },
-  division: { type: String, required: true }, 
-  batch: { type: String, required: true }, 
-  subjects: [
-    {
-      subject_id: { type: mongoose.Schema.Types.ObjectId, ref: "Subject" },
-      subject_name: String,
-      type: { type: String, enum: ["main", "elective"] },
-    },
-  ],
+  classYear: { type: String, required: true },
+  section: { type: String, required: true },
+  
+  subjects: {
+    main: [
+      {
+        subject_id: { type: mongoose.Schema.Types.ObjectId, ref: "Subject" },
+        subject_name: String, // Name of the main subject
+      },
+    ],
+    elective: [
+      {
+        subject_id: { type: mongoose.Schema.Types.ObjectId, ref: "Subject" },
+        subject_name: String, // Name of the elective subject
+      },
+    ],
+  },
 });
 
 module.exports = mongoose.model("Student", StudentSchema);
