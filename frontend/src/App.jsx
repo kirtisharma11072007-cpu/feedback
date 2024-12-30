@@ -1,11 +1,10 @@
-import React from "react";
 import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
 import "@coreui/coreui/dist/css/coreui.min.css"; // For CoreUI styling
 import StudentDetails from "./components/StudentDetails";
 import SubjectSelection from "./components/SubjectSelection";
 import FeedbackForm from "./components/FeedbackForm";
 import Thankyou from "./components/Thankyou";
-import Login from "./components/Login"; // Ensure this path is correct
+import Login from "./components/Login"; 
 
 import { StudentProvider } from "./components/StudentContext";
 import Register from "./components/Regsiter";

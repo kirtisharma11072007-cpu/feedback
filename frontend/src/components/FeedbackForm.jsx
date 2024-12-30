@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from "react";
+import { useState, useEffect, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import Sidebar from "./SideBar";
@@ -7,7 +7,7 @@ import StudentContext from "./StudentContext";
 
 const FeedbackForm = () => {
   const { studentDetails } = useContext(StudentContext);
-  const { branch, classYear, name, rollNo } = studentDetails; // Access context
+  const { branch, classYear, name, rollNo } = studentDetails;
   const [teachersBySubject, setTeachersBySubject] = useState({});
   const [feedback, setFeedback] = useState({});
   const [additionalFeedback, setAdditionalFeedback] = useState("");
@@ -35,13 +35,14 @@ const FeedbackForm = () => {
           "http://localhost:5000/api/teachers/bySectionBranchYear",
           {
             branch: studentDetails.branch,
-            section: studentDetails.section,
+            division: studentDetails.division,
             year: studentDetails.classYear,
+            batches: studentDetails.batches,
           }
         );
 
         const teachersMap = response.data.reduce((acc, teacher) => {
-          const subjectId = teacher.subject_id?._id || teacher.subject_id; // Handle object or string
+          const subjectId = teacher.subject_id?._id || teacher.subject_id;
           if (!acc[subjectId]) acc[subjectId] = [];
           acc[subjectId].push(teacher);
           return acc;
@@ -51,7 +52,7 @@ const FeedbackForm = () => {
       } catch (error) {
         console.error("Error fetching teachers:", error);
       } finally {
-        setLoading(false);
+        setLoading(false); 21
       }
     };
 
@@ -125,6 +126,21 @@ const FeedbackForm = () => {
                 Step 3: Feedback & Submit
               </span>
             </div>
+
+            <div className="flex mb-2">
+              <div className="w-full h-2 bg-gray-300 rounded-full">
+                <div
+                  className="h-full bg-blue-600 rounded-full transition-all ease-in-out"
+                  style={{ width: "100%" }}
+                ></div>
+              </div>
+            </div>
+
+            <div className="flex justify-between text-xs text-gray-600">
+              <div>Step 1</div>
+              <div>Step 2</div>
+              <div>Step 3</div>
+            </div>
           </div>
         </div>
 
@@ -145,42 +161,23 @@ const FeedbackForm = () => {
           </div>
         </div>
 
-        <div className="mb-6">
-          <h3 className="text-lg font-semibold text-gray-800">Subjects and Teachers</h3>
-          <table className="table-auto w-full border-collapse border border-gray-300 mb-4">
-            <thead>
-              <tr>
-                <th className="border border-gray-300 px-4 py-2">Subject</th>
-                <th className="border border-gray-300 px-4 py-2">Teacher</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...studentDetails.subjects.main, ...studentDetails.subjects.elective].map(
-                (subject) => (
-                  <tr key={subject.subject_id}>
-                    <td className="border border-gray-300 px-4 py-2">{subject.subject_name}</td>
-                    <td className="border border-gray-300 px-4 py-2">
-                      {teachersBySubject[subject.subject_id]?.map((teacher) => (
-                        <div key={teacher._id}>Teacher Name: {teacher.name}</div>
-                      )) || "No teacher assigned"}
-                    </td>
-                  </tr>
-                )
-              )}
-            </tbody>
-          </table>
-        </div>
 
         <div className="overflow-x-auto">
-          <table className="table-auto w-full border-collapse border border-gray-300">
+          <table className="table-auto w-full border-collapse border border-gray-300 text-sm">
             <thead>
-              <tr>
-                <th className="border border-gray-300 px-4 py-2">#</th>
-                <th className="border border-gray-300 px-4 py-2">Question</th>
+              <tr className="bg-gray-200 text-gray-700">
+                <th className="border border-gray-300 px-2 py-2">#</th>
+                <th className="border border-gray-300 px-2 py-2">Question</th>
                 {[...studentDetails.subjects.main, ...studentDetails.subjects.elective].map(
                   (subject) => (
-                    <th key={subject.subject_id} className="border border-gray-300 px-4 py-2">
-                      {subject.subject_name}
+                    <th
+                      key={subject.subject_id}
+                      className="border border-gray-300 px-2 py-2 text-center"
+                    >
+                      <div className="text-sm font-semibold">{subject.subject_name}</div>
+                      <div className="text-xs text-gray-600">
+                        {teachersBySubject[subject.subject_id]?.[0]?.name || "No teacher"}
+                      </div>
                     </th>
                   )
                 )}
@@ -188,28 +185,45 @@ const FeedbackForm = () => {
             </thead>
             <tbody>
               {questions.map((question, questionIndex) => (
-                <tr key={questionIndex}>
-                  <td className="border border-gray-300 px-4 py-2">{questionIndex + 1}</td>
-                  <td className="border border-gray-300 px-4 py-2">{question}</td>
+                <tr key={questionIndex} className="hover:bg-gray-100">
+                  <td className="border border-gray-300 px-2 py-1 text-center">
+                    {questionIndex + 1}
+                  </td>
+                  <td className="border border-gray-300 px-2 py-1 text-gray-700">
+                    {question}
+                  </td>
                   {[...studentDetails.subjects.main, ...studentDetails.subjects.elective].map(
                     (subject) => (
-                      <td key={subject.subject_id} className="border border-gray-300 px-4 py-2">
+                      <td
+                        key={subject.subject_id}
+                        className="border border-gray-300 px-2 py-1 text-center"
+                      >
                         <div className="flex justify-center space-x-2">
                           {[1, 2, 3, 4, 5].map((rating) => (
-                            <CFormCheck
-                              type="radio"
+                            <div
                               key={rating}
-                              id={`rating-${subject.subject_id}-${questionIndex}-${rating}`}
-                              name={`rating-${subject.subject_id}-${questionIndex}`}
-                              value={rating}
-                              label={rating.toString()}
-                              checked={
-                                feedback[subject.subject_id]?.[questionIndex] === rating
-                              }
-                              onChange={() =>
-                                handleRatingChange(subject.subject_id, questionIndex, rating)
-                              }
-                            />
+                              className="flex flex-col items-center text-xs space-y-1"
+                            >
+                              <CFormCheck
+                                type="radio"
+                                id={`rating-${subject.subject_id}-${questionIndex}-${rating}`}
+                                name={`rating-${subject.subject_id}-${questionIndex}`}
+                                value={rating}
+                                className="h-3 w-3 accent-blue-500"
+                                checked={
+                                  feedback[subject.subject_id]?.[questionIndex] === rating
+                                }
+                                onChange={() =>
+                                  handleRatingChange(subject.subject_id, questionIndex, rating)
+                                }
+                              />
+                              <label
+                                htmlFor={`rating-${subject.subject_id}-${questionIndex}-${rating}`}
+                                className="text-gray-600"
+                              >
+                                {rating}
+                              </label>
+                            </div>
                           ))}
                         </div>
                       </td>
@@ -220,6 +234,8 @@ const FeedbackForm = () => {
             </tbody>
           </table>
         </div>
+
+
 
         <div className="mt-6">
           <label
@@ -238,16 +254,13 @@ const FeedbackForm = () => {
           />
         </div>
 
-        <div className="mt-4 text-center">
+        <div className="mt-4 flex justify-between items-center">
           <button
             onClick={handlePrevious}
             className="bg-gray-600 text-white py-2 px-6 rounded-lg"
           >
             Previous
           </button>
-        </div>
-
-        <div className="mt-4 flex justify-end">
           <button
             onClick={handleSubmit}
             className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
@@ -255,6 +268,7 @@ const FeedbackForm = () => {
             Submit Feedback
           </button>
         </div>
+
       </main>
     </div>
   );

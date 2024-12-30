@@ -1,4 +1,4 @@
-import React, { useEffect, useContext, useState } from "react";
+import { useEffect, useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import Sidebar from "./SideBar";
@@ -7,7 +7,7 @@ import StudentContext from "./StudentContext";
 
 const SubjectSelection = () => {
   const { studentDetails, setStudentDetails } = useContext(StudentContext);
-  const { branch, classYear, name, rollNo } = studentDetails;
+  const { branch, classYear, name, rollNo, universityRollNo, batch, division } = studentDetails;
   console.log(branch, classYear, name, rollNo);
   const [subjects, setSubjects] = useState([]);
   const [selectedSubjects, setSelectedSubjects] = useState({
@@ -143,8 +143,10 @@ const SubjectSelection = () => {
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-lg shadow-lg mb-8">
-          <div className="flex justify-between text-lg text-gray-700">
+        {/* Student Details Section */}
+        <div className="bg-white p-6 rounded-lg shadow-lg mb-8">
+          <h3 className="text-lg font-semibold text-gray-800 mb-4">Student Details</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-gray-700">
             <div>
               <strong>Name:</strong> {name}
             </div>
@@ -157,9 +159,19 @@ const SubjectSelection = () => {
             <div>
               <strong>Class Year:</strong> {classYear}
             </div>
+            <div>
+              <strong>Univ Roll No:</strong> {universityRollNo}
+            </div>
+            <div>
+              <strong>Division:</strong> {division}
+            </div>
+            <div>
+              <strong>Batch:</strong> {batch}
+            </div>
           </div>
         </div>
 
+        {/* Main Subjects Section */}
         <div className="mb-8">
           <h3 className="text-xl font-semibold text-gray-800">Main Subjects</h3>
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -184,10 +196,9 @@ const SubjectSelection = () => {
           </div>
         </div>
 
+        {/* Elective Subjects Section */}
         <div>
-          <h3 className="text-xl font-semibold text-gray-800">
-            Elective Subjects
-          </h3>
+          <h3 className="text-xl font-semibold text-gray-800">Elective Subjects</h3>
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {subjects
               .filter((subject) => subject.type === "elective")
@@ -202,9 +213,7 @@ const SubjectSelection = () => {
                     checked={selectedSubjects.elective.some(
                       (item) => item.subject_id === subject._id
                     )}
-                    onChange={() =>
-                      handleSubjectChange("elective", subject._id)
-                    }
+                    onChange={() => handleSubjectChange("elective", subject._id)}
                     className="form-checkbox h-5 w-5 text-blue-600"
                   />
                 </div>
@@ -212,29 +221,25 @@ const SubjectSelection = () => {
           </div>
         </div>
 
-        <div className="mt-8 text-center">
-          <button
-            onClick={handleSubmit}
-            disabled={
-              loading ||
-              (selectedSubjects.main.length === 0 &&
-                selectedSubjects.elective.length === 0)
-            }
-            className="bg-blue-600 text-white py-2 px-6 rounded-lg disabled:bg-gray-400"
-          >
-            {loading ? "Submitting..." : "Next"}
-          </button>
-          {errorMessage && (
-            <div className="mt-4 text-red-600">{errorMessage}</div>
-          )}
-        </div>
+        {/* Error Message */}
+        {errorMessage && (
+          <div className="mt-4 text-red-600 text-center">{errorMessage}</div>
+        )}
 
-        <div className="mt-4 text-center">
+        {/* Buttons Section */}
+        <div className="mt-8 flex justify-between items-center">
           <button
             onClick={handlePrevious}
             className="bg-gray-600 text-white py-2 px-6 rounded-lg"
           >
             Previous
+          </button>
+          <button
+            onClick={handleSubmit}
+            className="bg-blue-600 text-white py-2 px-6 rounded-lg"
+            disabled={loading}
+          >
+            Next
           </button>
         </div>
       </main>

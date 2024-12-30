@@ -1,4 +1,3 @@
-// models/Teacher.js
 const mongoose = require("mongoose");
 
 const TeacherSchema = new mongoose.Schema({
@@ -11,7 +10,8 @@ const TeacherSchema = new mongoose.Schema({
   subject_name: { type: String, required: true },
   branch: { type: String, required: true },
   year: { type: String, required: true },
-  section: {
+  
+  division: {
     type: String,
     required: true,
   },

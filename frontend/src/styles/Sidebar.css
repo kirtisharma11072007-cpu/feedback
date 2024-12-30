@@ -7,7 +7,7 @@
   flex-direction: column;
   position: sticky;
   top: 0;
-  height: 135vh; /* Full height of the screen */
+  height: 100vh; /* Full height of the screen */
   z-index: 10; /* Ensures the sidebar stays on top */
 }
 

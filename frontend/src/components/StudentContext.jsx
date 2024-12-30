@@ -8,13 +8,14 @@ export const StudentProvider = ({ children }) => {
     rollNo: "",
     universityRollNo: "",
     branch: "",
+    batch: "",
     classYear: "",
-    section: "",
+    division: "",
     subjects: {
       main: [
         {
           subject_id: "",
-          subject_name: "", 
+          subject_name: "",
         },
       ],
       elective: [
@@ -32,8 +33,9 @@ export const StudentProvider = ({ children }) => {
       rollNo: "",
       universityRollNo: "",
       branch: "",
+      batch: "",
       classYear: "",
-      section: "",
+      division: "",
       subjects: {
         main: [
           {

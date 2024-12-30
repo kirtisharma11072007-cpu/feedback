@@ -1,4 +1,3 @@
-// routes/teacherRoutes.js
 const express = require('express');
 const router = express.Router();
 const Teacher = require('../models/Teacher');
@@ -10,16 +9,14 @@ router.get('/', async (req, res) => {
 
 
 router.post("/bySectionBranchYear", async (req, res) => {
-  const { branch, section, year } = req.body;
+  const { branch, division, year } = req.body;
    console.log(req.body,14,"varun");
-  // Validate input
-  if (!branch || !section || !year) {
-    return res.status(400).json({ error: "Branch, section, and year are required." });
+  if (!branch || !division || !year) {
+    return res.status(400).json({ error: "Branch, division, and year are required." });
   }
 
   try {
-    // Query to find teachers matching the branch, section, and year
-    const teachers = await Teacher.find({ branch, section, year })
+    const teachers = await Teacher.find({ branch, division, year })
       .populate("subject_id", "name") // Optional: populate subject details if needed
       .exec();
 
