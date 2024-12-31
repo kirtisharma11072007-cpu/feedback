@@ -1,17 +1,27 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import "../styles/Sidebar.css";
 
-const Sidebar = () => {
+const Sidebar = ({ onToggle }) => {
+  const [isOpen, setIsOpen] = useState(true);
+
+  const toggleSidebar = () => {
+    setIsOpen(!isOpen);
+    onToggle(!isOpen);
+  };
+
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${isOpen ? "open" : "closed"}`}>
+      <button className="sidebar-toggle" onClick={toggleSidebar}>
+        {isOpen ? "Close Sidebar" : "Open Sidebar"}
+      </button>
       <div className="sidebar-header">
-        <h2 className="title">KIET GROUP OF INSTITUTIONS</h2>
+        <h2>KIET GROUP OF INSTITUTIONS</h2>
       </div>
       <nav className="sidebar-nav">
         <ul className="sidebar-list">
           <li>
-            <Link to="/login  " className="sidebar-link active">
+            <Link to="/login" className="sidebar-link">
               Login
             </Link>
           </li>
