@@ -7,7 +7,7 @@ import StudentContext from "./StudentContext";
 
 const FeedbackForm = () => {
   const { studentDetails } = useContext(StudentContext);
-  const { branch, classYear, name, rollNo } = studentDetails;
+  const { branch, classYear, name, rollNo, division, universityRollNo, batch } = studentDetails;
   const [teachersBySubject, setTeachersBySubject] = useState({});
   const [feedback, setFeedback] = useState({});
   const [additionalFeedback, setAdditionalFeedback] = useState("");
@@ -157,6 +157,15 @@ const FeedbackForm = () => {
             </div>
             <div>
               <strong>Class Year:</strong> {classYear}
+            </div>
+            <div>
+              <strong>Univ Roll No:</strong> {universityRollNo}
+            </div>
+            <div>
+              <strong>Division:</strong> {division}
+            </div>
+            <div>
+              <strong>Batch:</strong> {batch}
             </div>
           </div>
         </div>

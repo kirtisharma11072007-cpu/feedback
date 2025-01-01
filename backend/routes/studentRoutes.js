@@ -1,7 +1,6 @@
-// routes/studentRoutes.js
 const express = require("express");
 const router = express.Router();
-const Student = require("../models/Students");
+const Student = require("../models/registers");
 
 router.get("/", async (req, res) => {
   const students = await Student.find().populate("subjects.subject_id");

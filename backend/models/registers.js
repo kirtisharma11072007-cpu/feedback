@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 
-const StudentSchema = new mongoose.Schema({
+const RegisterSchema = new mongoose.Schema({
   name: { type: String, required: true },
   rollNo: { type: String, required: true },
   universityRollNo: { type: String, required: true },
@@ -25,4 +25,4 @@ const StudentSchema = new mongoose.Schema({
   },
 });
 
-module.exports = mongoose.model("Student", StudentSchema);
+module.exports = mongoose.model("Register", RegisterSchema);
