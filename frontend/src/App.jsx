@@ -8,8 +8,8 @@ import Login from "./components/Login";
 import AdminDashboard from "./components/AdminDashboard";
 import PrivateRoute from "./components/private";
 import { StudentProvider } from "./components/StudentContext";
-
-  import Register from "./components/Regsiter";
+import Register from "./components/Regsiter";
+import AllocationForm from "./components/Allocation";
 
 const App = () => {
   const steps = {
@@ -18,8 +18,6 @@ const App = () => {
     "/feedback": 3,
     "/Thankyou": 4,
   };
-
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 alSteps = Object.keys(steps).length;
 
   return (
     <StudentProvider>
@@ -32,7 +30,15 @@ const App = () => {
             <Route path="/subject-selection" element={<SubjectSelection />} />
             <Route path="/feedback" element={<FeedbackForm />} />
             <Route path="/Thankyou" element={<Thankyou />} />
-            <PrivateRoute path="/admin-dashboard" element={<AdminDashboard />} />
+            <Route
+              path="/admin-dashboard"
+              element={
+                <PrivateRoute>
+                  <AdminDashboard />
+                </PrivateRoute>
+              }
+            />
+            <Route path="/allocation" element={<AllocationForm />} />
           </Routes>
         </div>
       </Router>

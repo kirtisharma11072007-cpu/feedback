@@ -1,11 +1,25 @@
-// models/Subject.js
 const mongoose = require('mongoose');
 
-const SubjectSchema = new mongoose.Schema({
-  name: String,
-  type: String,
-  branch: String,
-  year: String,
+const subjectSchema = new mongoose.Schema({
+  compulsion: {
+    type: Boolean,
+    required: true,
+    default: false 
+  },
+  name: {
+    type: String,
+    required: true
+  },
+  part: {
+    type: String,
+    required: true
+  },
+  subjects_abbr: {
+    type: String,
+    required: true
+  }
 });
 
-module.exports = mongoose.model('Subject', SubjectSchema);
+const Subject = mongoose.model('Subject', subjectSchema);
+
+module.exports = Subject;

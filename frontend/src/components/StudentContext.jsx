@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect } from "react";
+import PropTypes from "prop-types";
 
-// Create context for student details and authentication
 const StudentContext = createContext();
 
 export const StudentProvider = ({ children }) => {
@@ -18,28 +18,16 @@ export const StudentProvider = ({ children }) => {
     },
   });
 
-  const [user, setUser] = useState(null); // To store logged-in user data
-  const [isAuthenticated, setIsAuthenticated] = useState(false); // To track authentication status
+  const [user, setUser] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   useEffect(() => {
     const storedUser = JSON.parse(localStorage.getItem("user"));
     if (storedUser) {
-      setUser(storedUser); // Set user from localStorage if exists
-      setIsAuthenticated(true); // Mark user as authenticated
+      setUser(storedUser);
+      setIsAuthenticated(true);
     }
   }, []);
-
-  const login = (userData) => {
-    localStorage.setItem("user", JSON.stringify(userData));
-    setUser(userData);
-    setIsAuthenticated(true);
-  };
-
-  const logout = () => {
-    localStorage.removeItem("user");
-    setUser(null);
-    setIsAuthenticated(false);
-  };
 
   const resetStudentDetails = () => {
     setStudentDetails({
@@ -57,6 +45,25 @@ export const StudentProvider = ({ children }) => {
     });
   };
 
+  const [authState, setAuthState] = useState({
+    token: localStorage.getItem("token") || null,
+    email: null,
+  });
+
+  const login = ({ token, email }) => {
+    setAuthState({ token, email });
+    localStorage.setItem("token", token);
+    localStorage.setItem("user", JSON.stringify({ email }));
+    setIsAuthenticated(true);
+  };
+
+  const logout = () => {
+    setAuthState({ token: null, email: null });
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    setIsAuthenticated(false);
+  };
+
   return (
     <StudentContext.Provider
       value={{
@@ -65,6 +72,7 @@ export const StudentProvider = ({ children }) => {
         resetStudentDetails,
         isAuthenticated,
         user,
+        authState,
         login,
         logout,
       }}
@@ -72,6 +80,10 @@ export const StudentProvider = ({ children }) => {
       {children}
     </StudentContext.Provider>
   );
+};
+
+StudentProvider.propTypes = {
+  children: PropTypes.node.isRequired,
 };
 
 export const useAuth = () => useContext(StudentContext);

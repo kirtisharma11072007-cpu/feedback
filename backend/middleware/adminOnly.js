@@ -1,14 +1,19 @@
-const Register = require("../models/registers"); 
+const jwt = require("jsonwebtoken");
 
-const adminOnly = async (req, res, next) => {
-  const userId = req.userId;
-  const user = await Register.findById(userId);
+const authenticate = (req, res, next) => {
+  const token = req.header("x-auth-token");
 
-  if (!user || user.designation_id.toString() !== "6774debb7bac06f6a97757fe") {
-    return res.status(403).json({ error: "Access denied. Admins only." });
+  if (!token) {
+    return res.status(401).json({ message: "Access denied. No token provided." });
   }
 
-  next();
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.admin = decoded;
+    next();
+  } catch (error) {
+    res.status(400).json({ message: "Invalid token." });
+  }
 };
 
-module.exports = adminOnly;
+module.exports = authenticate;

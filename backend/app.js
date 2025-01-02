@@ -1,28 +1,43 @@
 const express = require('express');
 const mongoose = require('mongoose');
-const bodyParser = require('body-parser');
-const studentRoutes = require('./routes/studentRoutes');
+const registerRoutes = require('./routes/registerRoutes');
 const subjectRoutes = require('./routes/subjectRoutes');
 const feedbackRoutes = require('./routes/feedbackRoutes');
 const branchRoutes = require('./routes/branchRoutes');
 const allocationRoutes = require('./routes/allocationRoutes');
 const authRoutes = require("./routes/authRoutes");
-const cors = require('cors');
+const batchRoutes = require("./routes/batchRoutes");
+const yearsRoutes = require('./routes/yearRoutes');
+const divisionRoutes = require('./routes/divisionRoutes');
+const adminRoutes = require("./routes/adminRoutes");
+
 
 const app = express();
+const bodyParser = require('body-parser');
+const cors = require('cors');
+app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: true }));
+
 const PORT = 5000;
 
 app.use(cors());
 app.use(express.json());
 
 app.use("/auth", authRoutes);
-app.use('/api/students', studentRoutes);
+app.use("/admin", adminRoutes);
+
+app.use('/api/registers', registerRoutes);
 app.use('/api/subjects', subjectRoutes);
 app.use('/api/feedbacks', feedbackRoutes);
 app.use('/api/branches', branchRoutes);
 app.use('/api/allocations', allocationRoutes);
+app.use('/api/batches', batchRoutes);
+app.use("/api/years", yearsRoutes);
+app.use('/api/divisions', divisionRoutes);
 
-mongoose.connect('mongodb://127.0.0.1:27017/collegeDB')
+mongoose.connect('mongodb://127.0.0.1:27017/collegeDB', {
+   serverSelectionTimeoutMS: 30000,
+})
    .then(() => console.log('Connected to MongoDB'))
    .catch(err => console.error('MongoDB connection error:', err));
 

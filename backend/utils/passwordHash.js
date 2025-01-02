@@ -1,11 +1,15 @@
-const bcrypt = require("bcrypt");
+const Admin = require('../models/Admin'); // Correct path to Admin model
 
-(async () => {
-  const password = "123#21";
-  const hashedPassword = await bcrypt.hash(password, 10);
+const bcrypt = require("bcryptjs");
 
-  console.log("Hashed Password:", hashedPassword);
+const hashPasswordAndUpdate = async (plainPassword) => {
+  try {
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(plainPassword, salt);
+    console.log("Hashed Password:", hashedPassword);
+  } catch (error) {
+    console.error("Error generating hashed password:", error);
+  }
+};
 
-  const isMatch = await bcrypt.compare("123#21", hashedPassword); 
-  console.log("Password Match:", isMatch);
-})();
+hashPasswordAndUpdate("PASSWORD");

@@ -1,14 +1,14 @@
 import { Navigate } from "react-router-dom";
-import { useAuth } from "./StudentContext"; // Import the useAuth hook
+import { useAuth } from "./StudentContext";
 
-const PrivateRoute = ({ element, ...rest }) => {
-  const { isAuthenticated, user } = useAuth(); // Access the auth state from context
+const PrivateRoute = ({ children }) => {
+  const { authState } = useAuth();
 
-  if (!isAuthenticated || (user?.designation_id !== "6774debb7bac06f6a97757fe")) {
+  if (!authState.token) {
     return <Navigate to="/login" />;
   }
 
-  return element; // Render the protected element if authenticated
+  return children;
 };
 
 export default PrivateRoute;

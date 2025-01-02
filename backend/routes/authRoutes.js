@@ -1,34 +1,42 @@
-const express = require("express");
-const bcrypt = require("bcrypt");
-const Register = require("../models/registers");
-const adminOnly = require("../middleware/adminOnly");
+const express = require('express');
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
+const Admin = require('../models/Admin');
+const dotenv = require('dotenv');
+
+dotenv.config();
 
 const router = express.Router();
 
+// Login route
 router.post("/login", async (req, res) => {
-    const { email_address, password } = req.body;
+  const { email, password } = req.body;
 
-    try {
-        const user = await Register.findOne({ email_address });
-        if (!user) {
-            return res.status(400).json({ error: "Invalid email or password." });
-        }
+  try {
+    const admin = await Admin.findOne({ email });
 
-        const isPasswordValid = await bcrypt.compare(password, user.password);
-        if (!isPasswordValid) {
-            return res.status(400).json({ error: "Invalid email or password." });
-        }
-
-        if (user.designation_id.toString() !== "6774debb7bac06f6a97757fe") {
-            return res.status(403).json({ error: "Access denied. Admins only." });
-        }
-
-        const token = "fake-jwt-token-for-testing"; // Replace with JWT implementation
-        res.status(200).json({ token, message: "Login successful." });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: "Internal server error." });
+    if (!admin) {
+      return res.status(404).json({ message: "Admin not found" });
     }
+
+    const isMatch = await bcrypt.compare(password, admin.password);
+
+    if (!isMatch) {
+      return res.status(401).json({ message: "Invalid credentials" });
+    }
+
+    // Create a JWT token
+    const token = jwt.sign(
+      { adminId: admin._id, designation_id: admin.designation_id },
+      process.env.JWT_SECRET,
+      { expiresIn: "1h" }
+    );
+
+    res.json({ token, message: "Login successful" });
+  } catch (error) {
+    console.error("Error during login:", error);
+    res.status(500).json({ message: "Server error" });
+  }
 });
 
 module.exports = router;

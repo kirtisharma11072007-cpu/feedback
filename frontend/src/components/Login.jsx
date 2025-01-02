@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Link } from "react-router-dom";
-import { useAuth } from "./StudentContext"; // Import useAuth hook
+import { useAuth } from "./StudentContext";
 import axios from "axios";
-
+import { Link } from "react-router-dom";
 import {
   CButton,
   CCard,
@@ -19,32 +18,43 @@ import {
 } from "@coreui/react";
 import CIcon from "@coreui/icons-react";
 import { cilLockLocked, cilUser } from "@coreui/icons";
+
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
-  const { login } = useAuth(); // Access the login function from context
+  const { login } = useAuth();
+
+  axios.defaults.baseURL = "http://localhost:5000";
 
   const handleLogin = async (e) => {
     e.preventDefault();
 
+    if (!email || !password) {
+      setError("Both email and password are required.");
+      return;
+    }
+
     try {
-      const response = await axios.post("http://localhost:5000/auth/login", {
-        email_address: email,
+      const response = await axios.post("/auth/login", {
+        email: email,
         password: password,
       });
 
-      if (response.data.success) {
-        login(response.data.user); // Call login to set user in context
-        navigate("/admin-dashboard"); // Redirect to the dashboard
+      if (response.data.token) {
+        localStorage.setItem("token", response.data.token);
+        login({ token: response.data.token, email: email });
+        navigate("/admin-dashboard");
       } else {
         setError("Invalid credentials. Please try again.");
       }
     } catch (err) {
+      console.error("Login error", err);
       setError("An error occurred. Please check your credentials.");
     }
   };
+
 
   return (
     <div className="bg-body-tertiary min-vh-100 d-flex flex-row align-items-center">
@@ -56,16 +66,14 @@ const Login = () => {
                 <CCardBody>
                   <CForm>
                     <h1>Login</h1>
-                    <p className="text-body-secondary">
-                      Sign In to your account
-                    </p>
+                    <p className="text-body-secondary">Sign In to your account</p>
                     {error && <p style={{ color: "red" }}>{error}</p>}
                     <CInputGroup className="mb-3">
                       <CInputGroupText>
                         <CIcon icon={cilUser} />
                       </CInputGroupText>
                       <CFormInput
-                        placeholder="Username"
+                        placeholder="Email"
                         autoComplete="username"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
@@ -98,25 +106,16 @@ const Login = () => {
                   </CForm>
                 </CCardBody>
               </CCard>
-              <CCard
-                className="text-white bg-primary py-5"
-                style={{ width: "44%" }}
-              >
+              <CCard className="text-white bg-primary py-5" style={{ width: "44%" }}>
                 <CCardBody className="text-center">
                   <div>
                     <h2>Sign up</h2>
                     <p>
-                      Lorem ipsum dolor sit amet, consectetur adipisicing elit,
-                      sed do eiusmod tempor incididunt ut labore et dolore magna
-                      aliqua.
+                      Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do
+                      eiusmod tempor incididunt ut labore et dolore magna aliqua.
                     </p>
                     <Link to="/register">
-                      <CButton
-                        color="primary"
-                        className="mt-3"
-                        active
-                        tabIndex={-1}
-                      >
+                      <CButton color="primary" className="mt-3" active tabIndex={-1}>
                         Register Now!
                       </CButton>
                     </Link>
