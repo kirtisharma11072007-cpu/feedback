@@ -19,44 +19,16 @@ const SubjectSelection = () => {
   const [errorMessage, setErrorMessage] = useState("");
   const navigate = useNavigate();
 
-  // Fetch branch name
   useEffect(() => {
-    const fetchBranchName = async () => {
-      if (branch) {
-        try {
-          const response = await axios.get(
-            `http://localhost:5000/api/branches/${branch}`
-          );
-          setBranchName(response.data.name);
-        } catch (error) {
-          console.error("Error fetching branch name:", error);
-          setErrorMessage("Error fetching branch details");
-        }
-      }
-    };
-
-    fetchBranchName();
-  }, [branch]);
-
-  // Fetch subjects based on branch and year
-  useEffect(() => {
-    if (!branch || !year) {
-      console.error("Branch or year missing!");
-      navigate("/");
-      return;
-    }
-
     const fetchSubjects = async () => {
       setLoading(true);
       try {
-        const response = await axios.get(`http://localhost:5000/api/subjects`, {
-          params: { branchId: branch, year: year },
-        });
+        const response = await axios.get("http://localhost:5000/api/subjects");
         console.log("Subjects API Response:", response.data);
         if (response.data && Array.isArray(response.data)) {
           setSubjects(response.data);
         } else {
-          setErrorMessage("No subjects found for the selected branch and year");
+          setErrorMessage("No subjects found.");
           setSubjects([]);
         }
       } catch (error) {
@@ -69,7 +41,7 @@ const SubjectSelection = () => {
     };
 
     fetchSubjects();
-  }, [branch, year, navigate]);
+  }, []); 
 
   const handleSubjectChange = (type, subjectId) => {
     setSelectedSubjects((prevState) => {
@@ -180,7 +152,7 @@ const SubjectSelection = () => {
               <strong>Roll No:</strong> {rollNo}
             </div>
             <div>
-              <strong>Branch:</strong> {branchName || "Loading..."}
+              <strong>Branch:</strong> {branch }
             </div>
             <div>
               <strong>Class Year:</strong> {year}

@@ -7,32 +7,34 @@ import StudentContext from "./StudentContext";
 
 const FeedbackForm = () => {
   const { studentDetails } = useContext(StudentContext);
-  const { branch, classYear, name, rollNo, division, universityRollNo, batch } = studentDetails;
+  const { branch, classYear, name, rollNo, division, universityRollNo, batch } =
+    studentDetails;
   const [teachersBySubject, setTeachersBySubject] = useState({});
   const [feedback, setFeedback] = useState({});
   const [additionalFeedback, setAdditionalFeedback] = useState("");
+  const [questions, setQuestions] = useState([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
-  const questions = [
-    "Comes to class at the right time",
-    "Regularly engages the classes",
-    "Takes attendance regularly",
-    "Comes to class with full preparation & knowledge of the subject",
-    "Better communication skills",
-    "Helps in solving question papers, problems & difficulties",
-    "Fairness in internal assessment",
-    "Guides for careers and other courses",
-    "Completes the syllabus in time",
-    "Uses blackboard for teaching and stands to teach",
-  ];
+  useEffect(() => {
+    const fetchQuestions = async () => {
+      try {
+        const response = await axios.get("http://localhost:5000/api/questions");
+        setQuestions(response.data);
+      } catch (error) {
+        console.error("Error fetching questions:", error);
+      }
+    };
+
+    fetchQuestions();
+  }, []);
 
   useEffect(() => {
     const fetchTeachers = async () => {
       try {
         setLoading(true);
         const response = await axios.post(
-          "http://localhost:5000/api/teachers/bySectionBranchYear",
+          "http://localhost:5000/api/registers",
           {
             branch: studentDetails.branch,
             division: studentDetails.division,
@@ -52,7 +54,7 @@ const FeedbackForm = () => {
       } catch (error) {
         console.error("Error fetching teachers:", error);
       } finally {
-        setLoading(false); 21
+        setLoading(false);
       }
     };
 
@@ -73,7 +75,10 @@ const FeedbackForm = () => {
 
   const handleSubmit = async () => {
     try {
-      const response = await axios.post("http://localhost:5000/api/students", studentDetails);
+      const response = await axios.post(
+        "http://localhost:5000/api/feedback",
+        studentDetails
+      );
       const studentId = response.data._id;
 
       const feedbackData = {
@@ -86,7 +91,7 @@ const FeedbackForm = () => {
           teacher_id: teachersBySubject[subject.subject_id]?.[0]?._id || null,
           ratings: Object.keys(feedback[subject.subject_id] || {}).map(
             (questionIndex) => ({
-              question: questions[questionIndex],
+              question: questions[questionIndex].question_text,
               rating: feedback[subject.subject_id][questionIndex],
             })
           ),
@@ -170,26 +175,29 @@ const FeedbackForm = () => {
           </div>
         </div>
 
-
         <div className="overflow-x-auto">
           <table className="table-auto w-full border-collapse border border-gray-300 text-sm">
             <thead>
               <tr className="bg-gray-200 text-gray-700">
                 <th className="border border-gray-300 px-2 py-2">#</th>
                 <th className="border border-gray-300 px-2 py-2">Question</th>
-                {[...studentDetails.subjects.main, ...studentDetails.subjects.elective].map(
-                  (subject) => (
-                    <th
-                      key={subject.subject_id}
-                      className="border border-gray-300 px-2 py-2 text-center"
-                    >
-                      <div className="text-sm font-semibold">{subject.subject_name}</div>
-                      <div className="text-xs text-gray-600">
-                        {teachersBySubject[subject.subject_id]?.[0]?.name || "No teacher"}
-                      </div>
-                    </th>
-                  )
-                )}
+                {[
+                  ...studentDetails.subjects.main,
+                  ...studentDetails.subjects.elective,
+                ].map((subject) => (
+                  <th
+                    key={subject.subject_id}
+                    className="border border-gray-300 px-2 py-2 text-center"
+                  >
+                    <div className="text-sm font-semibold">
+                      {subject.subject_name}
+                    </div>
+                    <div className="text-xs text-gray-600">
+                      {teachersBySubject[subject.subject_id]?.[0]?.name ||
+                        "No teacher"}
+                    </div>
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -199,52 +207,57 @@ const FeedbackForm = () => {
                     {questionIndex + 1}
                   </td>
                   <td className="border border-gray-300 px-2 py-1 text-gray-700">
-                    {question}
+                    {question.question_text}
                   </td>
-                  {[...studentDetails.subjects.main, ...studentDetails.subjects.elective].map(
-                    (subject) => (
-                      <td
-                        key={subject.subject_id}
-                        className="border border-gray-300 px-2 py-1 text-center"
-                      >
-                        <div className="flex justify-center space-x-2">
-                          {[1, 2, 3, 4, 5].map((rating) => (
-                            <div
-                              key={rating}
-                              className="flex flex-col items-center text-xs space-y-1"
+                  {[
+                    ...studentDetails.subjects.main,
+                    ...studentDetails.subjects.elective,
+                  ].map((subject) => (
+                    <td
+                      key={subject.subject_id}
+                      className="border border-gray-300 px-2 py-1 text-center"
+                    >
+                      <div className="flex justify-center space-x-2">
+                        {[1, 2, 3, 4, 5].map((rating) => (
+                          <div
+                            key={rating}
+                            className="flex flex-col items-center text-xs space-y-1"
+                          >
+                            <CFormCheck
+                              type="radio"
+                              id={`rating-${subject.subject_id}-${questionIndex}-${rating}`}
+                              name={`rating-${subject.subject_id}-${questionIndex}`}
+                              value={rating}
+                              className="h-3 w-3 accent-blue-500"
+                              checked={
+                                feedback[subject.subject_id]?.[
+                                  questionIndex
+                                ] === rating
+                              }
+                              onChange={() =>
+                                handleRatingChange(
+                                  subject.subject_id,
+                                  questionIndex,
+                                  rating
+                                )
+                              }
+                            />
+                            <label
+                              htmlFor={`rating-${subject.subject_id}-${questionIndex}-${rating}`}
+                              className="text-gray-600"
                             >
-                              <CFormCheck
-                                type="radio"
-                                id={`rating-${subject.subject_id}-${questionIndex}-${rating}`}
-                                name={`rating-${subject.subject_id}-${questionIndex}`}
-                                value={rating}
-                                className="h-3 w-3 accent-blue-500"
-                                checked={
-                                  feedback[subject.subject_id]?.[questionIndex] === rating
-                                }
-                                onChange={() =>
-                                  handleRatingChange(subject.subject_id, questionIndex, rating)
-                                }
-                              />
-                              <label
-                                htmlFor={`rating-${subject.subject_id}-${questionIndex}-${rating}`}
-                                className="text-gray-600"
-                              >
-                                {rating}
-                              </label>
-                            </div>
-                          ))}
-                        </div>
-                      </td>
-                    )
-                  )}
+                              {rating}
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    </td>
+                  ))}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-
-
 
         <div className="mt-6">
           <label
@@ -277,7 +290,6 @@ const FeedbackForm = () => {
             Submit Feedback
           </button>
         </div>
-
       </main>
     </div>
   );

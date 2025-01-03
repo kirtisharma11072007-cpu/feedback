@@ -26,6 +26,7 @@ const PORT = 5000;
 const allocationRoutes = require('./routes/allocationRoutes');
 app.use('/api/allocations', allocationRoutes);
 
+const questionRoutes = require('./routes/questionRoutes');
 
 app.use(cors());
 app.use(express.json());
@@ -40,6 +41,7 @@ app.use('/api/branches', branchRoutes);
 app.use('/api/batches', batchRoutes);
 app.use("/api/years", yearsRoutes);
 app.use('/api/divisions', divisionRoutes);
+app.use('/api/questions', questionRoutes);
 
 mongoose.connect('mongodb://127.0.0.1:27017/collegeDB', {
    serverSelectionTimeoutMS: 30000,
