@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { Student, Teacher } = require('../models/registers');
+const { Student, Teacher } = require('../models/Registers');
 
 router.post('/student', async (req, res) => {
   try {

@@ -4,7 +4,6 @@ const registerRoutes = require('./routes/registerRoutes');
 const subjectRoutes = require('./routes/subjectRoutes');
 const feedbackRoutes = require('./routes/feedbackRoutes');
 const branchRoutes = require('./routes/branchRoutes');
-const allocationRoutes = require('./routes/allocationRoutes');
 const authRoutes = require("./routes/authRoutes");
 const batchRoutes = require("./routes/batchRoutes");
 const yearsRoutes = require('./routes/yearRoutes');
@@ -12,13 +11,21 @@ const divisionRoutes = require('./routes/divisionRoutes');
 const adminRoutes = require("./routes/adminRoutes");
 
 
+
 const app = express();
 const bodyParser = require('body-parser');
 const cors = require('cors');
+
+// Allow requests from frontend
+app.use(cors({ origin: 'http://localhost:5173' })); 
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 
 const PORT = 5000;
+
+const allocationRoutes = require('./routes/allocationRoutes');
+app.use('/api/allocations', allocationRoutes);
+
 
 app.use(cors());
 app.use(express.json());
@@ -30,7 +37,6 @@ app.use('/api/registers', registerRoutes);
 app.use('/api/subjects', subjectRoutes);
 app.use('/api/feedbacks', feedbackRoutes);
 app.use('/api/branches', branchRoutes);
-app.use('/api/allocations', allocationRoutes);
 app.use('/api/batches', batchRoutes);
 app.use("/api/years", yearsRoutes);
 app.use('/api/divisions', divisionRoutes);

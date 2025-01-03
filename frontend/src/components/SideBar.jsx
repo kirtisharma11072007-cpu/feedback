@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
+import PropTypes from "prop-types"; // Prop types for type-checking
 import "../styles/Sidebar.css";
 
 const Sidebar = ({ onToggle }) => {
@@ -7,12 +8,18 @@ const Sidebar = ({ onToggle }) => {
 
   const toggleSidebar = () => {
     setIsOpen(!isOpen);
-    onToggle(!isOpen);
+    if (onToggle) {
+      onToggle(!isOpen); // Notify parent if onToggle is provided
+    }
   };
 
   return (
     <aside className={`sidebar ${isOpen ? "open" : "closed"}`}>
-      <button className="sidebar-toggle" onClick={toggleSidebar}>
+      <button
+        className="sidebar-toggle"
+        onClick={toggleSidebar}
+        aria-label={isOpen ? "Close Sidebar" : "Open Sidebar"} // Accessibility
+      >
         {isOpen ? "Close Sidebar" : "Open Sidebar"}
       </button>
       <div className="sidebar-header">
@@ -34,6 +41,11 @@ const Sidebar = ({ onToggle }) => {
       </nav>
     </aside>
   );
+};
+
+// Prop validation
+Sidebar.propTypes = {
+  onToggle: PropTypes.func,
 };
 
 export default Sidebar;

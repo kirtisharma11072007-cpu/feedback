@@ -1,115 +1,148 @@
 import { useState, useEffect } from 'react';
-import PropTypes from 'prop-types';
+import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import Select from 'react-select';
-import { useNavigate } from 'react-router-dom';
 import { Form, Button, Container, Row, Col, Spinner, Alert } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 
-const AllocationForm = ({ editMode = false, allocationId, classes = [] }) => {
+const AllocationForm = () => {
+    const { id } = useParams(); // Get the allocation ID from URL
+    const navigate = useNavigate();
+    const editMode = Boolean(id);
+
     const [formData, setFormData] = useState({
         branch: '',
         subject: '',
-        teacher: '',
+        register: '',
         batch: '',
         division: '',
         year: '',
     });
-    const [branches, setBranches] = useState([]);
-    const [subjects, setSubjects] = useState([]);
-    const [faculties, setFaculties] = useState([]);
-    const [batches, setBatches] = useState([]);
-    const [divisions, setDivisions] = useState([]);
-    const [years, setYears] = useState([]);
+
+    const [options, setOptions] = useState({
+        branches: [],
+        subjects: [],
+        faculties: [],
+        batches: [],
+        divisions: [],
+        years: [],
+    });
+
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const navigate = useNavigate();
-
+    // Fetch all necessary data and pre-fill form if in edit mode
     useEffect(() => {
-        setLoading(true);
-        Promise.all([
-            axios.get('http://localhost:5000/api/branches'),
-            axios.get('http://localhost:5000/api/subjects'),
-            axios.get('http://localhost:5000/api/registers'),
-            axios.get('http://localhost:5000/api/batches'),
-            axios.get('http://localhost:5000/api/divisions'),
-            axios.get('http://localhost:5000/api/years'),
-        ])
-            .then(([branchRes, subjectRes, teacherRes, batchRes, divisionRes, yearRes]) => {
-                setBranches(branchRes.data.map((item) => ({ value: item._id, label: item.name })));
-                setSubjects(subjectRes.data.map((item) => ({ value: item._id, label: item.name })));
-                setFaculties(teacherRes.data.map((item) => ({ value: item.id, label: item.name })));
-                setBatches(batchRes.data.map((item) => ({ value: item.id, label: item.name })));
-                setDivisions(divisionRes.data.map((item) => ({ value: item.id, label: item.name })));
-                setYears(yearRes.data.map((item) => ({ value: item.id, label: item.name })));
-                setLoading(false);
+        const fetchData = async () => {
+            try {
+                setLoading(true);
+                setError(null);
 
-                if (editMode && allocationId) {
-                    axios.get(`/api/allocations/${allocationId}`).then((res) => {
-                        const data = res.data;
-                        setFormData({
-                            branch: data.branch || '',
-                            subject: data.subject || '',
-                            teacher: data.teacher || '',
-                            batch: data.batch || '',
-                            division: data.division || '',
-                            year: data.year || '',
-                        });
+                // Fetch all dropdown options
+                const [
+                    branchRes,
+                    subjectRes,
+                    teacherRes,
+                    batchRes,
+                    divisionRes,
+                    yearRes
+                ] = await Promise.all([
+                    axios.get('/branches'),
+                    axios.get('/subjects'),
+                    axios.get('/registers'),
+                    axios.get('/batches'),
+                    axios.get('/divisions'),
+                    axios.get('/years'),
+                ]);
+
+                // Set options for dropdowns
+                setOptions({
+                    branches: branchRes.data.map(item => ({ value: item._id, label: item.name })),
+                    subjects: subjectRes.data.map(item => ({ value: item._id, label: item.name })),
+                    faculties: teacherRes.data.map(item => ({ value: item._id, label: item.name })),
+                    batches: batchRes.data.map(item => ({ value: item._id, label: item.name })),
+                    divisions: divisionRes.data.map(item => ({ value: item._id, label: item.name })),
+                    years: yearRes.data.map(item => ({ value: item._id, label: item.name })),
+                });
+
+                // If in edit mode, fetch and set existing allocation data
+                if (editMode) {
+                    const allocationRes = await axios.get(`/allocations/${id}`);
+                    const data = allocationRes.data;
+
+                    setFormData({
+                        branch: data.branch_id?._id || '',
+                        subject: data.subject_id?._id || '',
+                        register: data.register_id?._id || '',
+                        batch: data.batch_id?._id || '',
+                        division: data.division_id?._id || '',
+                        year: data.year_id?._id || '',
                     });
                 }
-            })
-            .catch((err) => {
-                setError('Error fetching data');
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                setError('Failed to load necessary data');
+                toast.error('Error loading form data');
+            } finally {
                 setLoading(false);
+            }
+        };
+
+        fetchData();
+    }, [editMode, id]);
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setIsSubmitting(true);
+
+        try {
+            const selectedSubject = options.subjects.find(sub => sub.value === formData.subject);
+            if (!selectedSubject) {
+                throw new Error('Please select a subject');
+            }
+
+            const payload = {
+                branch_id: formData.branch,
+                subject_id: formData.subject,
+                register_id: formData.register,
+                subject_name: selectedSubject.label,
+                batch_id: formData.batch,
+                division_id: formData.division,
+                year_id: formData.year,
+            };
+
+            const url = editMode ? `/allocations/${id}` : '/allocations';
+            const method = editMode ? 'put' : 'post';
+
+            await axios({
+                method,
+                url,
+                data: payload,
             });
-    }, [editMode, allocationId]);
+
+            toast.success(`Allocation ${editMode ? 'updated' : 'created'} successfully!`);
+            navigate('/admin-dashboard');
+        } catch (error) {
+            console.error('Error saving allocation:', error);
+            toast.error(error.response?.data?.message || 'Failed to save allocation');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
 
     const handleSelectChange = (field, selectedOption) => {
-        setFormData((prev) => ({
+        setFormData(prev => ({
             ...prev,
             [field]: selectedOption ? selectedOption.value : '',
         }));
-    };
-
-    const handleSubmit = (e) => {
-        e.preventDefault();
-
-        console.log('Form submitted'); // Check if the submit handler is triggered
-
-        // Validate form data
-        const isFormValid = Object.values(formData).every((field) => field && field.trim() !== '');
-        if (!isFormValid) {
-            toast.error('Please fill all required fields.');
-            setIsSubmitting(false); // Re-enable button if validation fails
-            return;
-        }
-
-        setIsSubmitting(true);
-
-        const url = editMode ? `/api/allocations/${allocationId}` : '/api/allocations';
-        const method = editMode ? 'put' : 'post';
-
-        axios[method](url, formData)
-            .then(() => {
-                toast.success('Allocation saved!');
-                navigate('/admin-dashboard'); // Ensure this navigates to the correct route
-            })
-            .catch((error) => {
-                console.error('Error saving allocation:', error);
-                toast.error('Error saving allocation: ' + (error.response?.data?.message || error.message));
-            })
-            .finally(() => {
-                setIsSubmitting(false); // Re-enable button once request is complete
-            });
     };
 
     if (loading) {
         return (
             <Container className="text-center mt-5">
                 <Spinner animation="border" role="status" />
-                <p>Loading...</p>
+                <p>Loading form data...</p>
             </Container>
         );
     }
@@ -126,70 +159,42 @@ const AllocationForm = ({ editMode = false, allocationId, classes = [] }) => {
         <Container className="mt-5">
             <Row>
                 <Col md={{ span: 8, offset: 2 }}>
-                    <h3 className="text-center mb-4">{editMode ? 'Edit Allocation' : 'Create Allocation'}</h3>
+                    <h3 className="text-center mb-4">
+                        {editMode ? 'Edit Allocation' : 'Create Allocation'}
+                    </h3>
                     <Form onSubmit={handleSubmit}>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Branch</Form.Label>
-                            <Select
-                                options={branches}
-                                onChange={(e) => handleSelectChange('branch', e)}
-                                value={branches.find((branch) => branch.value === formData.branch) || null}
-                            />
-                        </Form.Group>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Subject</Form.Label>
-                            <Select
-                                options={subjects}
-                                onChange={(e) => handleSelectChange('subject', e)}
-                                value={subjects.find((subject) => subject.value === formData.subject) || null}
-                            />
-                        </Form.Group>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Teacher</Form.Label>
-                            <Select
-                                options={faculties}
-                                onChange={(e) => handleSelectChange('teacher', e)}
-                                value={faculties.find((teacher) => teacher.value === formData.teacher) || null}
-                            />
-                        </Form.Group>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Batch</Form.Label>
-                            <Select
-                                options={batches}
-                                onChange={(e) => handleSelectChange('batch', e)}
-                                value={batches.find((batch) => batch.value === formData.batch) || null}
-                            />
-                        </Form.Group>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Division</Form.Label>
-                            <Select
-                                options={divisions}
-                                onChange={(e) => handleSelectChange('division', e)}
-                                value={divisions.find((division) => division.value === formData.division) || null}
-                            />
-                        </Form.Group>
-                        <Form.Group className="mb-3">
-                            <Form.Label>Year</Form.Label>
-                            <Select
-                                options={years}
-                                onChange={(e) => handleSelectChange('year', e)}
-                                value={years.find((year) => year.value === formData.year) || null}
-                            />
-                        </Form.Group>
-                        <Button type="submit" variant="primary" disabled={isSubmitting} className="w-100">
-                            {isSubmitting ? 'Saving...' : 'Submit'}
+                        {[
+                            { label: 'Branch', key: 'branch', options: options.branches },
+                            { label: 'Subject', key: 'subject', options: options.subjects },
+                            { label: 'Faculty', key: 'register', options: options.faculties },
+                            { label: 'Batch', key: 'batch', options: options.batches },
+                            { label: 'Division', key: 'division', options: options.divisions },
+                            { label: 'Year', key: 'year', options: options.years }
+                        ].map(({ label, key, options }) => (
+                            <Form.Group key={key} className="mb-3">
+                                <Form.Label>{label}</Form.Label>
+                                <Select
+                                    options={options}
+                                    value={options.find(opt => opt.value === formData[key]) || null}
+                                    onChange={(option) => handleSelectChange(key, option)}
+                                    isSearchable
+                                    placeholder={`Select ${label}`}
+                                />
+                            </Form.Group>
+                        ))}
+                        <Button 
+                            type="submit" 
+                            variant="primary" 
+                            disabled={isSubmitting} 
+                            className="w-100"
+                        >
+                            {isSubmitting ? 'Saving...' : (editMode ? 'Update' : 'Submit')}
                         </Button>
                     </Form>
                 </Col>
             </Row>
         </Container>
     );
-};
-
-AllocationForm.propTypes = {
-    editMode: PropTypes.bool,
-    allocationId: PropTypes.string,
-    classes: PropTypes.array,
 };
 
 export default AllocationForm;

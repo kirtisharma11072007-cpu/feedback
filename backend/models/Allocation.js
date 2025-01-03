@@ -1,16 +1,15 @@
-// Allocation.js (in models)
 const mongoose = require('mongoose');
+const Schema = mongoose.Schema;
 
-const allocationSchema = new mongoose.Schema({
-    teacher_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Teacher', required: true },
-    subject_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', required: true },
-    subject_name: { type: String, required: true },
-    register_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Register', required: true },
-    batch_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Batch', required: true },
-    branch_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Branch', required: true },
-    division_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Division', required: true },
-    year_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Year', required: true },
+const allocationSchema = new Schema({
+  subject_id: { type: Schema.Types.ObjectId, ref: 'Subject' },
+  subject_name: { type: String },
+  register_id: { type: Schema.Types.ObjectId, ref: 'Teacher' },
+  batch_id: { type: Schema.Types.ObjectId, ref: 'Batch' },
+  branch_id: { type: Schema.Types.ObjectId, ref: 'Branch' },
+  division_id: { type: Schema.Types.ObjectId, ref: 'Division' },
+  year_id: { type: Schema.Types.ObjectId, ref: 'Year' },
 });
 
-module.exports = mongoose.model('Allocation', allocationSchema);
- 
+const Allocation = mongoose.model('Allocation', allocationSchema);
+module.exports = Allocation;

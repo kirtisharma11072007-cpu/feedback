@@ -10,6 +10,10 @@ import PrivateRoute from "./components/private";
 import { StudentProvider } from "./components/StudentContext";
 import Register from "./components/Regsiter";
 import AllocationForm from "./components/Allocation";
+import axios from 'axios';
+
+// Set default base URL for axios
+axios.defaults.baseURL = 'http://localhost:5000/api';
 
 const App = () => {
   const steps = {
@@ -39,6 +43,7 @@ const App = () => {
               }
             />
             <Route path="/allocation" element={<AllocationForm />} />
+            <Route path="/allocation/edit/:id" element={<AllocationForm />} />
           </Routes>
         </div>
       </Router>

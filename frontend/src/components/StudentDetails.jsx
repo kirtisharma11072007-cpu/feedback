@@ -18,7 +18,6 @@ const StudentDetails = () => {
   const [years, setYears] = useState([]);
   const [divisions, setDivisions] = useState([]);
   const [batches, setBatches] = useState([]);
-  const [filteredBatches, setFilteredBatches] = useState([]); // State to hold the filtered batches
   const [loading, setLoading] = useState(false);
   const [formErrors, setFormErrors] = useState({});
   const navigate = useNavigate();
@@ -27,15 +26,18 @@ const StudentDetails = () => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const branchResponse = await axios.get("http://localhost:5000/api/branches");
-        const yearResponse = await axios.get("http://localhost:5000/api/years");
-        const divisionResponse = await axios.get("http://localhost:5000/api/divisions");
-        const batchResponse = await axios.get("http://localhost:5000/api/batches");
+        const [branchResponse, yearResponse, divisionResponse, batchResponse] =
+          await Promise.all([
+            axios.get("http://localhost:5000/api/branches"),
+            axios.get("http://localhost:5000/api/years"),
+            axios.get("http://localhost:5000/api/divisions"),
+            axios.get("http://localhost:5000/api/batches"), // Fetch all batches at once
+          ]);
 
         setBranches(branchResponse.data);
         setYears(yearResponse.data);
         setDivisions(divisionResponse.data);
-        setBatches(batchResponse.data); // Store all batches here
+        setBatches(batchResponse.data);
       } catch (error) {
         console.error("Error fetching data", error);
       } finally {
@@ -45,16 +47,6 @@ const StudentDetails = () => {
 
     fetchData();
   }, []);
-
-  // Update filtered batches whenever branch is selected
-  useEffect(() => {
-    if (studentDetails.branch) {
-      const filtered = batches.filter((batch) => batch.branchId === studentDetails.branch);
-      setFilteredBatches(filtered); // Set filtered batches based on the selected branch
-    } else {
-      setFilteredBatches([]); // Clear filtered batches if no branch is selected
-    }
-  }, [studentDetails.branch, batches]); // Re-run when branch or batches change
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -78,13 +70,15 @@ const StudentDetails = () => {
     setFormErrors(errors);
 
     if (Object.keys(errors).length === 0) {
-      setLoading(true);
       try {
+        setStudentDetails((prevState) => ({
+          ...prevState,
+          batch: studentDetails.batches,
+        }));
         navigate("/subject-selection");
       } catch (err) {
         console.error("Navigation error", err);
-      } finally {
-        setLoading(false);
+        setFormErrors({ submit: "Error submitting form. Please try again." });
       }
     }
   };
@@ -145,10 +139,12 @@ const StudentDetails = () => {
                 name="name"
                 value={studentDetails.name}
                 onChange={handleInputChange}
-                invalid={formErrors.name}
+                invalid={!!formErrors.name}
                 placeholder="Enter student's full name"
               />
-              {formErrors.name && <CFormFeedback invalid>{formErrors.name}</CFormFeedback>}
+              {formErrors.name && (
+                <CFormFeedback invalid>{formErrors.name}</CFormFeedback>
+              )}
             </CCol>
 
             <div className="row mb-4">
@@ -160,10 +156,12 @@ const StudentDetails = () => {
                   name="rollNo"
                   value={studentDetails.rollNo}
                   onChange={handleInputChange}
-                  invalid={formErrors.rollNo}
+                  invalid={!!formErrors.rollNo}
                   placeholder="Enter roll number"
                 />
-                {formErrors.rollNo && <CFormFeedback invalid>{formErrors.rollNo}</CFormFeedback>}
+                {formErrors.rollNo && (
+                  <CFormFeedback invalid>{formErrors.rollNo}</CFormFeedback>
+                )}
               </CCol>
               <CCol md={6}>
                 <CFormInput
@@ -173,12 +171,8 @@ const StudentDetails = () => {
                   name="universityRollNo"
                   value={studentDetails.universityRollNo}
                   onChange={handleInputChange}
-                  invalid={formErrors.universityRollNo}
                   placeholder="Enter university roll number"
                 />
-                {formErrors.universityRollNo && (
-                  <CFormFeedback invalid>{formErrors.universityRollNo}</CFormFeedback>
-                )}
               </CCol>
             </div>
 
@@ -190,16 +184,18 @@ const StudentDetails = () => {
                   name="branch"
                   value={studentDetails.branch}
                   onChange={handleInputChange}
-                  invalid={formErrors.branch}
+                  invalid={!!formErrors.branch}
                 >
                   <option value="">Select a branch</option>
                   {branches.map((branch) => (
-                    <option key={branch.id} value={branch.id}>
+                    <option key={branch._id} value={branch._id}>
                       {branch.name}
                     </option>
                   ))}
                 </CFormSelect>
-                {formErrors.branch && <CFormFeedback invalid>{formErrors.branch}</CFormFeedback>}
+                {formErrors.branch && (
+                  <CFormFeedback invalid>{formErrors.branch}</CFormFeedback>
+                )}
               </CCol>
 
               <CCol md={6}>
@@ -209,7 +205,7 @@ const StudentDetails = () => {
                   name="year"
                   value={studentDetails.year}
                   onChange={handleInputChange}
-                  invalid={formErrors.year}
+                  invalid={!!formErrors.year}
                 >
                   <option value="">Select a Year</option>
                   {years.map((year) => (
@@ -218,7 +214,9 @@ const StudentDetails = () => {
                     </option>
                   ))}
                 </CFormSelect>
-                {formErrors.year && <CFormFeedback invalid>{formErrors.year}</CFormFeedback>}
+                {formErrors.year && (
+                  <CFormFeedback invalid>{formErrors.year}</CFormFeedback>
+                )}
               </CCol>
             </div>
 
@@ -230,7 +228,7 @@ const StudentDetails = () => {
                   name="division"
                   value={studentDetails.division}
                   onChange={handleInputChange}
-                  invalid={formErrors.division}
+                  invalid={!!formErrors.division}
                 >
                   <option value="">Select a Division</option>
                   {divisions.map((division) => (
@@ -239,32 +237,38 @@ const StudentDetails = () => {
                     </option>
                   ))}
                 </CFormSelect>
-                {formErrors.division && <CFormFeedback invalid>{formErrors.division}</CFormFeedback>}
+                {formErrors.division && (
+                  <CFormFeedback invalid>{formErrors.division}</CFormFeedback>
+                )}
               </CCol>
 
               <CCol md={6}>
                 <CFormSelect
                   id="batches"
-                  label="Batches"
+                  label="Batch"
                   name="batches"
                   value={studentDetails.batches}
                   onChange={handleInputChange}
-                  invalid={formErrors.batches}
+                  invalid={!!formErrors.batches}
                 >
                   <option value="">Select a Batch</option>
-                  {filteredBatches.length === 0 ? (
-                    <option disabled>No batches available for this branch</option>
-                  ) : (
-                    filteredBatches.map((batch) => (
-                      <option key={batch._id} value={batch.name}>
-                        {batch.name}
-                      </option>
-                    ))
-                  )}
+                  {batches.map((batch) => (
+                    <option key={batch._id} value={batch.name}>
+                      {batch.name}
+                    </option>
+                  ))}
                 </CFormSelect>
-                {formErrors.batches && <CFormFeedback invalid>{formErrors.batches}</CFormFeedback>}
+                {formErrors.batches && (
+                  <CFormFeedback invalid>{formErrors.batches}</CFormFeedback>
+                )}
               </CCol>
             </div>
+
+            {formErrors.submit && (
+              <div className="alert alert-danger" role="alert">
+                {formErrors.submit}
+              </div>
+            )}
 
             <div className="mt-4 flex justify-between">
               <CButton

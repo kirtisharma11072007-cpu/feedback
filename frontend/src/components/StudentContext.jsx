@@ -10,11 +10,11 @@ export const StudentProvider = ({ children }) => {
     universityRollNo: "",
     branch: "",
     batch: "",
-    classYear: "",
+    year: "",
     division: "",
     subjects: {
-      main: [{ subject_id: "", subject_name: "" }],
-      elective: [{ subject_id: "", subject_name: "" }],
+      main: [],
+      elective: [],
     },
   });
 
@@ -36,11 +36,11 @@ export const StudentProvider = ({ children }) => {
       universityRollNo: "",
       branch: "",
       batch: "",
-      classYear: "",
+      year: "",
       division: "",
       subjects: {
-        main: [{ subject_id: "", subject_name: "" }],
-        elective: [{ subject_id: "", subject_name: "" }],
+        main: [],
+        elective: [],
       },
     });
   };
