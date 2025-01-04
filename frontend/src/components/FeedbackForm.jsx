@@ -70,13 +70,16 @@ const FeedbackForm = () => {
     }));
   };
 
-  const handleSubmit = async () => {
-    if (!validateForm()) return;
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    // Ensure studentId is properly defined and logged
+    console.log(studentDetails.rollNo); // Replace studentId with studentDetails.rollNo
 
     setIsSubmitting(true);
     try {
       const response = await axios.post("http://localhost:5000/api/feedbacks", {
-        student_id: studentDetails.rollNo,
+        student_id: studentDetails.rollNo, // Use rollNo here
         feedback: [
           ...studentDetails.subjects.main,
           ...studentDetails.subjects.elective,

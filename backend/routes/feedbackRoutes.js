@@ -3,15 +3,16 @@ const express = require("express");
 const router = express.Router();
 const Feedback = require("../models/Feedback");
 const Register = require("../models/Registers");
-const {  mongoose } = require("mongoose");
+const { mongoose } = require("mongoose");
 
 router.get("/", async (req, res) => {
-  const feedback = await Feedback.find()
-    .populate("student_id")
-    .populate("subject_id")
-    .populate("teacher_id");
-  res.json(feedback);
+  const feedbacks = await Feedback.find()
+    .populate("subject_id") // Populate the subject_id inside feedback array
+    .populate("teacher_id") // Populate the teacher_id inside feedback array
+    .populate("student_id"); // Populate the student_id as before
+  res.json(feedbacks);
 });
+
 router.get("/statistics", async (req, res) => {
   try {
     const { facultyName, branch, subject, division } = req.query;
@@ -69,12 +70,10 @@ router.get("/statistics", async (req, res) => {
     res.json(statistics);
   } catch (error) {
     console.error("Error getting feedback statistics:", error);
-    res
-      .status(500)
-      .json({
-        message: "Error getting feedback statistics",
-        error: error.message,
-      });
+    res.status(500).json({
+      message: "Error getting feedback statistics",
+      error: error.message,
+    });
   }
 });
 router.get("/student/:studentId", async (req, res) => {
@@ -99,8 +98,12 @@ router.post("/", async (req, res) => {
   try {
     const { student_id, feedback, additional_feedback } = req.body;
 
-    if (!student_id || !feedback || !Array.isArray(feedback)) {
-      return res.status(400).json({ message: "Invalid feedback data" });
+    // Validate data
+    if (!student_id || !mongoose.Types.ObjectId.isValid(student_id)) {
+      return res.status(400).json({ message: "Invalid or missing student_id" });
+    }
+    if (!feedback || !Array.isArray(feedback)) {
+      return res.status(400).json({ message: "Invalid feedback data, expected an array" });
     }
 
     const newFeedback = new Feedback({
@@ -109,13 +112,20 @@ router.post("/", async (req, res) => {
       additional_feedback,
     });
 
+    // Save the feedback to the database
     await newFeedback.save();
-    res.status(201).json(newFeedback);
+
+    // Respond with the newly saved feedback
+    res.status(201).json({
+      message: "Feedback saved successfully",
+      feedback: newFeedback,
+    });
   } catch (error) {
     console.error("Error saving feedback:", error);
-    res
-      .status(500)
-      .json({ message: "Error saving feedback", error: error.message });
+    res.status(500).json({
+      message: "Error saving feedback",
+      error: error.message,
+    });
   }
 });
 

@@ -2,9 +2,7 @@ const mongoose = require('mongoose');
 
 const subjectSchema = new mongoose.Schema({
   compulsion: {
-    type: Boolean,
-    required: true,
-    default: false 
+    type: Boolean
   },
   name: {
     type: String,
@@ -12,11 +10,9 @@ const subjectSchema = new mongoose.Schema({
   },
   part: {
     type: String,
-    required: true
   },
   subjects_abbr: {
     type: String,
-    required: true
   }
 });
 

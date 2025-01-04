@@ -27,10 +27,18 @@ router.post("/teachers", async (req, res) => {
 // Get all teachers
 router.get("/teachers", async (req, res) => {
   try {
-    const teachers = await Teacher.find();
-    res.status(200).json(teachers);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+    const teachers = await Teacher.find()
+      .populate({
+        path: "subject_ids", // Populate subject_ids array
+        select: "name subjects_abbr", // Select fields to return from the subjects collection
+      })
+      .exec();
+    res.json(teachers);
+  } catch (error) {
+    console.error("Error fetching teachers:", error);
+    res
+      .status(500)
+      .json({ message: "Error fetching teachers", error: error.message });
   }
 });
 
