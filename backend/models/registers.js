@@ -1,5 +1,4 @@
-const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
+const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
 // Student Schema
@@ -11,30 +10,42 @@ const studentSchema = new Schema({
   rollNo: {
     type: String,
     required: true,
+    unique: true, // Ensures roll numbers are unique
   },
   universityRollNo: {
     type: String,
     required: true,
+    unique: true, // Ensures university roll numbers are unique
   },
   subjects: {
-    type: Object,
-    required: true,
+    main: [
+      {
+        subject_id: { type: mongoose.Schema.Types.ObjectId, ref: "Subject" },
+        subject_name: String,
+      },
+    ],
+    elective: [
+      {
+        subject_id: { type: mongoose.Schema.Types.ObjectId, ref: "Subject" },
+        subject_name: String,
+      },
+    ],
   },
   batch_id: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Batch',
+    ref: "Batch",
   },
   branch_id: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Branch',
+    ref: "Branch",
   },
   division_id: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Division',
+    ref: "Division",
   },
   year_id: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Year',
+    ref: "Year",
   },
   __v: {
     type: Number,
@@ -42,37 +53,25 @@ const studentSchema = new Schema({
   },
 });
 
-
 // Teacher Schema
 const teacherSchema = new Schema({
   name: {
     type: String,
     required: true,
   },
-  subject_id: {
+  designation_id: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Subject',
-    required: true,
+    ref: "Designation",
   },
-  department_id: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Department',
-    required: true,
-  },
-  email_address: {
-    type: String,
-    required: true,
-    unique: true,
-  },
-  password: {
-    type: String,
-    required: true,
-  },
+  subject_ids: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Subject",
+    },
+  ],
 });
 
-
-
-const Student = mongoose.model('Student', studentSchema);
-const Teacher = mongoose.model('Teacher', teacherSchema);
+const Student = mongoose.model("Student", studentSchema);
+const Teacher = mongoose.model("Teacher", teacherSchema);
 
 module.exports = { Student, Teacher };

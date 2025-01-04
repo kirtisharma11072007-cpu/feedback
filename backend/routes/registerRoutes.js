@@ -1,8 +1,9 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const { Student, Teacher } = require('../models/Registers');
+const { Student, Teacher } = require("../models/Registers");
 
-router.post('/student', async (req, res) => {
+// Register a new student
+router.post("/students", async (req, res) => {
   try {
     const newStudent = new Student(req.body);
     await newStudent.save();
@@ -12,8 +13,8 @@ router.post('/student', async (req, res) => {
   }
 });
 
-
-router.post('/teacher', async (req, res) => {
+// Register a new teacher
+router.post("/teachers", async (req, res) => {
   try {
     const newTeacher = new Teacher(req.body);
     await newTeacher.save();
@@ -23,7 +24,8 @@ router.post('/teacher', async (req, res) => {
   }
 });
 
-router.get('/', async (req, res) => {
+// Get all teachers
+router.get("/teachers", async (req, res) => {
   try {
     const teachers = await Teacher.find();
     res.status(200).json(teachers);
@@ -32,12 +34,12 @@ router.get('/', async (req, res) => {
   }
 });
 
-// Read single Teacher by ID
-router.get('/:id', async (req, res) => {
+// Get a single teacher by ID
+router.get("/teachers/:id", async (req, res) => {
   try {
     const teacher = await Teacher.findById(req.params.id);
     if (!teacher) {
-      return res.status(404).json({ error: 'Teacher not found' });
+      return res.status(404).json({ error: "Teacher not found" });
     }
     res.status(200).json(teacher);
   } catch (err) {
@@ -45,15 +47,17 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+// Delete a teacher by ID
+router.delete("/teachers/:id", async (req, res) => {
   try {
     const teacher = await Teacher.findByIdAndDelete(req.params.id);
     if (!teacher) {
-      return res.status(404).json({ error: 'Teacher not found' });
+      return res.status(404).json({ error: "Teacher not found" });
     }
-    res.status(200).json({ message: 'Teacher deleted successfully' });
+    res.status(200).json({ message: "Teacher deleted successfully" });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
+
 module.exports = router;

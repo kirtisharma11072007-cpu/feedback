@@ -4,6 +4,8 @@ import axios from "axios";
 import Sidebar from "./SideBar";
 import { CFormCheck } from "@coreui/react";
 import StudentContext from "./StudentContext";
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 const FeedbackForm = () => {
   const { studentDetails } = useContext(StudentContext);
@@ -14,6 +16,7 @@ const FeedbackForm = () => {
   const [additionalFeedback, setAdditionalFeedback] = useState("");
   const [questions, setQuestions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -33,14 +36,8 @@ const FeedbackForm = () => {
     const fetchTeachers = async () => {
       try {
         setLoading(true);
-        const response = await axios.post(
-          "http://localhost:5000/api/registers",
-          {
-            branch: studentDetails.branch,
-            division: studentDetails.division,
-            year: studentDetails.classYear,
-            batches: studentDetails.batches,
-          }
+        const response = await axios.get(
+          "http://localhost:5000/api/registers/teachers"
         );
 
         const teachersMap = response.data.reduce((acc, teacher) => {
@@ -74,42 +71,61 @@ const FeedbackForm = () => {
   };
 
   const handleSubmit = async () => {
-    try {
-      const response = await axios.post(
-        "http://localhost:5000/api/feedback",
-        studentDetails
-      );
-      const studentId = response.data._id;
+    if (!validateForm()) return;
 
-      const feedbackData = {
-        student_id: studentId,
+    setIsSubmitting(true);
+    try {
+      const response = await axios.post("http://localhost:5000/api/feedbacks", {
+        student_id: studentDetails.rollNo,
         feedback: [
           ...studentDetails.subjects.main,
           ...studentDetails.subjects.elective,
         ].map((subject) => ({
           subject_id: subject.subject_id,
-          teacher_id: teachersBySubject[subject.subject_id]?.[0]?._id || null,
-          ratings: Object.keys(feedback[subject.subject_id] || {}).map(
-            (questionIndex) => ({
-              question: questions[questionIndex].question_text,
-              rating: feedback[subject.subject_id][questionIndex],
-            })
-          ),
+          teacher_id:
+            teachersBySubject[subject.subject_id]?.[0]?.register_id || null, // If no teacher, set to null
+          ratings: questions.map((question, index) => ({
+            question: question.question_text,
+            rating: feedback[subject.subject_id]?.[index] || 0,
+          })),
         })),
-        additional_feedback: additionalFeedback || null,
-        submitted_at: new Date(),
-      };
+        additional_feedback: additionalFeedback,
+      });
 
-      await axios.post("http://localhost:5000/api/feedbacks", feedbackData);
-      navigate("/Thankyou");
+      if (response.status === 201) {
+        navigate("/Thankyou");
+      } else {
+        throw new Error("Failed to submit feedback");
+      }
     } catch (error) {
       console.error("Error submitting feedback:", error);
-      alert("Error submitting feedback. Please try again.");
+      // Add error handling UI feedback here
+      toast.error("Failed to submit feedback. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handlePrevious = () => {
     navigate("/subject-selection");
+  };
+
+  const validateForm = () => {
+    const allSubjects = [
+      ...studentDetails.subjects.main,
+      ...studentDetails.subjects.elective,
+    ];
+
+    const hasAllRatings = allSubjects.every((subject) =>
+      questions.every((_, index) => feedback[subject.subject_id]?.[index])
+    );
+
+    if (!hasAllRatings) {
+      toast.error("Please provide ratings for all questions");
+      return false;
+    }
+
+    return true;
   };
 
   if (loading) return <div>Loading...</div>;
@@ -193,8 +209,10 @@ const FeedbackForm = () => {
                       {subject.subject_name}
                     </div>
                     <div className="text-xs text-gray-600">
-                      {teachersBySubject[subject.subject_id]?.[0]?.name ||
-                        "No teacher"}
+                      {teachersBySubject[subject.subject_id] &&
+                      teachersBySubject[subject.subject_id].length > 0
+                        ? teachersBySubject[subject.subject_id][0].name
+                        : "No teacher assigned"}
                     </div>
                   </th>
                 ))}
@@ -283,12 +301,15 @@ const FeedbackForm = () => {
           >
             Previous
           </button>
-          <button
-            onClick={handleSubmit}
-            className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
-          >
-            Submit Feedback
-          </button>
+          <div className="mt-4 flex justify-end">
+            <button
+              onClick={handleSubmit}
+              disabled={isSubmitting}
+              className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
+            >
+              {isSubmitting ? "Submitting..." : "Submit Feedback"}
+            </button>
+          </div>
         </div>
       </main>
     </div>

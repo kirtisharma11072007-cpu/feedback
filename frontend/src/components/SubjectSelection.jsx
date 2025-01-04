@@ -10,7 +10,7 @@ const SubjectSelection = () => {
   const { branch, year, name, rollNo, universityRollNo, batch, division } =
     studentDetails;
   const [subjects, setSubjects] = useState([]);
-  const [branchName, setBranchName] = useState("");
+  const [branches, setBranches] = useState([]);
   const [selectedSubjects, setSelectedSubjects] = useState({
     main: [],
     elective: [],

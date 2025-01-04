@@ -50,7 +50,7 @@ const AllocationForm = () => {
                 ] = await Promise.all([
                     axios.get('/branches'),
                     axios.get('/subjects'),
-                    axios.get('/registers'),
+                    axios.get('/registers/teachers'),
                     axios.get('/batches'),
                     axios.get('/divisions'),
                     axios.get('/years'),
