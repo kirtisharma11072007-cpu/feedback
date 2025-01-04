@@ -72,38 +72,57 @@ const FeedbackForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    // Ensure studentId is properly defined and logged
-    console.log(studentDetails.rollNo); // Replace studentId with studentDetails.rollNo
+    if (!validateForm()) {
+      toast.error("Please fill in all required feedback");
+      return;
+    }
 
     setIsSubmitting(true);
     try {
-      const response = await axios.post("http://localhost:5000/api/feedbacks", {
-        student_id: studentDetails.rollNo, // Use rollNo here
+      const feedbackData = {
+        student_id: studentDetails.rollNo,
         feedback: [
           ...studentDetails.subjects.main,
           ...studentDetails.subjects.elective,
-        ].map((subject) => ({
-          subject_id: subject.subject_id,
-          teacher_id:
-            teachersBySubject[subject.subject_id]?.[0]?.register_id || null, // If no teacher, set to null
-          ratings: questions.map((question, index) => ({
-            question: question.question_text,
-            rating: feedback[subject.subject_id]?.[index] || 0,
-          })),
-        })),
+        ].map((subject) => {
+          const teacherForSubject = teachersBySubject[subject.subject_id]?.[0];
+          if (!teacherForSubject) {
+            console.warn(`No teacher found for subject ${subject.subject_id}`);
+            return null;
+          }
+          return {
+            student_id: studentDetails.rollNo,
+            subject_id: subject.subject_id,
+            teacher_id: teacherForSubject._id,
+            ratings: questions.map((question, index) => ({
+              question: question.question_text,
+              rating: parseInt(feedback[subject.subject_id]?.[index]) || 1,
+            })),
+          };
+        }).filter(Boolean), // Remove null entries where no teacher was found
         additional_feedback: additionalFeedback,
-      });
+      };
+
+      console.log('Submitting feedback data:', feedbackData);
+
+      const response = await axios.post(
+        "http://localhost:5000/api/feedbacks",
+        feedbackData,
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${localStorage.getItem('token')}`
+          }
+        }
+      );
 
       if (response.status === 201) {
+        toast.success("Feedback submitted successfully!");
         navigate("/Thankyou");
-      } else {
-        throw new Error("Failed to submit feedback");
       }
     } catch (error) {
       console.error("Error submitting feedback:", error);
-      // Add error handling UI feedback here
-      toast.error("Failed to submit feedback. Please try again.");
+      toast.error(error.response?.data?.message || "Failed to submit feedback. Please try again.");
     } finally {
       setIsSubmitting(false);
     }

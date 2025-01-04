@@ -98,12 +98,29 @@ router.post("/", async (req, res) => {
   try {
     const { student_id, feedback, additional_feedback } = req.body;
 
-    // Validate data
-    if (!student_id || !mongoose.Types.ObjectId.isValid(student_id)) {
-      return res.status(400).json({ message: "Invalid or missing student_id" });
+    // Basic validation
+    if (!student_id) {
+      return res.status(400).json({ message: "Missing student_id" });
     }
     if (!feedback || !Array.isArray(feedback)) {
       return res.status(400).json({ message: "Invalid feedback data, expected an array" });
+    }
+
+    // Validate feedback array structure
+    for (const fb of feedback) {
+      if (!fb.subject_id || !fb.teacher_id || !Array.isArray(fb.ratings)) {
+        return res.status(400).json({ 
+          message: "Each feedback entry must have subject_id, teacher_id, and ratings array" 
+        });
+      }
+      
+      for (const rating of fb.ratings) {
+        if (!rating.question || !rating.rating || rating.rating < 1 || rating.rating > 5) {
+          return res.status(400).json({ 
+            message: "Each rating must have a question and a rating value between 1 and 5" 
+          });
+        }
+      }
     }
 
     const newFeedback = new Feedback({
@@ -112,10 +129,8 @@ router.post("/", async (req, res) => {
       additional_feedback,
     });
 
-    // Save the feedback to the database
     await newFeedback.save();
 
-    // Respond with the newly saved feedback
     res.status(201).json({
       message: "Feedback saved successfully",
       feedback: newFeedback,

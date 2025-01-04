@@ -4,21 +4,17 @@ const FeedbackSchema = new mongoose.Schema({
   student_id: { type: String, required: true },
   feedback: [
     {
-      student_id: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Student",
-        required: true,
-      },
+      student_id: { type: String, required: true },
       subject_id: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Subject",
         required: true,
-      }, // Subject reference
+      },
       teacher_id: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Register",
         required: true,
-      }, // Teacher reference
+      },
       ratings: [
         {
           question: { type: String, required: true },
