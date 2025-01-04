@@ -18,9 +18,9 @@ const Sidebar = ({ onToggle }) => {
       <button
         className="sidebar-toggle"
         onClick={toggleSidebar}
-        aria-label={isOpen ? "Close Sidebar" : "Open Sidebar"} // Accessibility
+        aria-label={isOpen ? "Close Sidebar" : "Open Sidebar"}
       >
-        {isOpen ? "Close Sidebar" : "Open Sidebar"}
+        {isOpen ? "☰" : "X"}
       </button>
       <div className="sidebar-header">
         <h2>KIET GROUP OF INSTITUTIONS</h2>

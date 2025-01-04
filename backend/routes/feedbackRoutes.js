@@ -2,6 +2,8 @@
 const express = require("express");
 const router = express.Router();
 const Feedback = require("../models/Feedback");
+const Register = require("../models/Registers");
+const {  mongoose } = require("mongoose");
 
 router.get("/", async (req, res) => {
   const feedback = await Feedback.find()
@@ -10,22 +12,97 @@ router.get("/", async (req, res) => {
     .populate("teacher_id");
   res.json(feedback);
 });
+router.get("/statistics", async (req, res) => {
+  try {
+    const { facultyName, branch, subject, division } = req.query;
 
+    const query = {};
+    if (facultyName)
+      query["feedback.teacher_id"] = mongoose.Types.ObjectId(facultyName);
+    if (subject)
+      query["feedback.subject_id"] = mongoose.Types.ObjectId(subject);
+
+    const feedbacks = await Feedback.find(query)
+      .populate({
+        path: "feedback.teacher_id",
+        select: "name branch division",
+      })
+      .populate("feedback.subject_id")
+      .populate("student_id");
+
+    // Filter by branch and division after population
+    const filteredFeedbacks = feedbacks.filter((feedback) => {
+      return (
+        (!branch || feedback.student_id.branch === branch) &&
+        (!division || feedback.student_id.division === division)
+      );
+    });
+
+    const statistics = {
+      facultyName: facultyName
+        ? filteredFeedbacks[0]?.feedback[0]?.teacher_id?.name
+        : "All Faculty",
+      details: `${branch || "All Branches"} - ${division || "All Divisions"}`,
+      ratings: Array(5)
+        .fill()
+        .map((_, i) => ({
+          question: `Question ${i + 1}`,
+          rating1: 0,
+          rating2: 0,
+          rating3: 0,
+          rating4: 0,
+          rating5: 0,
+        })),
+    };
+
+    // Calculate statistics
+    filteredFeedbacks.forEach((feedback) => {
+      feedback.feedback.forEach((fb) => {
+        fb.ratings.forEach((rating, index) => {
+          if (index < 5) {
+            statistics.ratings[index][`rating${rating.rating}`]++;
+          }
+        });
+      });
+    });
+
+    res.json(statistics);
+  } catch (error) {
+    console.error("Error getting feedback statistics:", error);
+    res
+      .status(500)
+      .json({
+        message: "Error getting feedback statistics",
+        error: error.message,
+      });
+  }
+});
 router.get("/student/:studentId", async (req, res) => {
   const feedback = await Feedback.find({ student_id: req.params.studentId });
   res.json(feedback);
+});
+
+router.get("/faculty", async (req, res) => {
+  try {
+    const faculty = await Register.find({ role: "teacher" }).select(
+      "name branch division"
+    );
+    res.json(faculty);
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Error fetching faculty", error: error.message });
+  }
 });
 
 router.post("/", async (req, res) => {
   try {
     const { student_id, feedback, additional_feedback } = req.body;
 
-    // Validate required fields
     if (!student_id || !feedback || !Array.isArray(feedback)) {
       return res.status(400).json({ message: "Invalid feedback data" });
     }
 
-    // Create new feedback document
     const newFeedback = new Feedback({
       student_id,
       feedback,

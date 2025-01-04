@@ -7,10 +7,9 @@ import StudentContext from "./StudentContext";
 
 const SubjectSelection = () => {
   const { studentDetails, setStudentDetails } = useContext(StudentContext);
-  const { branch, year, name, rollNo, universityRollNo, batch, division } =
+  const { name, rollNo, universityRollNo, batch, division, branch, year } =
     studentDetails;
   const [subjects, setSubjects] = useState([]);
-  const [branches, setBranches] = useState([]);
   const [selectedSubjects, setSelectedSubjects] = useState({
     main: [],
     elective: [],
@@ -24,15 +23,16 @@ const SubjectSelection = () => {
       setLoading(true);
       try {
         const response = await axios.get("http://localhost:5000/api/subjects");
-        console.log("Subjects API Response:", response.data);
         if (response.data && Array.isArray(response.data)) {
-          setSubjects(response.data);
+          const sortedSubjects = response.data.sort((a, b) =>
+            a.name.localeCompare(b.name)
+          );
+          setSubjects(sortedSubjects);
         } else {
           setErrorMessage("No subjects found.");
           setSubjects([]);
         }
       } catch (error) {
-        console.error("Error fetching subjects:", error);
         setErrorMessage("Error fetching subjects. Please try again later.");
         setSubjects([]);
       } finally {
@@ -41,7 +41,7 @@ const SubjectSelection = () => {
     };
 
     fetchSubjects();
-  }, []); 
+  }, []);
 
   const handleSubjectChange = (type, subjectId) => {
     setSelectedSubjects((prevState) => {
@@ -152,7 +152,7 @@ const SubjectSelection = () => {
               <strong>Roll No:</strong> {rollNo}
             </div>
             <div>
-              <strong>Branch:</strong> {branch }
+              <strong>Branch:</strong> {branch}
             </div>
             <div>
               <strong>Class Year:</strong> {year}
@@ -186,7 +186,7 @@ const SubjectSelection = () => {
                     .map((subject) => (
                       <div
                         key={subject._id}
-                        className="flex items-center space-x-3 p-4 border rounded-lg shadow-sm hover:bg-blue-50"
+                        className="flex items-center space-x-3 p-4 border rounded-lg shadow-sm hover:bg-blue-50 overflow-hidden"
                       >
                         <CFormCheck
                           id={`main-subject-${subject._id}`}
@@ -218,7 +218,7 @@ const SubjectSelection = () => {
                     .map((subject) => (
                       <div
                         key={subject._id}
-                        className="flex items-center space-x-3 p-4 border rounded-lg shadow-sm hover:bg-blue-50"
+                        className="flex items-center space-x-3 p-4 border rounded-lg shadow-sm hover:bg-blue-50 overflow-hidden"
                       >
                         <CFormCheck
                           id={`elective-subject-${subject._id}`}

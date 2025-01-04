@@ -31,13 +31,29 @@ const StudentDetails = () => {
             axios.get("http://localhost:5000/api/branches"),
             axios.get("http://localhost:5000/api/years"),
             axios.get("http://localhost:5000/api/divisions"),
-            axios.get("http://localhost:5000/api/batches"), // Fetch all batches at once
+            axios.get("http://localhost:5000/api/batches"),
           ]);
 
-        setBranches(branchResponse.data);
-        setYears(yearResponse.data);
-        setDivisions(divisionResponse.data);
-        setBatches(batchResponse.data);
+        const sortedBranches = branchResponse.data.sort((a, b) =>
+          a.name.localeCompare(b.name)
+        );
+
+        const sortedYears = yearResponse.data.sort(
+          (a, b) => parseInt(a.name) - parseInt(b.name)
+        );
+
+        const sortedDivisions = divisionResponse.data.sort((a, b) =>
+          a.name.localeCompare(b.name)
+        );
+
+        const sortedBatches = batchResponse.data.sort((a, b) =>
+          a.name.localeCompare(b.name)
+        );
+
+        setBranches(sortedBranches);
+        setYears(sortedYears);
+        setDivisions(sortedDivisions);
+        setBatches(sortedBatches);
       } catch (error) {
         console.error("Error fetching data", error);
       } finally {
