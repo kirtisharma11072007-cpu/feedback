@@ -92,6 +92,7 @@ const SubjectSelection = () => {
         ...prevData,
         subjects: formattedSubjects,
       }));
+      
 
       navigate("/feedback");
     } catch (error) {
@@ -107,7 +108,6 @@ const SubjectSelection = () => {
     <div className="flex h-screen">
       <Sidebar />
       <main className="flex-1 bg-gray-50 p-6">
-        {/* Progress bar section */}
         <div className="mb-6">
           <div className="relative pt-1">
             <div className="flex mb-2 items-center justify-between">
@@ -139,7 +139,6 @@ const SubjectSelection = () => {
           </div>
         </div>
 
-        {/* Student Details Section */}
         <div className="bg-white p-6 rounded-lg shadow-lg mb-8">
           <h3 className="text-lg font-semibold text-gray-800 mb-4">
             Student Details
@@ -173,7 +172,6 @@ const SubjectSelection = () => {
           <div className="text-center py-4">Loading subjects...</div>
         ) : (
           <>
-            {/* Main Subjects Section */}
             {subjects.filter((subject) => subject.type === "main").length >
               0 && (
               <div className="mb-8">
@@ -205,7 +203,6 @@ const SubjectSelection = () => {
               </div>
             )}
 
-            {/* Elective Subjects Section */}
             {subjects.filter((subject) => subject.type === "elective").length >
               0 && (
               <div>
@@ -239,19 +236,16 @@ const SubjectSelection = () => {
           </>
         )}
 
-        {/* Error Message */}
         {errorMessage && (
           <div className="mt-4 text-red-600 text-center">{errorMessage}</div>
         )}
 
-        {/* No Subjects Message */}
         {!loading && subjects.length === 0 && (
           <div className="text-center py-4 text-gray-600">
             No subjects found for the selected branch and year
           </div>
         )}
 
-        {/* Buttons Section */}
         <div className="mt-8 flex justify-between items-center">
           <button
             onClick={handlePrevious}

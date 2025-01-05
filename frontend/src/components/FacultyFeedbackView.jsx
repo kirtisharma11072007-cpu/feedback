@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import  { useEffect, useState } from "react";
+import PropTypes from 'prop-types';
 import { CCard, CCardBody, CTable, CSpinner } from "@coreui/react";
 import axios from "axios";
 
@@ -23,6 +24,9 @@ const FacultyFeedbackView = ({ filterData }) => {
         setError(null);
       } catch (err) {
         console.error("Error fetching feedback data:", err);
+        if (err.response) {
+          console.error("Response data:", err.response.data);
+        }
         setError("Failed to load feedback data. Please try again.");
       } finally {
         setLoading(false);
@@ -33,6 +37,7 @@ const FacultyFeedbackView = ({ filterData }) => {
       fetchFeedbackData();
     }
   }, [filterData]);
+
 
   const calculateTotal = (ratings) => {
     return ratings.reduce((acc, curr) => ({
@@ -110,6 +115,14 @@ const FacultyFeedbackView = ({ filterData }) => {
       </CCard>
     </div>
   );
+};
+FacultyFeedbackView.propTypes = {
+  filterData: PropTypes.shape({
+    facultyName: PropTypes.string,
+    branch: PropTypes.string,
+    subject: PropTypes.string,
+    division: PropTypes.string,
+  }).isRequired,
 };
 
 export default FacultyFeedbackView;

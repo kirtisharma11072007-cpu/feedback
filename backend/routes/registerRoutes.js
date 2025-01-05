@@ -2,7 +2,6 @@ const express = require("express");
 const router = express.Router();
 const { Student, Teacher } = require("../models/Registers");
 
-// Register a new student
 router.post("/students", async (req, res) => {
   try {
     const newStudent = new Student(req.body);
@@ -13,7 +12,6 @@ router.post("/students", async (req, res) => {
   }
 });
 
-// Register a new teacher
 router.post("/teachers", async (req, res) => {
   try {
     const newTeacher = new Teacher(req.body);
@@ -24,13 +22,12 @@ router.post("/teachers", async (req, res) => {
   }
 });
 
-// Get all teachers
 router.get("/teachers", async (req, res) => {
   try {
     const teachers = await Teacher.find()
       .populate({
-        path: "subject_ids", // Populate subject_ids array
-        select: "name subjects_abbr", // Select fields to return from the subjects collection
+        path: "subject_ids",
+        select: "name subjects_abbr", 
       })
       .exec();
     res.json(teachers);
@@ -42,7 +39,6 @@ router.get("/teachers", async (req, res) => {
   }
 });
 
-// Get a single teacher by ID
 router.get("/teachers/:id", async (req, res) => {
   try {
     const teacher = await Teacher.findById(req.params.id);
@@ -55,7 +51,6 @@ router.get("/teachers/:id", async (req, res) => {
   }
 });
 
-// Delete a teacher by ID
 router.delete("/teachers/:id", async (req, res) => {
   try {
     const teacher = await Teacher.findByIdAndDelete(req.params.id);

@@ -1,7 +1,6 @@
 const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
-// Student Schema
 const studentSchema = new Schema({
   name: {
     type: String,
@@ -10,12 +9,12 @@ const studentSchema = new Schema({
   rollNo: {
     type: String,
     required: true,
-    unique: true, // Ensures roll numbers are unique
+    unique: true,
   },
   universityRollNo: {
     type: String,
     required: true,
-    unique: true, // Ensures university roll numbers are unique
+    unique: true,
   },
   subjects: {
     main: [
@@ -53,7 +52,6 @@ const studentSchema = new Schema({
   },
 });
 
-// Teacher Schema
 const teacherSchema = new Schema({
   name: {
     type: String,

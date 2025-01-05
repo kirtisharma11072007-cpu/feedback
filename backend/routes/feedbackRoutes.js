@@ -1,4 +1,3 @@
-// routes/feedbackRoutes.js
 const express = require("express");
 const router = express.Router();
 const Feedback = require("../models/Feedback");
@@ -7,21 +6,22 @@ const { mongoose } = require("mongoose");
 
 router.get("/", async (req, res) => {
   const feedbacks = await Feedback.find()
-    .populate("subject_id") // Populate the subject_id inside feedback array
-    .populate("teacher_id") // Populate the teacher_id inside feedback array
-    .populate("student_id"); // Populate the student_id as before
+    .populate("subject_id")
+    .populate("teacher_id")
+    .populate("student_id");
   res.json(feedbacks);
 });
 
 router.get("/statistics", async (req, res) => {
   try {
     const { facultyName, branch, subject, division } = req.query;
+    console.log("Received query params:", req.query);
 
     const query = {};
     if (facultyName)
-      query["feedback.teacher_id"] = mongoose.Types.ObjectId(facultyName);
+      query["feedback.teacher_id"] = new mongoose.Types.ObjectId(facultyName);
     if (subject)
-      query["feedback.subject_id"] = mongoose.Types.ObjectId(subject);
+      query["feedback.subject_id"] = new mongoose.Types.ObjectId(subject);
 
     const feedbacks = await Feedback.find(query)
       .populate({
@@ -31,7 +31,6 @@ router.get("/statistics", async (req, res) => {
       .populate("feedback.subject_id")
       .populate("student_id");
 
-    // Filter by branch and division after population
     const filteredFeedbacks = feedbacks.filter((feedback) => {
       return (
         (!branch || feedback.student_id.branch === branch) &&
@@ -56,7 +55,6 @@ router.get("/statistics", async (req, res) => {
         })),
     };
 
-    // Calculate statistics
     filteredFeedbacks.forEach((feedback) => {
       feedback.feedback.forEach((fb) => {
         fb.ratings.forEach((rating, index) => {
@@ -76,6 +74,7 @@ router.get("/statistics", async (req, res) => {
     });
   }
 });
+
 router.get("/student/:studentId", async (req, res) => {
   const feedback = await Feedback.find({ student_id: req.params.studentId });
   res.json(feedback);
@@ -98,7 +97,6 @@ router.post("/", async (req, res) => {
   try {
     const { student_id, feedback, additional_feedback } = req.body;
 
-    // Basic validation
     if (!student_id) {
       return res.status(400).json({ message: "Missing student_id" });
     }
@@ -106,7 +104,6 @@ router.post("/", async (req, res) => {
       return res.status(400).json({ message: "Invalid feedback data, expected an array" });
     }
 
-    // Validate feedback array structure
     for (const fb of feedback) {
       if (!fb.subject_id || !fb.teacher_id || !Array.isArray(fb.ratings)) {
         return res.status(400).json({ 

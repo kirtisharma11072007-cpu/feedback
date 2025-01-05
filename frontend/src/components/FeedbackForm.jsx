@@ -9,9 +9,9 @@ import "react-toastify/dist/ReactToastify.css";
 
 const FeedbackForm = () => {
   const { studentDetails } = useContext(StudentContext);
-  const { branch, classYear, name, rollNo, division, universityRollNo, batch } =
+  const { name, rollNo, universityRollNo, batch, division, branch, year } =
     studentDetails;
-  const [teachersBySubject, setTeachersBySubject] = useState({});
+  const [teachersBySubject, setTeachersBySubject] = useState([]);
   const [feedback, setFeedback] = useState({});
   const [additionalFeedback, setAdditionalFeedback] = useState("");
   const [questions, setQuestions] = useState([]);
@@ -40,14 +40,24 @@ const FeedbackForm = () => {
           "http://localhost:5000/api/registers/teachers"
         );
 
+        console.log("Teachers:", response.data);
+
         const teachersMap = response.data.reduce((acc, teacher) => {
-          const subjectId = teacher.subject_id?._id || teacher.subject_id;
-          if (!acc[subjectId]) acc[subjectId] = [];
-          acc[subjectId].push(teacher);
+          if (teacher.subject_ids?.length) {
+            const subjectId = teacher.subject_ids[0]?._id || teacher.subject_ids[0];
+            if (!acc[subjectId]) {
+              acc[subjectId] = {
+                id: teacher._id,
+                name: teacher.name
+              };
+            }
+          }
           return acc;
         }, {});
 
+
         setTeachersBySubject(teachersMap);
+        console.log("Teachers by subject:", teachersMap);
       } catch (error) {
         console.error("Error fetching teachers:", error);
       } finally {
@@ -72,57 +82,34 @@ const FeedbackForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validateForm()) {
-      toast.error("Please fill in all required feedback");
-      return;
-    }
 
     setIsSubmitting(true);
     try {
-      const feedbackData = {
+      const response = await axios.post("http://localhost:5000/api/feedbacks", {
         student_id: studentDetails.rollNo,
         feedback: [
           ...studentDetails.subjects.main,
           ...studentDetails.subjects.elective,
-        ].map((subject) => {
-          const teacherForSubject = teachersBySubject[subject.subject_id]?.[0];
-          if (!teacherForSubject) {
-            console.warn(`No teacher found for subject ${subject.subject_id}`);
-            return null;
-          }
-          return {
-            student_id: studentDetails.rollNo,
-            subject_id: subject.subject_id,
-            teacher_id: teacherForSubject._id,
-            ratings: questions.map((question, index) => ({
-              question: question.question_text,
-              rating: parseInt(feedback[subject.subject_id]?.[index]) || 1,
-            })),
-          };
-        }).filter(Boolean), // Remove null entries where no teacher was found
+        ].map((subject) => ({
+          subject_id: subject.subject_id,
+          teacher_id:
+            teachersBySubject[subject.subject_id].id || null,
+          ratings: questions.map((question, index) => ({
+            question: question.question_text,
+            rating: feedback[subject.subject_id]?.[index] || 0,
+          })),
+        })),
         additional_feedback: additionalFeedback,
-      };
-
-      console.log('Submitting feedback data:', feedbackData);
-
-      const response = await axios.post(
-        "http://localhost:5000/api/feedbacks",
-        feedbackData,
-        {
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${localStorage.getItem('token')}`
-          }
-        }
-      );
+      });
 
       if (response.status === 201) {
-        toast.success("Feedback submitted successfully!");
         navigate("/Thankyou");
+      } else {
+        throw new Error("Failed to submit feedback");
       }
     } catch (error) {
       console.error("Error submitting feedback:", error);
-      toast.error(error.response?.data?.message || "Failed to submit feedback. Please try again.");
+      toast.error("Failed to submit feedback. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -199,7 +186,7 @@ const FeedbackForm = () => {
               <strong>Branch:</strong> {branch}
             </div>
             <div>
-              <strong>Class Year:</strong> {classYear}
+              <strong>Class Year:</strong> {year}
             </div>
             <div>
               <strong>Univ Roll No:</strong> {universityRollNo}
@@ -231,9 +218,8 @@ const FeedbackForm = () => {
                       {subject.subject_name}
                     </div>
                     <div className="text-xs text-gray-600">
-                      {teachersBySubject[subject.subject_id] &&
-                      teachersBySubject[subject.subject_id].length > 0
-                        ? teachersBySubject[subject.subject_id][0].name
+                      {teachersBySubject[subject.subject_id]
+                        ? teachersBySubject[subject.subject_id].name
                         : "No teacher assigned"}
                     </div>
                   </th>
@@ -271,7 +257,7 @@ const FeedbackForm = () => {
                               className="h-3 w-3 accent-blue-500"
                               checked={
                                 feedback[subject.subject_id]?.[
-                                  questionIndex
+                                questionIndex
                                 ] === rating
                               }
                               onChange={() =>
