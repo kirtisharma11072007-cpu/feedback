@@ -30,22 +30,10 @@ const studentSchema = new Schema({
       },
     ],
   },
-  batch_id: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Batch",
-  },
-  branch_id: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Branch",
-  },
-  division_id: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Division",
-  },
-  year_id: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Year",
-  },
+  batch_id: { type: Schema.Types.ObjectId, ref: 'Batch' },
+  branch_id: { type: Schema.Types.ObjectId, ref: 'Branch' },
+  division_id: { type: Schema.Types.ObjectId, ref: 'Division' },
+  year_id: { type: Schema.Types.ObjectId, ref: 'Year' },
   __v: {
     type: Number,
     default: 0,

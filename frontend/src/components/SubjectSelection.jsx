@@ -7,7 +7,7 @@ import StudentContext from "./StudentContext";
 
 const SubjectSelection = () => {
   const { studentDetails, setStudentDetails } = useContext(StudentContext);
-  const { name, rollNo, universityRollNo, batch, division, branch, year } =
+  const { name, rollNo, universityRollNo, batch, division, branch, year, batch_id, branch_id, division_id, year_id } =
     studentDetails;
   const [subjects, setSubjects] = useState([]);
   const [selectedSubjects, setSelectedSubjects] = useState({
@@ -90,9 +90,23 @@ const SubjectSelection = () => {
 
       setStudentDetails((prevData) => ({
         ...prevData,
-        subjects: formattedSubjects,
+        subjects: formattedSubjects,        batch_id: studentDetails.batch_id,
+        branch_id: studentDetails.branch_id,
+        division_id: studentDetails.division_id,
+        year_id: studentDetails.year_id,
       }));
-      
+
+      // Save the student details to the backend with correct object IDs
+      await axios.post("http://localhost:5000/api/registers/students", {
+        name: studentDetails.name,
+        rollNo: studentDetails.rollNo,
+        universityRollNo: studentDetails.universityRollNo,
+        subjects: formattedSubjects,
+        batch_id: studentDetails.batch_id,
+        branch_id: studentDetails.branch_id,
+        division_id: studentDetails.division_id,
+        year_id: studentDetails.year_id,
+      });
 
       navigate("/feedback");
     } catch (error) {
@@ -151,19 +165,19 @@ const SubjectSelection = () => {
               <strong>Roll No:</strong> {rollNo}
             </div>
             <div>
-              <strong>Branch:</strong> {branch}
+              <strong>Branch:</strong> {branch} 
             </div>
             <div>
-              <strong>Class Year:</strong> {year}
+              <strong>Class Year:</strong> {year} 
             </div>
             <div>
               <strong>Univ Roll No:</strong> {universityRollNo}
             </div>
             <div>
-              <strong>Division:</strong> {division}
+              <strong>Division:</strong> {division} 
             </div>
             <div>
-              <strong>Batch:</strong> {batch}
+              <strong>Batch:</strong> {batch} 
             </div>
           </div>
         </div>

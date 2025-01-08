@@ -72,7 +72,7 @@ const StudentDetails = () => {
     }));
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
 
     const errors = {};
@@ -86,16 +86,8 @@ const StudentDetails = () => {
     setFormErrors(errors);
 
     if (Object.keys(errors).length === 0) {
-      try {
-        setStudentDetails((prevState) => ({
-          ...prevState,
-          batch: studentDetails.batches,
-        }));
-        navigate("/subject-selection");
-      } catch (err) {
-        console.error("Navigation error", err);
-        setFormErrors({ submit: "Error submitting form. Please try again." });
-      }
+      // Navigate to the next page
+      navigate("/subject-selection");
     }
   };
 
@@ -225,7 +217,7 @@ const StudentDetails = () => {
                 >
                   <option value="">Select a Year</option>
                   {years.map((year) => (
-                    <option key={year._id} value={year.name}>
+                    <option key={year._id} value={year._id}>
                       {year.name}
                     </option>
                   ))}
@@ -248,7 +240,7 @@ const StudentDetails = () => {
                 >
                   <option value="">Select a Division</option>
                   {divisions.map((division) => (
-                    <option key={division._id} value={division.name}>
+                    <option key={division._id} value={division._id}>
                       {division.name}
                     </option>
                   ))}
@@ -269,7 +261,7 @@ const StudentDetails = () => {
                 >
                   <option value="">Select a Batch</option>
                   {batches.map((batch) => (
-                    <option key={batch._id} value={batch.name}>
+                    <option key={batch._id} value={batch._id}>
                       {batch.name}
                     </option>
                   ))}

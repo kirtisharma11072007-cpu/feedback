@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const Feedback = require("../models/Feedback");
-const Register = require("../models/Registers");
+const { Student } = require("../models/Registers");
 const { mongoose } = require("mongoose");
 
 router.get("/", async (req, res) => {
@@ -104,6 +104,12 @@ router.post("/", async (req, res) => {
       return res.status(400).json({ message: "Invalid feedback data, expected an array" });
     }
 
+    // Find the student by roll number
+    const student = await Student.findOne({ rollNo: student_id });
+    if (!student) {
+      return res.status(404).json({ message: "Student not found" });
+    }
+
     for (const fb of feedback) {
       if (!fb.subject_id || !fb.teacher_id || !Array.isArray(fb.ratings)) {
         return res.status(400).json({ 
@@ -121,7 +127,8 @@ router.post("/", async (req, res) => {
     }
 
     const newFeedback = new Feedback({
-      student_id,
+      student_id: student._id, 
+      branch: student.branch_id,
       feedback,
       additional_feedback,
     });
