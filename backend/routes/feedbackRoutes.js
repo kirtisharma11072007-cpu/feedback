@@ -4,6 +4,7 @@ const Feedback = require("../models/Feedback");
 const { Student } = require("../models/Registers");
 const mongoose = require("mongoose");
 const Question = require("../models/Question");
+const excel = require('exceljs'); // Add this package to your dependencies
 
 router.get("/", async (req, res) => {
   const feedbacks = await Feedback.find()
@@ -18,52 +19,52 @@ router.get("/statistics", async (req, res) => {
     const { facultyName, branch, subject, division } = req.query;
     console.log("Received query params:", req.query);
 
-    // Fetch questions from database
-    const questions = await Question.find();
+    let query = {};
 
-    const query = {};
-    if (facultyName)
+    if (facultyName) {
       query["feedback.teacher_id"] = new mongoose.Types.ObjectId(facultyName);
-    if (subject)
+    }
+    if (subject) {
       query["feedback.subject_id"] = new mongoose.Types.ObjectId(subject);
+    }
+    if (branch) {
+      query["branch_id"] = new mongoose.Types.ObjectId(branch);
+    }
+    if (division) {
+      query["division_id"] = new mongoose.Types.ObjectId(division);
+    }
 
     const feedbacks = await Feedback.find(query)
-      .populate({
-        path: "feedback.teacher_id",
-        select: "name branch division",
-      })
-      .populate("feedback.subject_id")
-      .populate("student_id");
+      .populate("feedback.teacher_id", "name")
+      .populate("feedback.subject_id", "name")
+      .populate("branch_id", "name")
+      .populate("division_id", "name");
 
-    const filteredFeedbacks = feedbacks.filter((feedback) => {
-      return (
-        (!branch || feedback.student_id.branch === branch) &&
-        (!division || feedback.student_id.division === division)
-      );
-    });
+    const questions = await Question.find();
 
     const statistics = {
-      facultyName: facultyName
-        ? filteredFeedbacks[0]?.feedback[0]?.teacher_id?.name
-        : "All Faculty",
-      details: `${branch || "All Branches"} - ${division || "All Divisions"}`,
-      ratings: questions.map((q) => ({
+      facultyName: facultyName ? feedbacks[0]?.feedback[0]?.teacher_id?.name : "All Faculty",
+      details: "",
+      ratings: questions.map(q => ({
         question: q.question_text,
         rating1: 0,
         rating2: 0,
         rating3: 0,
         rating4: 0,
         rating5: 0,
-      })),
+      }))
     };
 
-    filteredFeedbacks.forEach((feedback) => {
-      feedback.feedback.forEach((fb) => {
-        fb.ratings.forEach((rating, index) => {
-          if (index < questions.length) {
-            statistics.ratings[index][`rating${rating.rating}`]++;
-          }
-        });
+    feedbacks.forEach(feedback => {
+      feedback.feedback.forEach(fb => {
+        if ((!facultyName || fb.teacher_id._id.toString() === facultyName) &&
+            (!subject || fb.subject_id._id.toString() === subject)) {
+          fb.ratings.forEach((rating, index) => {
+            if (index < statistics.ratings.length) {
+              statistics.ratings[index][`rating${rating.rating}`]++;
+            }
+          });
+        }
       });
     });
 
@@ -136,6 +137,82 @@ router.post("/", async (req, res) => {
       message: "Error saving feedback",
       error: error.message
     });
+  }
+});
+
+// Add this new route for downloading reports
+router.get("/download", async (req, res) => {
+  try {
+    // Fetch all feedback data with populated references
+    const feedbacks = await Feedback.find()
+      .populate('student_id', 'name rollNo universityRollNo')
+      .populate('branch_id', 'name')
+      .populate('year_id', 'name')
+      .populate('division_id', 'name')
+      .populate('batch_id', 'name')
+      .populate('feedback.subject_id', 'name')
+      .populate('feedback.teacher_id', 'name');
+
+    // Create a new workbook and worksheet
+    const workbook = new excel.Workbook();
+    const worksheet = workbook.addWorksheet('Feedback Reports');
+
+    // Add headers
+    worksheet.columns = [
+      { header: 'Student Name', key: 'studentName', width: 20 },
+      { header: 'Roll No', key: 'rollNo', width: 15 },
+      { header: 'University Roll No', key: 'univRollNo', width: 20 },
+      { header: 'Branch', key: 'branch', width: 15 },
+      { header: 'Year', key: 'year', width: 10 },
+      { header: 'Division', key: 'division', width: 10 },
+      { header: 'Batch', key: 'batch', width: 10 },
+      { header: 'Subject', key: 'subject', width: 20 },
+      { header: 'Teacher', key: 'teacher', width: 20 },
+      { header: 'Average Rating', key: 'avgRating', width: 15 },
+      { header: 'Submission Date', key: 'date', width: 20 },
+      { header: 'Additional Feedback', key: 'additionalFeedback', width: 30 },
+    ];
+
+    // Add data rows
+    feedbacks.forEach(feedback => {
+      feedback.feedback.forEach(fb => {
+        const avgRating = fb.ratings.reduce((acc, curr) => acc + curr.rating, 0) / fb.ratings.length;
+        
+        worksheet.addRow({
+          studentName: feedback.student_id?.name || 'N/A',
+          rollNo: feedback.student_id?.rollNo || 'N/A',
+          univRollNo: feedback.student_id?.universityRollNo || 'N/A',
+          branch: feedback.branch_id?.name || 'N/A',
+          year: feedback.year_id?.name || 'N/A',
+          division: feedback.division_id?.name || 'N/A',
+          batch: feedback.batch_id?.name || 'N/A',
+          subject: fb.subject_id?.name || 'N/A',
+          teacher: fb.teacher_id?.name || 'N/A',
+          avgRating: avgRating.toFixed(2),
+          date: new Date(feedback.submitted_at).toLocaleDateString(),
+          additionalFeedback: feedback.additional_feedback || 'N/A',
+        });
+      });
+    });
+
+    // Style the header row
+    worksheet.getRow(1).font = { bold: true };
+    worksheet.getRow(1).fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FFE0E0E0' }
+    };
+
+    // Set response headers
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename=feedback_reports.xlsx');
+
+    // Write to response
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (error) {
+    console.error('Error generating report:', error);
+    res.status(500).json({ message: 'Error generating report', error: error.message });
   }
 });
 

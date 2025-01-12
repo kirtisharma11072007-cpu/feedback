@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CButton, CContainer, CRow, CCol, CCard, CCardBody, CForm, CFormInput, CFormSelect, CSpinner } from "@coreui/react";
+import { CButton, CContainer, CRow, CCol, CCard, CCardBody, CForm, CFormSelect, CSpinner } from "@coreui/react";
+import { FaDownload } from 'react-icons/fa';
 import axios from 'axios';
+import { toast } from 'react-toastify';
 import AllocationTable from "./AllocationTable";
 import FacultyFeedbackView from "./FacultyFeedbackView";
 
@@ -68,6 +70,39 @@ const AdminDashboard = () => {
     }
   };
 
+  const handleDownloadReports = async () => {
+    try {
+      setLoading(true);
+      const response = await axios.get('/feedbacks/download', {
+        responseType: 'blob', // Important for handling file downloads
+      });
+
+      // Create a blob from the response data
+      const blob = new Blob([response.data], { type: 'application/vnd.ms-excel' });
+      
+      // Create a temporary URL for the blob
+      const url = window.URL.createObjectURL(blob);
+      
+      // Create a temporary link element
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `feedback_reports_${new Date().toISOString().split('T')[0]}.xlsx`);
+      
+      // Append link to body, click it, and remove it
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Clean up the URL
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error downloading reports:', error);
+      toast.error('Failed to download reports');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="d-flex" style={{ minHeight: "100vh" }}>
       {/* Sidebar */}
@@ -92,6 +127,15 @@ const AdminDashboard = () => {
             onClick={() => setActiveView('facultyFeedback')}
           >
             Faculty Feedback
+          </CButton>
+          <CButton 
+            color="success" 
+            className="w-100 mt-2"
+            onClick={handleDownloadReports}
+            disabled={loading}
+          >
+            <FaDownload className="me-2" />
+            {loading ? 'Downloading...' : 'Download Reports'}
           </CButton>
           <CButton 
             onClick={handleLogout} 

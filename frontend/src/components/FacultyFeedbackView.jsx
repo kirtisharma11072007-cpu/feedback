@@ -12,21 +12,57 @@ const FacultyFeedbackView = ({ filterData }) => {
     const fetchFeedbackData = async () => {
       try {
         setLoading(true);
-        const params = new URLSearchParams({
-          facultyName: filterData.facultyName || "",
-          branch: filterData.branch || "",
-          subject: filterData.subject || "",
-          division: filterData.division || "",
-        });
+        
+        // Fetch reference data in parallel
+        const fetchPromises = [];
+        const names = {};
 
+        if (filterData.facultyName) {
+          fetchPromises.push(
+            axios.get(`/registers/teachers/${filterData.facultyName}`)
+              .then(res => { names.faculty = res.data.name; })
+          );
+        }
+        if (filterData.branch) {
+          fetchPromises.push(
+            axios.get(`/branches/${filterData.branch}`)
+              .then(res => { names.branch = res.data.name; })
+          );
+        }
+        if (filterData.subject) {
+          fetchPromises.push(
+            axios.get(`/subjects/${filterData.subject}`)
+              .then(res => { names.subject = res.data.name; })
+          );
+        }
+        if (filterData.division) {
+          fetchPromises.push(
+            axios.get(`/divisions/${filterData.division}`)
+              .then(res => { names.division = res.data.name; })
+          );
+        }
+
+        await Promise.all(fetchPromises);
+
+        // Create details array with available names
+        const detailsParts = [];
+        if (names.faculty) detailsParts.push(`Professor ${names.faculty}`);
+        if (names.branch) detailsParts.push(names.branch);
+        if (names.subject) detailsParts.push(names.subject);
+        if (names.division) detailsParts.push(`Division ${names.division}`);
+
+        const params = new URLSearchParams(filterData);
         const response = await axios.get(`/feedbacks/statistics?${params}`);
-        setFeedbackData(response.data);
+
+        setFeedbackData({
+          ...response.data,
+          facultyName: names.faculty || "All Faculty",
+          details: detailsParts.join(' • ') || "All Sections"
+        });
+        
         setError(null);
       } catch (err) {
         console.error("Error fetching feedback data:", err);
-        if (err.response) {
-          console.error("Response data:", err.response.data);
-        }
         setError("Failed to load feedback data. Please try again.");
       } finally {
         setLoading(false);
