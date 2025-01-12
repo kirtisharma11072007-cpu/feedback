@@ -1,19 +1,43 @@
 const mongoose = require("mongoose");
 
 const FeedbackSchema = new mongoose.Schema({
-  student_id: { type: String, required: true },
+  student_id: { 
+    type: mongoose.Schema.Types.ObjectId, 
+    ref: 'Student',
+    required: true 
+  },
+  branch_id: { 
+    type: mongoose.Schema.Types.ObjectId, 
+    ref: 'Branch',
+    required: true 
+  },
+  year_id: { 
+    type: mongoose.Schema.Types.ObjectId, 
+    ref: 'Year',
+    required: true 
+  },
+  division_id: { 
+    type: mongoose.Schema.Types.ObjectId, 
+    ref: 'Division',
+    required: true 
+  },
+  batch_id: { 
+    type: mongoose.Schema.Types.ObjectId, 
+    ref: 'Batch',
+    required: true 
+  },
   feedback: [
     {
       subject_id: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Subject",
         required: true,
-      }, 
+      },
       teacher_id: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Teacher",
         required: true,
-      }, 
+      },
       ratings: [
         {
           question: { type: String, required: true },

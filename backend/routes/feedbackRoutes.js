@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 const Feedback = require("../models/Feedback");
 const { Student } = require("../models/Registers");
-const { mongoose } = require("mongoose");
+const mongoose = require("mongoose");
 
 router.get("/", async (req, res) => {
   const feedbacks = await Feedback.find()
@@ -97,53 +97,42 @@ router.post("/", async (req, res) => {
   try {
     const { student_id, feedback, additional_feedback } = req.body;
 
-    if (!student_id) {
-      return res.status(400).json({ message: "Missing student_id" });
-    }
-    if (!feedback || !Array.isArray(feedback)) {
-      return res.status(400).json({ message: "Invalid feedback data, expected an array" });
+    if (!student_id || !feedback || !Array.isArray(feedback)) {
+      return res.status(400).json({ message: "Invalid request data" });
     }
 
-    // Find the student by roll number
+    // Find student by roll number to get their details
     const student = await Student.findOne({ rollNo: student_id });
     if (!student) {
       return res.status(404).json({ message: "Student not found" });
     }
 
-    for (const fb of feedback) {
-      if (!fb.subject_id || !fb.teacher_id || !Array.isArray(fb.ratings)) {
-        return res.status(400).json({ 
-          message: "Each feedback entry must have subject_id, teacher_id, and ratings array" 
-        });
-      }
-      
-      for (const rating of fb.ratings) {
-        if (!rating.question || !rating.rating || rating.rating < 1 || rating.rating > 5) {
-          return res.status(400).json({ 
-            message: "Each rating must have a question and a rating value between 1 and 5" 
-          });
-        }
-      }
-    }
-
+    // Create new feedback with all required IDs
     const newFeedback = new Feedback({
-      student_id: student._id, 
-      branch: student.branch_id,
-      feedback,
-      additional_feedback,
+      student_id: student._id,
+      branch_id: student.branch_id,
+      year_id: student.year_id,
+      division_id: student.division_id,
+      batch_id: student.batch_id,
+      feedback: feedback.map(fb => ({
+        subject_id: new mongoose.Types.ObjectId(fb.subject_id),
+        teacher_id: new mongoose.Types.ObjectId(fb.teacher_id),
+        ratings: fb.ratings
+      })),
+      additional_feedback
     });
 
     await newFeedback.save();
 
     res.status(201).json({
       message: "Feedback saved successfully",
-      feedback: newFeedback,
+      feedback: newFeedback
     });
   } catch (error) {
     console.error("Error saving feedback:", error);
     res.status(500).json({
       message: "Error saving feedback",
-      error: error.message,
+      error: error.message
     });
   }
 });

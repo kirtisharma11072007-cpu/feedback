@@ -82,18 +82,17 @@ const FeedbackForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     setIsSubmitting(true);
+
     try {
       const response = await axios.post("http://localhost:5000/api/feedbacks", {
-        student_id: studentDetails.rollNo,
+        student_id: studentDetails.rollNo, // Using rollNo to identify student
         feedback: [
           ...studentDetails.subjects.main,
           ...studentDetails.subjects.elective,
         ].map((subject) => ({
           subject_id: subject.subject_id,
-          teacher_id:
-            teachersBySubject[subject.subject_id].id || null,
+          teacher_id: teachersBySubject[subject.subject_id].id,
           ratings: questions.map((question, index) => ({
             question: question.question_text,
             rating: feedback[subject.subject_id]?.[index] || 0,
@@ -104,8 +103,6 @@ const FeedbackForm = () => {
 
       if (response.status === 201) {
         navigate("/Thankyou");
-      } else {
-        throw new Error("Failed to submit feedback");
       }
     } catch (error) {
       console.error("Error submitting feedback:", error);

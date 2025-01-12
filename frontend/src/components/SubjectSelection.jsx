@@ -1,6 +1,6 @@
 import { useEffect, useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import axios from "../utils"; // Update import to use configured axios instance
 import Sidebar from "./SideBar";
 import { CFormCheck } from "@coreui/react";
 import StudentContext from "./StudentContext";
@@ -68,49 +68,45 @@ const SubjectSelection = () => {
   };
 
   const handleSubmit = async () => {
-    if (
-      selectedSubjects.main.length === 0 &&
-      selectedSubjects.elective.length === 0
-    ) {
+    if (selectedSubjects.main.length === 0 && selectedSubjects.elective.length === 0) {
       setErrorMessage("Please select at least one subject.");
       return;
     }
 
     try {
-      const formattedSubjects = {
-        main: selectedSubjects.main.map((subject) => ({
-          subject_id: subject.subject_id,
-          subject_name: subject.subject_name,
-        })),
-        elective: selectedSubjects.elective.map((subject) => ({
-          subject_id: subject.subject_id,
-          subject_name: subject.subject_name,
-        })),
-      };
-
-      setStudentDetails((prevData) => ({
-        ...prevData,
-        subjects: formattedSubjects,        batch_id: studentDetails.batch_id,
-        branch_id: studentDetails.branch_id,
-        division_id: studentDetails.division_id,
-        year_id: studentDetails.year_id,
-      }));
-
-      // Save the student details to the backend with correct object IDs
-      await axios.post("http://localhost:5000/api/registers/students", {
+      const studentData = {
         name: studentDetails.name,
         rollNo: studentDetails.rollNo,
         universityRollNo: studentDetails.universityRollNo,
-        subjects: formattedSubjects,
-        batch_id: studentDetails.batch_id,
-        branch_id: studentDetails.branch_id,
-        division_id: studentDetails.division_id,
-        year_id: studentDetails.year_id,
-      });
+        subjects: {
+          main: selectedSubjects.main.map((subject) => ({
+            subject_id: subject.subject_id,
+            subject_name: subject.subject_name,
+          })),
+          elective: selectedSubjects.elective.map((subject) => ({
+            subject_id: subject.subject_id,
+            subject_name: subject.subject_name,
+          })),
+        },
+        batch_id: studentDetails.batches,
+        branch_id: studentDetails.branch,
+        division_id: studentDetails.division,
+        year_id: studentDetails.year,
+      };
+
+      // Using the configured axios instance
+      const response = await axios.post("/registers/students", studentData);
+
+      setStudentDetails(prev => ({
+        ...prev,
+        _id: response.data._id,
+        subjects: studentData.subjects
+      }));
 
       navigate("/feedback");
     } catch (error) {
-      setErrorMessage("Error saving subjects. Please try again later.");
+      console.error("Error saving student data:", error);
+      setErrorMessage(error.response?.data?.message || "Error saving student data. Please try again.");
     }
   };
 

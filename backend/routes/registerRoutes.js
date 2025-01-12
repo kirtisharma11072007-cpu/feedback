@@ -1,10 +1,54 @@
 const express = require("express");
 const router = express.Router();
 const { Student, Teacher } = require("../models/Registers");
+const mongoose = require("mongoose");
 
 router.post("/students", async (req, res) => {
   try {
-    const newStudent = new Student(req.body);
+    const {
+      name,
+      rollNo,
+      universityRollNo,
+      subjects,
+      batch_id,
+      branch_id,
+      division_id,
+      year_id
+    } = req.body;
+
+    // Validate ObjectIds
+    const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+    if (!isValidObjectId(batch_id) || !isValidObjectId(branch_id) || 
+        !isValidObjectId(division_id) || !isValidObjectId(year_id)) {
+      return res.status(400).json({ message: "Invalid IDs provided" });
+    }
+
+    // Validate subjects
+    if (!subjects?.main || !Array.isArray(subjects.main)) {
+      return res.status(400).json({ message: "Main subjects are required" });
+    }
+
+    const newStudent = new Student({
+      name,
+      rollNo,
+      universityRollNo,
+      subjects: {
+        main: subjects.main.map(sub => ({
+          subject_id: new mongoose.Types.ObjectId(sub.subject_id),
+          subject_name: sub.subject_name
+        })),
+        elective: subjects.elective?.map(sub => ({
+          subject_id: new mongoose.Types.ObjectId(sub.subject_id),
+          subject_name: sub.subject_name
+        })) || []
+      },
+      batch_id: new mongoose.Types.ObjectId(batch_id),
+      branch_id: new mongoose.Types.ObjectId(branch_id),
+      division_id: new mongoose.Types.ObjectId(division_id),
+      year_id: new mongoose.Types.ObjectId(year_id)
+    });
+
     await newStudent.save();
     res.status(201).json(newStudent);
   } catch (err) {

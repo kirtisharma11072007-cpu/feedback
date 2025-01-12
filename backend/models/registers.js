@@ -2,42 +2,23 @@ const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
 const studentSchema = new Schema({
-  name: {
-    type: String,
-    required: true,
-  },
-  rollNo: {
-    type: String,
-    required: true,
-    unique: true,
-  },
-  universityRollNo: {
-    type: String,
-    required: true,
-    unique: true,
-  },
+  name: { type: String, required: true },
+  rollNo: { type: String, required: true, unique: true },
+  universityRollNo: { type: String, required: true, unique: true },
   subjects: {
-    main: [
-      {
-        subject_id: { type: mongoose.Schema.Types.ObjectId, ref: "Subject" },
-        subject_name: String,
-      },
-    ],
-    elective: [
-      {
-        subject_id: { type: mongoose.Schema.Types.ObjectId, ref: "Subject" },
-        subject_name: String,
-      },
-    ],
+    main: [{
+      subject_id: { type: Schema.Types.ObjectId, ref: 'Subject', required: true },
+      subject_name: { type: String, required: true }
+    }],
+    elective: [{
+      subject_id: { type: Schema.Types.ObjectId, ref: 'Subject', required: true },
+      subject_name: { type: String, required: true }
+    }]
   },
-  batch_id: { type: Schema.Types.ObjectId, ref: 'Batch' },
-  branch_id: { type: Schema.Types.ObjectId, ref: 'Branch' },
-  division_id: { type: Schema.Types.ObjectId, ref: 'Division' },
-  year_id: { type: Schema.Types.ObjectId, ref: 'Year' },
-  __v: {
-    type: Number,
-    default: 0,
-  },
+  batch_id: { type: Schema.Types.ObjectId, ref: 'Batch', required: true },
+  branch_id: { type: Schema.Types.ObjectId, ref: 'Branch', required: true },
+  division_id: { type: Schema.Types.ObjectId, ref: 'Division', required: true },
+  year_id: { type: Schema.Types.ObjectId, ref: 'Year', required: true }
 });
 
 const teacherSchema = new Schema({
