@@ -3,6 +3,7 @@ const router = express.Router();
 const Feedback = require("../models/Feedback");
 const { Student } = require("../models/Registers");
 const mongoose = require("mongoose");
+const Question = require("../models/Question");
 
 router.get("/", async (req, res) => {
   const feedbacks = await Feedback.find()
@@ -16,6 +17,9 @@ router.get("/statistics", async (req, res) => {
   try {
     const { facultyName, branch, subject, division } = req.query;
     console.log("Received query params:", req.query);
+
+    // Fetch questions from database
+    const questions = await Question.find();
 
     const query = {};
     if (facultyName)
@@ -43,22 +47,20 @@ router.get("/statistics", async (req, res) => {
         ? filteredFeedbacks[0]?.feedback[0]?.teacher_id?.name
         : "All Faculty",
       details: `${branch || "All Branches"} - ${division || "All Divisions"}`,
-      ratings: Array(5)
-        .fill()
-        .map((_, i) => ({
-          question: `Question ${i + 1}`,
-          rating1: 0,
-          rating2: 0,
-          rating3: 0,
-          rating4: 0,
-          rating5: 0,
-        })),
+      ratings: questions.map((q) => ({
+        question: q.question_text,
+        rating1: 0,
+        rating2: 0,
+        rating3: 0,
+        rating4: 0,
+        rating5: 0,
+      })),
     };
 
     filteredFeedbacks.forEach((feedback) => {
       feedback.feedback.forEach((fb) => {
         fb.ratings.forEach((rating, index) => {
-          if (index < 5) {
+          if (index < questions.length) {
             statistics.ratings[index][`rating${rating.rating}`]++;
           }
         });

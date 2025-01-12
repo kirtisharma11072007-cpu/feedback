@@ -1,4 +1,4 @@
-import  { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import PropTypes from 'prop-types';
 import { CCard, CCardBody, CTable, CSpinner } from "@coreui/react";
 import axios from "axios";
@@ -38,7 +38,6 @@ const FacultyFeedbackView = ({ filterData }) => {
     }
   }, [filterData]);
 
-
   const calculateTotal = (ratings) => {
     return ratings.reduce((acc, curr) => ({
       rating1: acc.rating1 + curr.rating1,
@@ -49,7 +48,7 @@ const FacultyFeedbackView = ({ filterData }) => {
     }));
   };
 
-  if (loading)
+  if (loading) {
     return (
       <div
         className="d-flex justify-content-center align-items-center"
@@ -58,8 +57,9 @@ const FacultyFeedbackView = ({ filterData }) => {
         <CSpinner />
       </div>
     );
+  }
 
-  if (error)
+  if (error) {
     return (
       <CCard>
         <CCardBody>
@@ -67,6 +67,7 @@ const FacultyFeedbackView = ({ filterData }) => {
         </CCardBody>
       </CCard>
     );
+  }
 
   if (!feedbackData) return null;
 
@@ -76,13 +77,16 @@ const FacultyFeedbackView = ({ filterData }) => {
     <div>
       <CCard>
         <CCardBody>
-          <h4>{feedbackData.facultyName}</h4>
-          <p className="text-muted">{feedbackData.details}</p>
+          <h4 className="mb-3">Faculty Feedback Report</h4>
+          <div className="mb-4">
+            <p className="mb-1"><strong>Faculty Name:</strong> {feedbackData.facultyName}</p>
+            <p className="mb-1"><strong>Details:</strong> {feedbackData.details}</p>
+          </div>
 
-          <CTable bordered responsive>
-            <thead>
+          <CTable bordered responsive hover>
+            <thead className="table-light">
               <tr>
-                <th>Question</th>
+                <th style={{width: "40%"}}>Question</th>
                 <th>1</th>
                 <th>2</th>
                 <th>3</th>
@@ -94,20 +98,20 @@ const FacultyFeedbackView = ({ filterData }) => {
               {feedbackData.ratings.map((row, index) => (
                 <tr key={index}>
                   <td>{row.question}</td>
-                  <td>{row.rating1}</td>
-                  <td>{row.rating2}</td>
-                  <td>{row.rating3}</td>
-                  <td>{row.rating4}</td>
-                  <td>{row.rating5}</td>
+                  <td className="text-center">{row.rating1}</td>
+                  <td className="text-center">{row.rating2}</td>
+                  <td className="text-center">{row.rating3}</td>
+                  <td className="text-center">{row.rating4}</td>
+                  <td className="text-center">{row.rating5}</td>
                 </tr>
               ))}
-              <tr className="fw-bold">
-                <td>TOTAL</td>
-                <td>{totals.rating1}</td>
-                <td>{totals.rating2}</td>
-                <td>{totals.rating3}</td>
-                <td>{totals.rating4}</td>
-                <td>{totals.rating5}</td>
+              <tr className="fw-bold table-secondary">
+                <td>GRAND TOTAL</td>
+                <td className="text-center">{totals.rating1}</td>
+                <td className="text-center">{totals.rating2}</td>
+                <td className="text-center">{totals.rating3}</td>
+                <td className="text-center">{totals.rating4}</td>
+                <td className="text-center">{totals.rating5}</td>
               </tr>
             </tbody>
           </CTable>
@@ -116,6 +120,7 @@ const FacultyFeedbackView = ({ filterData }) => {
     </div>
   );
 };
+
 FacultyFeedbackView.propTypes = {
   filterData: PropTypes.shape({
     facultyName: PropTypes.string,
