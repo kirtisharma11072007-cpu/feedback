@@ -1,7 +1,7 @@
 import { useState, useEffect, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import StudentContext from "./StudentContext";
+import { StudentContext } from "./StudentContext"; // Update import to use named import
 import Sidebar from "./SideBar";
 import {
   CCol,
@@ -66,9 +66,13 @@ const StudentDetails = () => {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
+    const selectedOption = e.target.options?.[e.target.selectedIndex];
+    const selectedName = selectedOption?.textContent || '';
+
     setStudentDetails((prevState) => ({
       ...prevState,
       [name]: value,
+      [`${name}Name`]: ['branch', 'year', 'division', 'batch'].includes(name) ? selectedName : prevState[`${name}Name`],
     }));
   };
 
@@ -81,12 +85,11 @@ const StudentDetails = () => {
     if (!studentDetails.division) errors.division = "Please fill this field";
     if (!studentDetails.year) errors.year = "Please fill this field";
     if (!studentDetails.branch) errors.branch = "Please fill this field";
-    if (!studentDetails.batches) errors.batches = "Please select a batch";
+    if (!studentDetails.batch) errors.batch = "Please select a batch";
 
     setFormErrors(errors);
 
     if (Object.keys(errors).length === 0) {
-      // Navigate to the next page
       navigate("/subject-selection");
     }
   };
@@ -98,7 +101,7 @@ const StudentDetails = () => {
       studentDetails.division &&
       studentDetails.year &&
       studentDetails.branch &&
-      studentDetails.batches
+      studentDetails.batch
     );
   };
 
@@ -201,6 +204,11 @@ const StudentDetails = () => {
                     </option>
                   ))}
                 </CFormSelect>
+                {studentDetails.branchName && (
+                  <div className="text-muted small mt-1">
+                    Selected: {studentDetails.branchName}
+                  </div>
+                )}
                 {formErrors.branch && (
                   <CFormFeedback invalid>{formErrors.branch}</CFormFeedback>
                 )}
@@ -222,6 +230,11 @@ const StudentDetails = () => {
                     </option>
                   ))}
                 </CFormSelect>
+                {studentDetails.yearName && (
+                  <div className="text-muted small mt-1">
+                    Selected: {studentDetails.yearName}
+                  </div>
+                )}
                 {formErrors.year && (
                   <CFormFeedback invalid>{formErrors.year}</CFormFeedback>
                 )}
@@ -245,6 +258,11 @@ const StudentDetails = () => {
                     </option>
                   ))}
                 </CFormSelect>
+                {studentDetails.divisionName && (
+                  <div className="text-muted small mt-1">
+                    Selected: {studentDetails.divisionName}
+                  </div>
+                )}
                 {formErrors.division && (
                   <CFormFeedback invalid>{formErrors.division}</CFormFeedback>
                 )}
@@ -252,12 +270,12 @@ const StudentDetails = () => {
 
               <CCol md={6}>
                 <CFormSelect
-                  id="batches"
+                  id="batch"
                   label="Batch"
-                  name="batches"
-                  value={studentDetails.batches}
+                  name="batch"
+                  value={studentDetails.batch}
                   onChange={handleInputChange}
-                  invalid={!!formErrors.batches}
+                  invalid={!!formErrors.batch}
                 >
                   <option value="">Select a Batch</option>
                   {batches.map((batch) => (
@@ -266,8 +284,13 @@ const StudentDetails = () => {
                     </option>
                   ))}
                 </CFormSelect>
-                {formErrors.batches && (
-                  <CFormFeedback invalid>{formErrors.batches}</CFormFeedback>
+                {studentDetails.batchName && (
+                  <div className="text-muted small mt-1">
+                    Selected: {studentDetails.batchName}
+                  </div>
+                )}
+                {formErrors.batch && (
+                  <CFormFeedback invalid>{formErrors.batch}</CFormFeedback>
                 )}
               </CCol>
             </div>

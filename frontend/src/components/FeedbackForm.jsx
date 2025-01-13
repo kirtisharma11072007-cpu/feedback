@@ -4,7 +4,7 @@ import axios from "axios";
 import Sidebar from "./SideBar";
 import { CFormCheck } from "@coreui/react";
 import StudentContext from "./StudentContext";
-import { ToastContainer, toast } from "react-toastify";
+import {  toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 const FeedbackForm = () => {
@@ -174,25 +174,25 @@ const FeedbackForm = () => {
         <div className="bg-white p-4 rounded-lg shadow-lg mb-8">
           <div className="flex justify-between text-lg text-gray-700">
             <div>
-              <strong>Name:</strong> {name}
+              <strong>Name:</strong> {studentDetails.name}
             </div>
             <div>
-              <strong>Roll No:</strong> {rollNo}
+              <strong>Roll No:</strong> {studentDetails.rollNo}
             </div>
             <div>
-              <strong>Branch:</strong> {branch}
+              <strong>Branch:</strong> {studentDetails.branchName}
             </div>
             <div>
-              <strong>Class Year:</strong> {year}
+              <strong>Class Year:</strong> {studentDetails.yearName}
             </div>
             <div>
-              <strong>Univ Roll No:</strong> {universityRollNo}
+              <strong>Univ Roll No:</strong> {studentDetails.universityRollNo}
             </div>
             <div>
-              <strong>Division:</strong> {division}
+              <strong>Division:</strong> {studentDetails.divisionName}
             </div>
             <div>
-              <strong>Batch:</strong> {batch}
+              <strong>Batch:</strong> {studentDetails.batchName}
             </div>
           </div>
         </div>

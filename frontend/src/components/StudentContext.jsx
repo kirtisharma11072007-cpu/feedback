@@ -1,7 +1,8 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import PropTypes from "prop-types";
+import axios from "../utils"; // Import axios instance
 
-const StudentContext = createContext();
+export const StudentContext = createContext();
 
 export const StudentProvider = ({ children }) => {
   const [studentDetails, setStudentDetails] = useState({
@@ -9,9 +10,13 @@ export const StudentProvider = ({ children }) => {
     rollNo: "",
     universityRollNo: "",
     branch: "",
+    branchName: "", // Add branchName
     batch: "",
+    batchName: "", // Add batchName
     year: "",
+    yearName: "", // Add yearName
     division: "",
+    divisionName: "", // Add divisionName
     subjects: {
       main: [],
       elective: [],
@@ -35,9 +40,13 @@ export const StudentProvider = ({ children }) => {
       rollNo: "",
       universityRollNo: "",
       branch: "",
+      branchName: "", // Reset branchName
       batch: "",
+      batchName: "", // Reset batchName
       year: "",
+      yearName: "", // Reset yearName
       division: "",
+      divisionName: "", // Reset divisionName
       subjects: {
         main: [],
         elective: [],
@@ -87,4 +96,5 @@ StudentProvider.propTypes = {
 };
 
 export const useAuth = () => useContext(StudentContext);
+
 export default StudentContext;

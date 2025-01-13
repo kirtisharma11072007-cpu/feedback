@@ -88,13 +88,12 @@ const SubjectSelection = () => {
             subject_name: subject.subject_name,
           })),
         },
-        batch_id: studentDetails.batches,
+        batch_id: studentDetails.batch,
         branch_id: studentDetails.branch,
         division_id: studentDetails.division,
         year_id: studentDetails.year,
       };
 
-      // Using the configured axios instance
       const response = await axios.post("/registers/students", studentData);
 
       setStudentDetails(prev => ({
@@ -155,25 +154,25 @@ const SubjectSelection = () => {
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-gray-700">
             <div>
-              <strong>Name:</strong> {name}
+              <strong>Name:</strong> {studentDetails.name}
             </div>
             <div>
-              <strong>Roll No:</strong> {rollNo}
+              <strong>Roll No:</strong> {studentDetails.rollNo}
             </div>
             <div>
-              <strong>Branch:</strong> {branch} 
+              <strong>Branch:</strong> {studentDetails.branchName}
             </div>
             <div>
-              <strong>Class Year:</strong> {year} 
+              <strong>Class Year:</strong> {studentDetails.yearName}
             </div>
             <div>
-              <strong>Univ Roll No:</strong> {universityRollNo}
+              <strong>Univ Roll No:</strong> {studentDetails.universityRollNo}
             </div>
             <div>
-              <strong>Division:</strong> {division} 
+              <strong>Division:</strong> {studentDetails.divisionName}
             </div>
             <div>
-              <strong>Batch:</strong> {batch} 
+              <strong>Batch:</strong> {studentDetails.batchName}
             </div>
           </div>
         </div>
