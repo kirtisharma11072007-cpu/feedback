@@ -1,4 +1,5 @@
-const mongoose = require('mongoose');
+
+import mongoose from 'mongoose';
 const Schema = mongoose.Schema;
 
 const allocationSchema = new Schema({
@@ -12,4 +13,5 @@ const allocationSchema = new Schema({
 });
 
 const Allocation = mongoose.model('Allocation', allocationSchema);
-module.exports = Allocation;
+
+export default Allocation;

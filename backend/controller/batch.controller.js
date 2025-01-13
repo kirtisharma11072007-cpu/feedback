@@ -1,9 +1,7 @@
-const express = require('express');
-const router = express.Router();
-const Batch = require('../models/Batch');
+import mongoose from "mongoose";
 
-// Create new batch
-router.post('/', async (req, res) => {
+import Batch from "../models/Batch.model.js";
+export const createBatch = async (req, res) => {
     try {
         const newBatch = new Batch(req.body);
         await newBatch.save();
@@ -11,27 +9,27 @@ router.post('/', async (req, res) => {
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
-});
+}
 
-// Get all batches
-router.get('/', async (req, res) => {
+export const getBatches = async (req, res) => {
+
     try {
         const { branchId } = req.query;
         let query = {};
-        
+
         if (branchId) {
             query.branchId = branchId;
         }
-        
+
         const batches = await Batch.find(query);
         res.status(200).json(batches);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
-});
+}
 
-// Get batch by ID
-router.get('/:id', async (req, res) => {
+
+export const getBatchById = async (req, res) => {
     try {
         const batch = await Batch.findById(req.params.id);
         if (!batch) return res.status(404).json({ message: 'Batch not found' });
@@ -39,14 +37,14 @@ router.get('/:id', async (req, res) => {
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
-});
 
-// Update batch
-router.put('/:id', async (req, res) => {
+}
+
+export const updateBatch = async (req, res) => {
     try {
         const updatedBatch = await Batch.findByIdAndUpdate(
-            req.params.id, 
-            req.body, 
+            req.params.id,
+            req.body,
             { new: true }
         );
         if (!updatedBatch) {
@@ -56,10 +54,9 @@ router.put('/:id', async (req, res) => {
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
-});
+}
 
-// Delete batch
-router.delete('/:id', async (req, res) => {
+export const deleteBatch = async (req, res) => {
     try {
         const deletedBatch = await Batch.findByIdAndDelete(req.params.id);
         if (!deletedBatch) {
@@ -69,6 +66,6 @@ router.delete('/:id', async (req, res) => {
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
-});
+}
 
-module.exports = router;
+

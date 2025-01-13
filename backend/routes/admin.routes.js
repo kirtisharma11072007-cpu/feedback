@@ -1,6 +1,6 @@
 
-const express = require("express");
-const authenticate = require("../middleware/adminOnly");
+import express from "express";
+import authenticate from "../middleware/adminOnly.js";
 const router = express.Router();
 
 router.get("/dashboard", authenticate, (req, res) => {
@@ -8,4 +8,4 @@ router.get("/dashboard", authenticate, (req, res) => {
 });
 
 
-module.exports = router;
+export default router;

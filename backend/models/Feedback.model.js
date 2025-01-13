@@ -1,5 +1,4 @@
-const mongoose = require("mongoose");
-
+import mongoose from "mongoose";
 const FeedbackSchema = new mongoose.Schema({
   student_id: { 
     type: mongoose.Schema.Types.ObjectId, 
@@ -50,4 +49,7 @@ const FeedbackSchema = new mongoose.Schema({
   submitted_at: { type: Date, default: Date.now },
 });
 
-module.exports = mongoose.model("Feedback", FeedbackSchema);
+
+const Feedback = mongoose.model("Feedback", FeedbackSchema);
+
+export default Feedback;

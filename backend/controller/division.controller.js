@@ -1,17 +1,17 @@
-const express = require('express');
-const router = express.Router();
-const Division = require('../models/Division');
+import mongoose from "mongoose";
 
-router.get('/', async (req, res) => {
+import Division from "../models/Division.model.js";
+
+export const getDivisions = async (req, res) => {
     try {
         const divisions = await Division.find();
         res.status(200).json(divisions);
     } catch (err) {
         res.status(500).json({ message: 'Error fetching divisions', error: err });
     }
-});
+};
 
-router.post('/', async (req, res) => {
+export const createDivision = async (req, res) => {
     const { name } = req.body;  // Extract name from request body
 
     const newDivision = new Division({ name });
@@ -22,9 +22,9 @@ router.post('/', async (req, res) => {
     } catch (err) {
         res.status(500).json({ message: 'Error saving division', error: err });
     }
-});
+};
 
-router.get('/:id', async (req, res) => {
+export const getDivisionById = async (req, res) => {
     try {
         const division = await Division.findById(req.params.id);
         if (!division) return res.status(404).json({ message: 'Division not found' });
@@ -32,9 +32,9 @@ router.get('/:id', async (req, res) => {
     } catch (err) {
         res.status(500).json({ message: 'Error fetching division', error: err });
     }
-});
+};
 
-router.put('/:id', async (req, res) => {
+export const updateDivision = async (req, res) => {
     try {
         const updatedDivision = await Division.findByIdAndUpdate(req.params.id, req.body, { new: true });
         if (!updatedDivision) return res.status(404).json({ message: 'Division not found' });
@@ -42,9 +42,9 @@ router.put('/:id', async (req, res) => {
     } catch (err) {
         res.status(500).json({ message: 'Error updating division', error: err });
     }
-});
+};
 
-router.delete('/:id', async (req, res) => {
+export const deleteDivision = async (req, res) => {
     try {
         const deletedDivision = await Division.findByIdAndDelete(req.params.id);
         if (!deletedDivision) return res.status(404).json({ message: 'Division not found' });
@@ -52,6 +52,5 @@ router.delete('/:id', async (req, res) => {
     } catch (err) {
         res.status(500).json({ message: 'Error deleting division', error: err });
     }
-});
+};
 
-module.exports = router;

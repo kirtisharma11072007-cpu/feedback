@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const subjectSchema = new mongoose.Schema({
   compulsion: {
@@ -18,4 +18,5 @@ const subjectSchema = new mongoose.Schema({
 
 const Subject = mongoose.model('Subject', subjectSchema);
 
-module.exports = Subject;
+
+export default Subject;

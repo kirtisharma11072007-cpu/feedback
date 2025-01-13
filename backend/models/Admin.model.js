@@ -1,5 +1,4 @@
-const mongoose = require("mongoose");
-
+import mongoose from 'mongoose';
 const adminSchema = new mongoose.Schema({
     email: {
         type: String,
@@ -23,4 +22,6 @@ adminSchema.pre('save', async function (next) {
 });
 
 
-module.exports = mongoose.model("Admin", adminSchema);
+const Admin = mongoose.model("Admin", adminSchema);
+
+export default Admin;
