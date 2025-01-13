@@ -1,9 +1,7 @@
 import express from 'express';
-import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import cors from 'cors';
 
-// Import routes
 import registerRoutes from './routes/register.routes.js';
 import subjectRoutes from './routes/subject.routes.js';
 import feedbackRoutes from './routes/feedback.routes.js';
@@ -16,16 +14,16 @@ import adminRoutes from './routes/admin.routes.js';
 import allocationRoutes from './routes/allocation.routes.js';
 import questionRoutes from './routes/question.routes.js';
 
+import connectDB from "./config/db.js";
+
 dotenv.config();
 
 const app = express();
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
 
-// Use Express's built-in body parsers
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// CORS configuration
 app.use(cors({
   origin: ['http://localhost:5173', 'http://localhost:5174'],
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
@@ -33,7 +31,6 @@ app.use(cors({
   credentials: true
 }));
 
-// Define routes
 app.use('/api/allocations', allocationRoutes);
 app.use("/auth", authRoutes);
 app.use("/admin", adminRoutes);
@@ -46,14 +43,8 @@ app.use("/api/years", yearsRoutes);
 app.use('/api/divisions', divisionRoutes);
 app.use('/api/questions', questionRoutes);
 
-// Connect to MongoDB
-mongoose.connect('mongodb://127.0.0.1:27017/collegeDB', {
-  serverSelectionTimeoutMS: 30000,
-})
-  .then(() => console.log('Connected to MongoDB'))
-  .catch(err => console.error('MongoDB connection error:', err));
+connectDB();
 
-// Start the server
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`);
 });
