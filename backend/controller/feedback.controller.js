@@ -26,7 +26,11 @@ export const getFeedbackStatistics = async (req, res) => {
     try {
         const { facultyName, branch, subject, division } = req.query;
 
-        let query = {};
+        let query = {
+            // Add conditions to exclude deleted or disabled feedback
+            is_deleted: { $ne: true },
+            is_disabled: { $ne: true }
+        };
 
         if (facultyName) {
             query["feedback.teacher_id"] = new mongoose.Types.ObjectId(facultyName);
@@ -155,8 +159,10 @@ export const createFeedback = async (req, res) => {
 
 export const downloadFeedbacks = async (req, res) => {
     try {
-        // Fetch all feedback data with populated references
-        const feedbacks = await Feedback.find()
+        const feedbacks = await Feedback.find({
+            is_deleted: { $ne: true },
+            is_disabled: { $ne: true }
+        })
             .populate('student_id', 'name rollNo universityRollNo')
             .populate('branch_id', 'name')
             .populate('year_id', 'name')
@@ -165,11 +171,9 @@ export const downloadFeedbacks = async (req, res) => {
             .populate('feedback.subject_id', 'name')
             .populate('feedback.teacher_id', 'name');
 
-        // Create a new workbook and worksheet
         const workbook = new excel.Workbook();
         const worksheet = workbook.addWorksheet('Feedback Reports');
 
-        // Add headers
         worksheet.columns = [
             { header: 'Student Name', key: 'studentName', width: 20 },
             { header: 'Roll No', key: 'rollNo', width: 15 },
@@ -185,7 +189,6 @@ export const downloadFeedbacks = async (req, res) => {
             { header: 'Additional Feedback', key: 'additionalFeedback', width: 30 },
         ];
 
-        // Add data rows
         feedbacks.forEach(feedback => {
             feedback.feedback.forEach(fb => {
                 const avgRating = fb.ratings.reduce((acc, curr) => acc + curr.rating, 0) / fb.ratings.length;

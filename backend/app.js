@@ -23,6 +23,9 @@ const PORT = process.env.PORT || 5000;
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+console.log('PORT:', process.env.PORT);
+console.log('MONGO_URI:', process.env.MONGO_URI);
+
 
 app.use(cors({
   origin: ['http://localhost:5173', 'http://localhost:5174'],

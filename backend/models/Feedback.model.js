@@ -47,8 +47,20 @@ const FeedbackSchema = new mongoose.Schema({
   ],
   additional_feedback: { type: String },
   submitted_at: { type: Date, default: Date.now },
+  is_deleted: { type: Boolean, default: false },
+  is_disabled: { type: Boolean, default: false },
+  last_modified_by: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Admin'
+  },
+  last_modified_date: {
+    type: Date
+  },
+  deletion_date: {
+    type: Date
+  },
+  deletion_reason: String
 });
-
 
 const Feedback = mongoose.model("Feedback", FeedbackSchema);
 
