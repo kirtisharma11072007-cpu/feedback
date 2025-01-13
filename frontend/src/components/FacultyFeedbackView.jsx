@@ -41,6 +41,18 @@ const FacultyFeedbackView = ({ filterData }) => {
               .then(res => { names.division = res.data.name; })
           );
         }
+        if (filterData.year) {
+          fetchPromises.push(
+            axios.get(`/years/${filterData.year}`)
+              .then(res => { names.year = res.data.name; })
+          );
+        }
+        if (filterData.batch) {
+          fetchPromises.push(
+            axios.get(`/batches/${filterData.batch}`)
+              .then(res => { names.batch = res.data.name; })
+          );
+        }
 
         await Promise.all(fetchPromises);
 
@@ -50,6 +62,8 @@ const FacultyFeedbackView = ({ filterData }) => {
         if (names.branch) detailsParts.push(names.branch);
         if (names.subject) detailsParts.push(names.subject);
         if (names.division) detailsParts.push(`Division ${names.division}`);
+        if (names.year) detailsParts.push(`Year ${names.year}`);
+        if (names.batch) detailsParts.push(`Batch ${names.batch}`);
 
         const params = new URLSearchParams(filterData);
         const response = await axios.get(`/feedbacks/statistics?${params}`);
@@ -163,6 +177,8 @@ FacultyFeedbackView.propTypes = {
     branch: PropTypes.string,
     subject: PropTypes.string,
     division: PropTypes.string,
+    year: PropTypes.string,
+    batch: PropTypes.string,
   }).isRequired,
 };
 

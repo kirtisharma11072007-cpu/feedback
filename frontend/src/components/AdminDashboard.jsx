@@ -14,13 +14,17 @@ const AdminDashboard = () => {
     facultyName: '',
     branch: '',
     subject: '',
-    division: ''
+    division: '',
+    year: '',
+    batch: ''
   });
   const [loading, setLoading] = useState(false);
   const [facultyList, setFacultyList] = useState([]);
   const [branches, setBranches] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [divisions, setDivisions] = useState([]);
+  const [years, setYears] = useState([]);
+  const [batches, setBatches] = useState([]);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -34,17 +38,21 @@ const AdminDashboard = () => {
   const fetchFilterData = async () => {
     try {
       setLoading(true);
-      const [facultyRes, branchRes, subjectRes, divisionRes] = await Promise.all([
+      const [facultyRes, branchRes, subjectRes, divisionRes, yearRes, batchRes] = await Promise.all([
         axios.get('/registers/teachers'),
         axios.get('/branches'),
         axios.get('/subjects'),
-        axios.get('/divisions')
+        axios.get('/divisions'),
+        axios.get('/years'),
+        axios.get('/batches')
       ]);
 
       setFacultyList(facultyRes.data);
       setBranches(branchRes.data);
       setSubjects(subjectRes.data);
       setDivisions(divisionRes.data);
+      setYears(yearRes.data);
+      setBatches(batchRes.data);
     } catch (error) {
       console.error('Error fetching filter data:', error);
     } finally {
@@ -221,6 +229,36 @@ const AdminDashboard = () => {
                         {divisions.map((division) => (
                           <option key={division._id} value={division._id}>
                             {division.name}
+                          </option>
+                        ))}
+                      </CFormSelect>
+                    </CCol>
+                    <CCol md={6}>
+                      <CFormSelect
+                        name="year"
+                        label="Year"
+                        value={filterData.year}
+                        onChange={handleFilterChange}
+                      >
+                        <option value="">Select Year</option>
+                        {years.map((year) => (
+                          <option key={year._id} value={year._id}>
+                            {year.name}
+                          </option>
+                        ))}
+                      </CFormSelect>
+                    </CCol>
+                    <CCol md={6}>
+                      <CFormSelect
+                        name="batch"
+                        label="Batch"
+                        value={filterData.batch}
+                        onChange={handleFilterChange}
+                      >
+                        <option value="">Select Batch</option>
+                        {batches.map((batch) => (
+                          <option key={batch._id} value={batch._id}>
+                            {batch.name}
                           </option>
                         ))}
                       </CFormSelect>
