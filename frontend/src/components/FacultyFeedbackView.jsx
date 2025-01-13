@@ -98,6 +98,10 @@ const FacultyFeedbackView = ({ filterData }) => {
     }));
   };
 
+  const calculateRowTotal = (row) => {
+    return row.rating1 + row.rating2 + row.rating3 + row.rating4 + row.rating5;
+  };
+
   if (loading) {
     return (
       <div
@@ -124,47 +128,57 @@ const FacultyFeedbackView = ({ filterData }) => {
   const totals = calculateTotal(feedbackData.ratings);
 
   return (
-    <div>
-      <CCard>
+    <div className="feedback-view p-3">
+      <CCard className="shadow-sm">
         <CCardBody>
-          <h4 className="mb-3">Faculty Feedback Report</h4>
-          <div className="mb-4">
-            <p className="mb-1"><strong>Faculty Name:</strong> {feedbackData.facultyName}</p>
-            <p className="mb-1"><strong>Details:</strong> {feedbackData.details}</p>
+          <h4 className="mb-3 text-primary border-bottom pb-2">Faculty Feedback Report</h4>
+          <div className="mb-4 bg-light p-3 rounded">
+            <p className="mb-1"><strong className="text-secondary">Faculty Name:</strong> {feedbackData.facultyName}</p>
+            <p className="mb-1"><strong className="text-secondary">Details:</strong> {feedbackData.details}</p>
           </div>
 
-          <CTable bordered responsive hover>
-            <thead className="table-light">
-              <tr>
-                <th style={{width: "40%"}}>Question</th>
-                <th>1</th>
-                <th>2</th>
-                <th>3</th>
-                <th>4</th>
-                <th>5</th>
-              </tr>
-            </thead>
-            <tbody>
-              {feedbackData.ratings.map((row, index) => (
-                <tr key={index}>
-                  <td>{row.question}</td>
-                  <td className="text-center">{row.rating1}</td>
-                  <td className="text-center">{row.rating2}</td>
-                  <td className="text-center">{row.rating3}</td>
-                  <td className="text-center">{row.rating4}</td>
-                  <td className="text-center">{row.rating5}</td>
+          <div className="table-responsive">
+            <CTable bordered hover className="border">
+              <thead>
+                <tr className="bg-primary text-white">
+                  <th style={{width: "40%"}}>Question</th>
+                  <th className="text-center">1</th>
+                  <th className="text-center">2</th>
+                  <th className="text-center">3</th>
+                  <th className="text-center">4</th>
+                  <th className="text-center">5</th>
+                  <th className="text-center bg-light text-dark">Total</th>
                 </tr>
-              ))}
-              <tr className="fw-bold table-secondary">
-                <td>GRAND TOTAL</td>
-                <td className="text-center">{totals.rating1}</td>
-                <td className="text-center">{totals.rating2}</td>
-                <td className="text-center">{totals.rating3}</td>
-                <td className="text-center">{totals.rating4}</td>
-                <td className="text-center">{totals.rating5}</td>
-              </tr>
-            </tbody>
-          </CTable>
+              </thead>
+              <tbody>
+                {feedbackData.ratings.map((row, index) => {
+                  const rowTotal = calculateRowTotal(row);
+                  return (
+                    <tr key={index}>
+                      <td>{row.question}</td>
+                      <td className="text-center">{row.rating1}</td>
+                      <td className="text-center">{row.rating2}</td>
+                      <td className="text-center">{row.rating3}</td>
+                      <td className="text-center">{row.rating4}</td>
+                      <td className="text-center">{row.rating5}</td>
+                      <td className="text-center fw-bold bg-light">{rowTotal}</td>
+                    </tr>
+                  );
+                })}
+                <tr className="fw-bold table-secondary">
+                  <td>GRAND TOTAL</td>
+                  <td className="text-center">{totals.rating1}</td>
+                  <td className="text-center">{totals.rating2}</td>
+                  <td className="text-center">{totals.rating3}</td>
+                  <td className="text-center">{totals.rating4}</td>
+                  <td className="text-center">{totals.rating5}</td>
+                  <td className="text-center bg-primary text-white">
+                    {Object.values(totals).reduce((a, b) => a + b, 0)}
+                  </td>
+                </tr>
+              </tbody>
+            </CTable>
+          </div>
         </CCardBody>
       </CCard>
     </div>

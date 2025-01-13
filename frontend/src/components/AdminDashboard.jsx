@@ -85,10 +85,8 @@ const AdminDashboard = () => {
         responseType: 'blob', // Important for handling file downloads
       });
 
-      // Create a blob from the response data
       const blob = new Blob([response.data], { type: 'application/vnd.ms-excel' });
       
-      // Create a temporary URL for the blob
       const url = window.URL.createObjectURL(blob);
       
       // Create a temporary link element
@@ -96,12 +94,10 @@ const AdminDashboard = () => {
       link.href = url;
       link.setAttribute('download', `feedback_reports_${new Date().toISOString().split('T')[0]}.xlsx`);
       
-      // Append link to body, click it, and remove it
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       
-      // Clean up the URL
       window.URL.revokeObjectURL(url);
     } catch (error) {
       console.error('Error downloading reports:', error);
