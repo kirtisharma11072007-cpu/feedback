@@ -1,39 +1,38 @@
-import { useEffect, useContext, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import axios from "../utils"; // Update import to use configured axios instance
-import Sidebar from "./SideBar";
-import { CFormCheck } from "@coreui/react";
-import StudentContext from "./StudentContext";
+import React, { useEffect, useContext, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import axios from '../utils'; // Update import to use configured axios instance
+import { CFormCheck, CButton } from '@coreui/react';
+import StudentContext from './StudentContext';
+import ProgressBar from './shared/ProgressBar';
+import { toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 const SubjectSelection = () => {
   const { studentDetails, setStudentDetails } = useContext(StudentContext);
-  const { name, rollNo, universityRollNo, batch, division, branch, year, batch_id, branch_id, division_id, year_id } =
-    studentDetails;
+  const { name, rollNo, universityRollNo, batch, division, branch, year } = studentDetails;
   const [subjects, setSubjects] = useState([]);
   const [selectedSubjects, setSelectedSubjects] = useState({
-    main: [],
-    elective: [],
+    main: studentDetails.subjects?.main || [],
+    elective: studentDetails.subjects?.elective || [],
   });
   const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState('');
   const navigate = useNavigate();
 
   useEffect(() => {
     const fetchSubjects = async () => {
       setLoading(true);
       try {
-        const response = await axios.get("http://localhost:5000/api/subjects");
+        const response = await axios.get('http://localhost:5000/api/subjects');
         if (response.data && Array.isArray(response.data)) {
-          const sortedSubjects = response.data.sort((a, b) =>
-            a.name.localeCompare(b.name)
-          );
+          const sortedSubjects = response.data.sort((a, b) => a.name.localeCompare(b.name));
           setSubjects(sortedSubjects);
         } else {
-          setErrorMessage("No subjects found.");
+          setErrorMessage('No subjects found.');
           setSubjects([]);
         }
       } catch (error) {
-        setErrorMessage("Error fetching subjects. Please try again later.");
+        setErrorMessage('Error fetching subjects. Please try again later.');
         setSubjects([]);
       } finally {
         setLoading(false);
@@ -56,9 +55,7 @@ const SubjectSelection = () => {
       };
 
       if (updatedSubjects[type].some((item) => item.subject_id === subjectId)) {
-        updatedSubjects[type] = updatedSubjects[type].filter(
-          (item) => item.subject_id !== subjectId
-        );
+        updatedSubjects[type] = updatedSubjects[type].filter((item) => item.subject_id !== subjectId);
       } else {
         updatedSubjects[type].push(subjectDetails);
       }
@@ -77,200 +74,174 @@ const SubjectSelection = () => {
       const studentData = {
         name: studentDetails.name,
         rollNo: studentDetails.rollNo,
-        universityRollNo: studentDetails.universityRollNo,
+        universityRollNo: studentDetails.universityRollNo || "",
         subjects: {
-          main: selectedSubjects.main.map((subject) => ({
+          main: selectedSubjects.main.map(subject => ({
             subject_id: subject.subject_id,
-            subject_name: subject.subject_name,
+            subject_name: subject.subject_name
           })),
-          elective: selectedSubjects.elective.map((subject) => ({
+          elective: selectedSubjects.elective.map(subject => ({
             subject_id: subject.subject_id,
-            subject_name: subject.subject_name,
-          })),
+            subject_name: subject.subject_name
+          }))
         },
         batch_id: studentDetails.batch,
         branch_id: studentDetails.branch,
         division_id: studentDetails.division,
-        year_id: studentDetails.year,
+        year_id: studentDetails.year
       };
 
-      const response = await axios.post("/registers/students", studentData);
+      let response;
 
-      setStudentDetails(prev => ({
-        ...prev,
-        _id: response.data._id,
-        subjects: studentData.subjects
-      }));
+      if (studentDetails._id) {
+        // Changed from PATCH to PUT
+        response = await axios.put(
+          `http://localhost:5000/api/registers/students/${studentDetails._id}/subjects`,
+          { subjects: studentData.subjects }
+        );
+      } else {
+        response = await axios.post(
+          "http://localhost:5000/api/registers/students",
+          studentData
+        );
+      }
 
-      navigate("/feedback");
+      if (response.status === 200 || response.status === 201) {
+        setStudentDetails(prev => ({
+          ...prev,
+          _id: response.data._id || prev._id,
+          subjects: {
+            main: selectedSubjects.main,
+            elective: selectedSubjects.elective
+          }
+        }));
+        toast.success("Subject selection saved successfully!");
+        navigate("/feedback");
+      }
     } catch (error) {
       console.error("Error saving student data:", error);
-      setErrorMessage(error.response?.data?.message || "Error saving student data. Please try again.");
+      const errorMsg = error.response?.data?.message || "Error saving student data. Please try again.";
+      setErrorMessage(errorMsg);
+      toast.error(errorMsg);
     }
   };
 
   const handlePrevious = () => {
-    navigate("/");
+    setStudentDetails(prev => ({
+      ...prev,
+      subjects: selectedSubjects
+    }));
+    setErrorMessage('');
+    navigate("/student-form");
   };
 
   return (
-    <div className="flex h-screen">
-      <Sidebar />
-      <main className="flex-1 bg-gray-50 p-6">
-        <div className="mb-6">
-          <div className="relative pt-1">
-            <div className="flex mb-2 items-center justify-between">
-              <span className="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-blue-600 bg-blue-200">
-                Step 1: Personal Info
-              </span>
-              <span className="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-blue-600 bg-blue-200">
-                Step 2: Subject Selection
-              </span>
-              <span className="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-blue-600 bg-blue-200">
-                Step 3: Feedback & Submit
-              </span>
-            </div>
-
-            <div className="flex mb-2">
-              <div className="w-full h-2 bg-gray-300 rounded-full">
-                <div
-                  className="h-full bg-blue-600 rounded-full transition-all ease-in-out"
-                  style={{ width: "66%" }}
-                ></div>
+    <div className="bg-light min-vh-100 d-flex flex-column">
+      <div className="container py-4">
+        <ProgressBar currentStep={2} />
+        <div className="card shadow-sm">
+          <div className="card-header bg-white py-3">
+            <h4 className="mb-0">Subject Selection</h4>
+          </div>
+          <div className="card-body">
+            <div className="alert alert-info mb-4">
+              <div className="row g-3">
+                <div className="col-md-3">
+                  <strong>Name:</strong> {studentDetails.name}
+                </div>
+                <div className="col-md-3">
+                  <strong>Roll No:</strong> {studentDetails.rollNo}
+                </div>
+                <div className="col-md-3">
+                  <strong>Branch:</strong> {studentDetails.branchName}
+                </div>
+                <div className="col-md-3">
+                  <strong>Year:</strong> {studentDetails.yearName}
+                </div>
+                <div className="col-md-3">
+                  <strong>Division</strong> {studentDetails.divisionName}
+                </div>
+                <div className="col-md-3">
+                  <strong>Batch</strong> {studentDetails.batchName}
+                </div>
               </div>
             </div>
 
-            <div className="flex justify-between text-xs text-gray-600">
-              <div>Step 1</div>
-              <div>Step 2</div>
-              <div>Step 3</div>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-lg shadow-lg mb-8">
-          <h3 className="text-lg font-semibold text-gray-800 mb-4">
-            Student Details
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-gray-700">
-            <div>
-              <strong>Name:</strong> {studentDetails.name}
-            </div>
-            <div>
-              <strong>Roll No:</strong> {studentDetails.rollNo}
-            </div>
-            <div>
-              <strong>Branch:</strong> {studentDetails.branchName}
-            </div>
-            <div>
-              <strong>Class Year:</strong> {studentDetails.yearName}
-            </div>
-            <div>
-              <strong>Univ Roll No:</strong> {studentDetails.universityRollNo}
-            </div>
-            <div>
-              <strong>Division:</strong> {studentDetails.divisionName}
-            </div>
-            <div>
-              <strong>Batch:</strong> {studentDetails.batchName}
-            </div>
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="text-center py-4">Loading subjects...</div>
-        ) : (
-          <>
-            {subjects.filter((subject) => subject.type === "main").length >
-              0 && (
-              <div className="mb-8">
-                <h3 className="text-xl font-semibold text-gray-800">
-                  Main Subjects
-                </h3>
-                <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {subjects.filter(subject => subject.type === "main").length > 0 && (
+              <div className="mb-4">
+                <h5 className="mb-3">Main Subjects</h5>
+                <div className="row g-3">
                   {subjects
-                    .filter((subject) => subject.type === "main")
-                    .map((subject) => (
-                      <div
-                        key={subject._id}
-                        className="flex items-center space-x-3 p-4 border rounded-lg shadow-sm hover:bg-blue-50 overflow-hidden"
-                      >
-                        <CFormCheck
-                          id={`main-subject-${subject._id}`}
-                          label={subject.name}
-                          checked={selectedSubjects.main.some(
-                            (item) => item.subject_id === subject._id
-                          )}
-                          onChange={() =>
-                            handleSubjectChange("main", subject._id)
-                          }
-                          className="form-checkbox h-5 w-5 text-blue-600"
-                        />
+                    .filter(subject => subject.type === "main")
+                    .map(subject => (
+                      <div key={subject._id} className="col-md-4">
+                        <div className="card h-100">
+                          <div className="card-body">
+                            <CFormCheck
+                              id={`main-${subject._id}`}
+                              label={subject.name}
+                              checked={selectedSubjects.main.some(
+                                item => item.subject_id === subject._id
+                              )}
+                              onChange={() => handleSubjectChange("main", subject._id)}
+                            />
+                          </div>
+                        </div>
                       </div>
                     ))}
                 </div>
               </div>
             )}
 
-            {subjects.filter((subject) => subject.type === "elective").length >
-              0 && (
-              <div>
-                <h3 className="text-xl font-semibold text-gray-800">
-                  Elective Subjects
-                </h3>
-                <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {subjects.filter(subject => subject.type === "elective").length > 0 && (
+              <div className="mb-4">
+                <h5 className="mb-3">Elective Subjects</h5>
+                <div className="row g-3">
                   {subjects
-                    .filter((subject) => subject.type === "elective")
-                    .map((subject) => (
-                      <div
-                        key={subject._id}
-                        className="flex items-center space-x-3 p-4 border rounded-lg shadow-sm hover:bg-blue-50 overflow-hidden"
-                      >
-                        <CFormCheck
-                          id={`elective-subject-${subject._id}`}
-                          label={subject.name}
-                          checked={selectedSubjects.elective.some(
-                            (item) => item.subject_id === subject._id
-                          )}
-                          onChange={() =>
-                            handleSubjectChange("elective", subject._id)
-                          }
-                          className="form-checkbox h-5 w-5 text-blue-600"
-                        />
+                    .filter(subject => subject.type === "elective")
+                    .map(subject => (
+                      <div key={subject._id} className="col-md-4">
+                        <div className="card h-100">
+                          <div className="card-body">
+                            <CFormCheck
+                              id={`elective-${subject._id}`}
+                              label={subject.name}
+                              checked={selectedSubjects.elective.some(
+                                item => item.subject_id === subject._id
+                              )}
+                              onChange={() => handleSubjectChange("elective", subject._id)}
+                            />
+                          </div>
+                        </div>
                       </div>
                     ))}
                 </div>
               </div>
             )}
-          </>
-        )}
 
-        {errorMessage && (
-          <div className="mt-4 text-red-600 text-center">{errorMessage}</div>
-        )}
+            {errorMessage && (
+              <div className="alert alert-danger">{errorMessage}</div>
+            )}
 
-        {!loading && subjects.length === 0 && (
-          <div className="text-center py-4 text-gray-600">
-            No subjects found for the selected branch and year
+            <div className="d-flex justify-content-between mt-4">
+              <CButton
+                color="secondary"
+                variant="outline"
+                onClick={handlePrevious}
+              >
+                Previous
+              </CButton>
+              <CButton
+                color="primary"
+                onClick={handleSubmit}
+                disabled={loading || subjects.length === 0}
+              >
+                Next
+              </CButton>
+            </div>
           </div>
-        )}
-
-        <div className="mt-8 flex justify-between items-center">
-          <button
-            onClick={handlePrevious}
-            className="bg-gray-600 text-white py-2 px-6 rounded-lg"
-          >
-            Previous
-          </button>
-          <button
-            onClick={handleSubmit}
-            className="bg-blue-600 text-white py-2 px-6 rounded-lg"
-            disabled={loading || subjects.length === 0}
-          >
-            Next
-          </button>
         </div>
-      </main>
+      </div>
     </div>
   );
 };

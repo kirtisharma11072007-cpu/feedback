@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
-import { 
-    CTable, 
-    CTableHead, 
-    CTableBody, 
-    CTableRow, 
-    CTableHeaderCell, 
+import {
+    CTable,
+    CTableHead,
+    CTableBody,
+    CTableRow,
+    CTableHeaderCell,
     CTableDataCell,
     CButton,
     CSpinner,
@@ -29,16 +29,21 @@ const AllocationTable = () => {
         try {
             setLoading(true);
             setError(null);
+            console.log('Fetching allocations...'); // Debug log
             const response = await axios.get('http://localhost:5000/api/allocations');
-            
-            if (!Array.isArray(response.data)) {
-                throw new Error('Invalid data format received from server');
+
+            console.log('Response:', response.data); // Debug log
+
+            if (!response.data) {
+                throw new Error('No data received from server');
             }
-            
-            setAllocations(response.data);
+
+            setAllocations(Array.isArray(response.data) ? response.data : []);
+            console.log('Allocations set:', response.data); // Debug log
         } catch (error) {
             console.error('Error fetching allocations:', error);
-            setError(error.response?.data?.error || error.message || 'Failed to load allocations.');
+            setError(error.response?.data?.message || error.message || 'Failed to load allocations.');
+            toast.error('Error loading allocations');
         } finally {
             setLoading(false);
         }
@@ -66,7 +71,7 @@ const AllocationTable = () => {
 
     const renderCell = (data) => {
         if (!data) return 'N/A';
-        return typeof data === 'object' ? data.name : data;
+        return typeof data === 'object' && data.name ? data.name : data;
     };
 
     if (loading) {
@@ -83,9 +88,9 @@ const AllocationTable = () => {
             <CAlert color="danger" className="m-3">
                 <h4>Error Loading Allocations</h4>
                 <p>{error}</p>
-                <CButton 
-                    color="danger" 
-                    variant="outline" 
+                <CButton
+                    color="danger"
+                    variant="outline"
                     onClick={fetchAllocations}
                 >
                     Retry
@@ -120,19 +125,19 @@ const AllocationTable = () => {
                                 <CTableDataCell>{renderCell(allocation.year_id)}</CTableDataCell>
                                 <CTableDataCell>
                                     <div className="d-flex gap-2">
-                                        <CButton 
-                                            color="primary" 
+                                        <CButton
+                                            color="primary"
                                             size="sm"
                                             onClick={() => handleEdit(allocation._id)}
                                         >
                                             Edit
                                         </CButton>
-                                        <CButton 
-                                            color="danger" 
+                                        <CButton
+                                            color="danger"
                                             size="sm"
-                                            onClick={() => setDeleteModal({ 
-                                                show: true, 
-                                                id: allocation._id 
+                                            onClick={() => setDeleteModal({
+                                                show: true,
+                                                id: allocation._id
                                             })}
                                         >
                                             Delete
@@ -151,8 +156,8 @@ const AllocationTable = () => {
             </div>
 
             {/* Delete Confirmation Modal */}
-            <CModal 
-                visible={deleteModal.show} 
+            <CModal
+                visible={deleteModal.show}
                 onClose={() => setDeleteModal({ show: false, id: null })}
             >
                 <CModalHeader closeButton>Confirm Delete</CModalHeader>
@@ -160,14 +165,14 @@ const AllocationTable = () => {
                     Are you sure you want to delete this allocation?
                 </CModalBody>
                 <CModalFooter>
-                    <CButton 
-                        color="secondary" 
+                    <CButton
+                        color="secondary"
                         onClick={() => setDeleteModal({ show: false, id: null })}
                     >
                         Cancel
                     </CButton>
-                    <CButton 
-                        color="danger" 
+                    <CButton
+                        color="danger"
                         onClick={() => handleDelete(deleteModal.id)}
                     >
                         Delete

@@ -1,0 +1,31 @@
+.form-container {
+  @apply max-w-7xl mx-auto bg-white rounded-lg shadow-lg p-6;
+}
+
+.form-header {
+  @apply text-2xl font-bold text-gray-800 mb-6;
+}
+
+.form-section {
+  @apply space-y-6;
+}
+
+.input-group {
+  @apply flex flex-col space-y-2;
+}
+
+.input-label {
+  @apply text-sm font-medium text-gray-700;
+}
+
+.form-input {
+  @apply mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500;
+}
+
+.btn-primary {
+  @apply bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors;
+}
+
+.btn-secondary {
+  @apply bg-gray-600 text-white px-6 py-2 rounded-lg hover:bg-gray-700 transition-colors;
+}

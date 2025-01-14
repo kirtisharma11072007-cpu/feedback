@@ -1,11 +1,11 @@
 import { useState, useEffect, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import Sidebar from "./SideBar";
 import { CFormCheck } from "@coreui/react";
 import StudentContext from "./StudentContext";
-import {  toast } from "react-toastify";
+import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import ProgressBar from "./shared/ProgressBar";
 
 const FeedbackForm = () => {
   const { studentDetails } = useContext(StudentContext);
@@ -82,8 +82,9 @@ const FeedbackForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsSubmitting(true);
+    if (!validateForm()) return;
 
+    setIsSubmitting(true);
     try {
       const response = await axios.post("http://localhost:5000/api/feedbacks", {
         student_id: studentDetails.rollNo, // Using rollNo to identify student
@@ -102,10 +103,10 @@ const FeedbackForm = () => {
       });
 
       if (response.status === 201) {
-        navigate("/Thankyou");
+        toast.success("Feedback submitted successfully!");
+        navigate("/thank-you");
       }
     } catch (error) {
-      console.error("Error submitting feedback:", error);
       toast.error("Failed to submit feedback. Please try again.");
     } finally {
       setIsSubmitting(false);
@@ -137,186 +138,146 @@ const FeedbackForm = () => {
   if (loading) return <div>Loading...</div>;
 
   return (
-    <div className="flex h-screen">
-      <Sidebar />
-      <main className="flex-1 bg-gray-100 p-6">
-        <div className="mb-6">
-          <div className="relative pt-1">
-            <div className="flex mb-2 items-center justify-between">
-              <span className="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-blue-600 bg-blue-200">
-                Step 1: Personal Info
-              </span>
-              <span className="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-blue-600 bg-blue-200">
-                Step 2: Subject Selection
-              </span>
-              <span className="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-blue-600 bg-blue-200">
-                Step 3: Feedback & Submit
-              </span>
-            </div>
-
-            <div className="flex mb-2">
-              <div className="w-full h-2 bg-gray-300 rounded-full">
-                <div
-                  className="h-full bg-blue-600 rounded-full transition-all ease-in-out"
-                  style={{ width: "100%" }}
-                ></div>
+    <div className="bg-light min-vh-100 d-flex flex-column">
+      <div className="container py-4">
+        <ProgressBar currentStep={3} />
+        <div className="card shadow-sm">
+          <div className="card-header bg-white py-3">
+            <h4 className="mb-0">Feedback Form</h4>
+          </div>
+          <div className="card-body">
+            <div className="alert alert-info mb-4">
+              <div className="row g-3">
+                <div className="col-md-3">
+                  <strong>Name:</strong> {studentDetails.name}
+                </div>
+                <div className="col-md-3">
+                  <strong>Roll No:</strong> {studentDetails.rollNo}
+                </div>
+                <div className="col-md-3">
+                  <strong>Branch:</strong> {studentDetails.branchName}
+                </div>
+                <div className="col-md-3">
+                  <strong>Year:</strong> {studentDetails.yearName}
+                </div>
+                <div className="col-md-3">
+                  <strong>Division</strong> {studentDetails.divisionName}
+                </div>
+                <div className="col-md-3">
+                  <strong>Batch</strong> {studentDetails.batchName}
+                </div>
               </div>
             </div>
 
-            <div className="flex justify-between text-xs text-gray-600">
-              <div>Step 1</div>
-              <div>Step 2</div>
-              <div>Step 3</div>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white p-4 rounded-lg shadow-lg mb-8">
-          <div className="flex justify-between text-lg text-gray-700">
-            <div>
-              <strong>Name:</strong> {studentDetails.name}
-            </div>
-            <div>
-              <strong>Roll No:</strong> {studentDetails.rollNo}
-            </div>
-            <div>
-              <strong>Branch:</strong> {studentDetails.branchName}
-            </div>
-            <div>
-              <strong>Class Year:</strong> {studentDetails.yearName}
-            </div>
-            <div>
-              <strong>Univ Roll No:</strong> {studentDetails.universityRollNo}
-            </div>
-            <div>
-              <strong>Division:</strong> {studentDetails.divisionName}
-            </div>
-            <div>
-              <strong>Batch:</strong> {studentDetails.batchName}
-            </div>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="table-auto w-full border-collapse border border-gray-300 text-sm">
-            <thead>
-              <tr className="bg-gray-200 text-gray-700">
-                <th className="border border-gray-300 px-2 py-2">#</th>
-                <th className="border border-gray-300 px-2 py-2">Question</th>
-                {[
-                  ...studentDetails.subjects.main,
-                  ...studentDetails.subjects.elective,
-                ].map((subject) => (
-                  <th
-                    key={subject.subject_id}
-                    className="border border-gray-300 px-2 py-2 text-center"
-                  >
-                    <div className="text-sm font-semibold">
-                      {subject.subject_name}
-                    </div>
-                    <div className="text-xs text-gray-600">
-                      {teachersBySubject[subject.subject_id]
-                        ? teachersBySubject[subject.subject_id].name
-                        : "No teacher assigned"}
-                    </div>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {questions.map((question, questionIndex) => (
-                <tr key={questionIndex} className="hover:bg-gray-100">
-                  <td className="border border-gray-300 px-2 py-1 text-center">
-                    {questionIndex + 1}
-                  </td>
-                  <td className="border border-gray-300 px-2 py-1 text-gray-700">
-                    {question.question_text}
-                  </td>
-                  {[
-                    ...studentDetails.subjects.main,
-                    ...studentDetails.subjects.elective,
-                  ].map((subject) => (
-                    <td
-                      key={subject.subject_id}
-                      className="border border-gray-300 px-2 py-1 text-center"
-                    >
-                      <div className="flex justify-center space-x-2">
-                        {[1, 2, 3, 4, 5].map((rating) => (
-                          <div
-                            key={rating}
-                            className="flex flex-col items-center text-xs space-y-1"
-                          >
-                            <CFormCheck
-                              type="radio"
-                              id={`rating-${subject.subject_id}-${questionIndex}-${rating}`}
-                              name={`rating-${subject.subject_id}-${questionIndex}`}
-                              value={rating}
-                              className="h-3 w-3 accent-blue-500"
-                              checked={
-                                feedback[subject.subject_id]?.[
-                                questionIndex
-                                ] === rating
-                              }
-                              onChange={() =>
-                                handleRatingChange(
-                                  subject.subject_id,
-                                  questionIndex,
-                                  rating
-                                )
-                              }
-                            />
-                            <label
-                              htmlFor={`rating-${subject.subject_id}-${questionIndex}-${rating}`}
-                              className="text-gray-600"
-                            >
-                              {rating}
-                            </label>
+            <div className="table-responsive">
+              <table className="table table-bordered">
+                <thead className="table-light">
+                  <tr>
+                    <th style={{ width: "50px" }}>#</th>
+                    <th>Question</th>
+                    {[...studentDetails.subjects.main, ...studentDetails.subjects.elective].map((subject) => (
+                      <th key={subject.subject_id} className="text-center" style={{ minWidth: "200px" }}>
+                        <div>{subject.subject_name}</div>
+                        <small className="text-muted">
+                          {teachersBySubject[subject.subject_id]?.name || "No teacher assigned"}
+                        </small>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {questions.map((question, questionIndex) => (
+                    <tr key={questionIndex} className="hover:bg-gray-100">
+                      <td className="border border-gray-300 px-2 py-1 text-center">
+                        {questionIndex + 1}
+                      </td>
+                      <td className="border border-gray-300 px-2 py-1 text-gray-700">
+                        {question.question_text}
+                      </td>
+                      {[
+                        ...studentDetails.subjects.main,
+                        ...studentDetails.subjects.elective,
+                      ].map((subject) => (
+                        <td
+                          key={subject.subject_id}
+                          className="border border-gray-300 px-2 py-1 text-center"
+                        >
+                          <div className="d-flex justify-content-center gap-3">
+                            {[1, 2, 3, 4, 5].map((rating) => (
+                              <div
+                                key={rating}
+                                className="d-flex align-items-center gap-1"
+                              >
+                                <CFormCheck
+                                  type="radio"
+                                  id={`rating-${subject.subject_id}-${questionIndex}-${rating}`}
+                                  name={`rating-${subject.subject_id}-${questionIndex}`}
+                                  value={rating}
+                                  checked={
+                                    feedback[subject.subject_id]?.[questionIndex] === rating
+                                  }
+                                  onChange={() =>
+                                    handleRatingChange(
+                                      subject.subject_id,
+                                      questionIndex,
+                                      rating
+                                    )
+                                  }
+                                />
+                                <label
+                                  htmlFor={`rating-${subject.subject_id}-${questionIndex}-${rating}`}
+                                  className="mb-0"
+                                >
+                                  {rating}
+                                </label>
+                              </div>
+                            ))}
                           </div>
-                        ))}
-                      </div>
-                    </td>
+                        </td>
+                      ))}
+                    </tr>
                   ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                </tbody>
+              </table>
+            </div>
 
-        <div className="mt-6">
-          <label
-            htmlFor="additionalFeedback"
-            className="block text-gray-700 text-sm font-semibold mb-2"
-          >
-            Additional Feedback (Optional):
-          </label>
-          <textarea
-            id="additionalFeedback"
-            value={additionalFeedback}
-            onChange={(e) => setAdditionalFeedback(e.target.value)}
-            className="w-full p-2 border border-gray-300 rounded-lg"
-            rows="4"
-            placeholder="Enter your feedback here..."
-          />
-        </div>
+            <div className="mt-6">
+              <label
+                htmlFor="additionalFeedback"
+                className="block text-gray-700 text-sm font-semibold mb-2"
+              >
+                Additional Feedback (Optional):
+              </label>
+              <textarea
+                id="additionalFeedback"
+                value={additionalFeedback}
+                onChange={(e) => setAdditionalFeedback(e.target.value)}
+                className="w-full p-2 border border-gray-300 rounded-lg"
+                rows="4"
+                placeholder="Enter your feedback here..."
+              />
+            </div>
 
-        <div className="mt-4 flex justify-between items-center">
-          <button
-            onClick={handlePrevious}
-            className="bg-gray-600 text-white py-2 px-6 rounded-lg"
-          >
-            Previous
-          </button>
-          <div className="mt-4 flex justify-end">
-            <button
-              onClick={handleSubmit}
-              disabled={isSubmitting}
-              className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
-            >
-              {isSubmitting ? "Submitting..." : "Submit Feedback"}
-            </button>
+            <div className="d-flex justify-content-between mt-4">
+              <button
+                type="button"
+                className="btn btn-outline-primary"
+                onClick={() => navigate("/subject-selection")}
+              >
+                Previous
+              </button>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                onClick={handleSubmit}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? "Submitting..." : "Submit Feedback"}
+              </button>
+            </div>
           </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 };

@@ -6,7 +6,7 @@ import { Form, Button, Container, Row, Col, Spinner, Alert } from 'react-bootstr
 import { toast } from 'react-toastify';
 
 const AllocationForm = () => {
-    const { id } = useParams(); // Get the allocation ID from URL
+    const { id } = useParams();
     const navigate = useNavigate();
     const editMode = Boolean(id);
 
@@ -48,13 +48,18 @@ const AllocationForm = () => {
                     divisionRes,
                     yearRes
                 ] = await Promise.all([
-                    axios.get('/branches'),
-                    axios.get('/subjects'),
-                    axios.get('/registers/teachers'),
-                    axios.get('/batches'),
-                    axios.get('/divisions'),
-                    axios.get('/years'),
+                    axios.get('http://localhost:5000/api/branches'),
+                    axios.get('http://localhost:5000/api/subjects'),
+                    axios.get('http://localhost:5000/api/registers/teachers'),
+                    axios.get('http://localhost:5000/api/batches'),
+                    axios.get('http://localhost:5000/api/divisions'),
+                    axios.get('http://localhost:5000/api/years'),
                 ]);
+
+                if (!branchRes.data || !subjectRes.data || !teacherRes.data ||
+                    !batchRes.data || !divisionRes.data || !yearRes.data) {
+                    throw new Error('Invalid data received from server');
+                }
 
                 // Set options for dropdowns
                 setOptions({
@@ -68,7 +73,10 @@ const AllocationForm = () => {
 
                 // If in edit mode, fetch and set existing allocation data
                 if (editMode) {
-                    const allocationRes = await axios.get(`/allocations/${id}`);
+                    const allocationRes = await axios.get(`http://localhost:5000/api/allocations/${id}`);
+                    if (!allocationRes.data) {
+                        throw new Error('Failed to fetch allocation data');
+                    }
                     const data = allocationRes.data;
 
                     setFormData({
@@ -82,8 +90,8 @@ const AllocationForm = () => {
                 }
             } catch (error) {
                 console.error('Error fetching data:', error);
-                setError('Failed to load necessary data');
-                toast.error('Error loading form data');
+                setError(error.response?.data?.message || 'Failed to load necessary data');
+                toast.error('Error loading form data: ' + (error.response?.data?.message || error.message));
             } finally {
                 setLoading(false);
             }
@@ -112,17 +120,19 @@ const AllocationForm = () => {
                 year_id: formData.year,
             };
 
-            const url = editMode ? `/allocations/${id}` : '/allocations';
-            const method = editMode ? 'put' : 'post';
+            // Fix the URL and navigation
+            const url = editMode 
+                ? `http://localhost:5000/api/allocations/${id}`
+                : 'http://localhost:5000/api/allocations';
 
             await axios({
-                method,
+                method: editMode ? 'put' : 'post',
                 url,
                 data: payload,
             });
 
             toast.success(`Allocation ${editMode ? 'updated' : 'created'} successfully!`);
-            navigate('/admin-dashboard');
+            navigate('/view-allocation');  // Make sure this matches your route
         } catch (error) {
             console.error('Error saving allocation:', error);
             toast.error(error.response?.data?.message || 'Failed to save allocation');
@@ -182,10 +192,10 @@ const AllocationForm = () => {
                                 />
                             </Form.Group>
                         ))}
-                        <Button 
-                            type="submit" 
-                            variant="primary" 
-                            disabled={isSubmitting} 
+                        <Button
+                            type="submit"
+                            variant="primary"
+                            disabled={isSubmitting}
                             className="w-100"
                         >
                             {isSubmitting ? 'Saving...' : (editMode ? 'Update' : 'Submit')}
