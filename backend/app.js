@@ -13,6 +13,7 @@ import divisionRoutes from './routes/division.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import allocationRoutes from './routes/allocation.routes.js';
 import questionRoutes from './routes/question.routes.js';
+import institution from './routes/institution.routes.js';
 
 import connectDB from "./config/db.js";
 
@@ -45,6 +46,7 @@ app.use('/api/batches', batchRoutes);
 app.use("/api/years", yearsRoutes);
 app.use('/api/divisions', divisionRoutes);
 app.use('/api/questions', questionRoutes);
+app.use('/api/institution', institution);
 
 connectDB();
 

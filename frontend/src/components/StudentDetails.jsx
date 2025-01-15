@@ -1,99 +1,98 @@
-import { useState, useEffect, useContext } from "react";
-import { useNavigate } from "react-router-dom";
-import axios from "../utils";
-import { StudentContext } from "./StudentContext";
-import ProgressBar from "./shared/ProgressBar";
-import {
-  CCol,
-  CButton,
-  CForm,
-  CFormInput,
-  CFormSelect,
-  CFormFeedback,
-} from "@coreui/react";
-import FormButtons from './shared/FormButtons';
+import React, { useState, useEffect, useContext } from 'react'
+import { useNavigate } from 'react-router-dom'
+import axios from '../utils'
+import { StudentContext } from './StudentContext'
+import ProgressBar from './shared/ProgressBar'
+import { CCol, CButton, CForm, CFormInput, CFormSelect, CFormFeedback } from '@coreui/react'
+import FormButtons from './shared/FormButtons'
 
 const StudentDetails = () => {
-  const { studentDetails, setStudentDetails } = useContext(StudentContext);
-  const [branches, setBranches] = useState([]);
-  const [years, setYears] = useState([]);
-  const [divisions, setDivisions] = useState([]);
-  const [batches, setBatches] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [formErrors, setFormErrors] = useState({});
-  const navigate = useNavigate();
+  const { studentDetails, setStudentDetails } = useContext(StudentContext)
+  const [branches, setBranches] = useState([])
+  const [years, setYears] = useState([])
+  const [divisions, setDivisions] = useState([])
+  const [batches, setBatches] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [formErrors, setFormErrors] = useState({})
+  const [institution, setInstitution] = useState(null)
+  const navigate = useNavigate()
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        setLoading(true);
-        const [branchResponse, yearResponse, divisionResponse, batchResponse] =
-          await Promise.all([
-            axios.get("http://localhost:5000/api/branches"),
-            axios.get("http://localhost:5000/api/years"),
-            axios.get("http://localhost:5000/api/divisions"),
-            axios.get("http://localhost:5000/api/batches"),
-          ]);
+        setLoading(true)
+        const [branchResponse, yearResponse, divisionResponse, batchResponse] = await Promise.all([
+          axios.get('http://localhost:5000/api/branches'),
+          axios.get('http://localhost:5000/api/years'),
+          axios.get('http://localhost:5000/api/divisions'),
+          axios.get('http://localhost:5000/api/batches'),
+        ])
 
-        const sortedBranches = branchResponse.data.sort((a, b) =>
-          a.name.localeCompare(b.name)
-        );
+        const sortedBranches = branchResponse.data.sort((a, b) => a.name.localeCompare(b.name))
 
-        const sortedYears = yearResponse.data.sort(
-          (a, b) => parseInt(a.name) - parseInt(b.name)
-        );
+        const sortedYears = yearResponse.data.sort((a, b) => parseInt(a.name) - parseInt(b.name))
 
-        const sortedDivisions = divisionResponse.data.sort((a, b) =>
-          a.name.localeCompare(b.name)
-        );
+        const sortedDivisions = divisionResponse.data.sort((a, b) => a.name.localeCompare(b.name))
 
-        const sortedBatches = batchResponse.data.sort((a, b) =>
-          a.name.localeCompare(b.name)
-        );
+        const sortedBatches = batchResponse.data.sort((a, b) => a.name.localeCompare(b.name))
 
-        setBranches(sortedBranches);
-        setYears(sortedYears);
-        setDivisions(sortedDivisions);
-        setBatches(sortedBatches);
+        setBranches(sortedBranches)
+        setYears(sortedYears)
+        setDivisions(sortedDivisions)
+        setBatches(sortedBatches)
       } catch (error) {
-        console.error("Error fetching data", error);
+        console.error('Error fetching data', error)
       } finally {
-        setLoading(false);
+        setLoading(false)
       }
-    };
+    }
 
-    fetchData();
-  }, []);
+    fetchData()
+  }, [])
+
+  useEffect(() => {
+    const fetchInstitution = async () => {
+      try {
+        const response = await axios.get('http://localhost:5000/api/institution')
+        setInstitution(response.data)
+      } catch (error) {
+        console.error('Error fetching institution:', error)
+      }
+    }
+    fetchInstitution()
+  }, [])
 
   const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    const selectedOption = e.target.options?.[e.target.selectedIndex];
-    const selectedName = selectedOption?.textContent || '';
+    const { name, value } = e.target
+    const selectedOption = e.target.options?.[e.target.selectedIndex]
+    const selectedName = selectedOption?.textContent || ''
 
     setStudentDetails((prevState) => ({
       ...prevState,
       [name]: value,
-      [`${name}Name`]: ['branch', 'year', 'division', 'batch'].includes(name) ? selectedName : prevState[`${name}Name`],
-    }));
-  };
+      [`${name}Name`]: ['branch', 'year', 'division', 'batch'].includes(name)
+        ? selectedName
+        : prevState[`${name}Name`],
+    }))
+  }
 
   const handleSubmit = (e) => {
-    e.preventDefault();
+    e.preventDefault()
 
-    const errors = {};
-    if (!studentDetails.name) errors.name = "Please fill this field";
-    if (!studentDetails.rollNo) errors.rollNo = "Please fill this field";
-    if (!studentDetails.division) errors.division = "Please fill this field";
-    if (!studentDetails.year) errors.year = "Please fill this field";
-    if (!studentDetails.branch) errors.branch = "Please fill this field";
-    if (!studentDetails.batch) errors.batch = "Please select a batch";
+    const errors = {}
+    if (!studentDetails.name) errors.name = 'Please fill this field'
+    if (!studentDetails.rollNo) errors.rollNo = 'Please fill this field'
+    if (!studentDetails.division) errors.division = 'Please fill this field'
+    if (!studentDetails.year) errors.year = 'Please fill this field'
+    if (!studentDetails.branch) errors.branch = 'Please fill this field'
+    if (!studentDetails.batch) errors.batch = 'Please select a batch'
 
-    setFormErrors(errors);
+    setFormErrors(errors)
 
     if (Object.keys(errors).length === 0) {
-      navigate("/subject-selection");
+      navigate('/subject-selection')
     }
-  };
+  }
 
   const isFormValid = () => {
     return (
@@ -103,12 +102,18 @@ const StudentDetails = () => {
       studentDetails.year &&
       studentDetails.branch &&
       studentDetails.batch
-    );
-  };
+    )
+  }
 
   return (
     <div className="bg-light min-vh-100 d-flex flex-column">
       <div className="container py-4">
+        {institution && (
+          <div className="text-center mb-4">
+            <h2 className="mb-1">{institution.college_name}</h2>
+            <p className="text-muted small mb-0">{institution.college_address}</p>
+          </div>
+        )}
         <ProgressBar currentStep={1} />
         <div className="card shadow-sm">
           <div className="card-header bg-white py-3">
@@ -235,16 +240,12 @@ const StudentDetails = () => {
                 <CButton
                   color="secondary"
                   variant="outline"
-                  onClick={() => navigate("/select-login")}
+                  onClick={() => navigate('/select-login')}
                   disabled={true}
                 >
                   Previous
                 </CButton>
-                <CButton
-                  color="primary"
-                  type="submit"
-                  disabled={loading || !isFormValid()}
-                >
+                <CButton color="primary" type="submit" disabled={loading || !isFormValid()}>
                   Next
                 </CButton>
               </div>
@@ -253,7 +254,7 @@ const StudentDetails = () => {
         </div>
       </div>
     </div>
-  );
-};
+  )
+}
 
-export default StudentDetails;
+export default StudentDetails

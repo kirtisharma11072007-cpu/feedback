@@ -3,31 +3,66 @@ import mongoose from "mongoose";
 import Feedback from "../models/Feedback.model.js";
 import { Student } from "../models/Registers.model.js";
 import Question from "../models/Question.model.js";
-import excel from "exceljs";
-
-
 
 export const getFeedbacks = async (req, res) => {
     try {
-        const feedbacks = await Feedback.find()
-            .populate("subject_id")
-            .populate("teacher_id")
-            .populate("student_id");
-        res.json(feedbacks);
+        const { branch_id, year_id, division_id } = req.query;
+        const query = { 
+            is_deleted: { $ne: true },
+            ...(branch_id && { branch_id: new mongoose.Types.ObjectId(branch_id) }),
+            ...(year_id && { year_id: new mongoose.Types.ObjectId(year_id) }),
+            ...(division_id && { division_id: new mongoose.Types.ObjectId(division_id) })
+        };
+        
+        const feedbacks = await Feedback.find(query)
+            .populate('branch_id', 'name')
+            .populate('year_id', 'name')
+            .populate('division_id', 'name')
+            .populate('student_id', 'name rollNo universityRollNo')
+            .populate('feedback.subject_id', 'name')
+            .populate('feedback.teacher_id', 'name')
+            .lean(); // Convert to plain JS objects
+
+        // Validate and transform each feedback
+        const processedFeedbacks = feedbacks.map(feedback => {
+            // Ensure feedback array exists and is valid
+            const validFeedback = Array.isArray(feedback.feedback) 
+                ? feedback.feedback.map(fb => ({
+                    subject_name: fb?.subject_id?.name || 'Unknown Subject',
+                    teacher_name: fb?.teacher_id?.name || 'Unknown Teacher',
+                    ratings: Array.isArray(fb?.ratings) ? fb.ratings : [],
+                    total_rating: Array.isArray(fb?.ratings) 
+                        ? fb.ratings.reduce((sum, r) => sum + (r?.rating || 0), 0)
+                        : 0
+                  }))
+                : [];
+
+            return {
+                _id: feedback._id,
+                student_id: feedback.student_id || {},
+                branch: feedback.branch_id?.name || 'Unknown Branch',
+                year: feedback.year_id?.name || 'Unknown Year',
+                division: feedback.division_id?.name || 'Unknown Division',
+                feedback: validFeedback,
+                additional_feedback: feedback.additional_feedback || '',
+            };
+        });
+
+        res.json(processedFeedbacks);
     } catch (error) {
         console.error("Error fetching feedbacks:", error);
-        res.status(500).json({ message: "Error fetching feedbacks", error: error.message });
+        res.status(500).json({ 
+            message: "Error fetching feedbacks", 
+            error: error.message 
+        });
     }
 };
-
-
 
 export const getFeedbackStatistics = async (req, res) => {
     try {
         const { facultyName, branch, subject, division } = req.query;
 
         let query = {
-            // Add conditions to exclude deleted or disabled feedback
             is_deleted: { $ne: true },
             is_disabled: { $ne: true }
         };
@@ -112,7 +147,6 @@ export const getFeedbackByStudentId = async (req, res) => {
     }
 }
 
-
 export const createFeedback = async (req, res) => {
     try {
         const { student_id, feedback, additional_feedback } = req.body;
@@ -157,87 +191,113 @@ export const createFeedback = async (req, res) => {
     }
 }
 
-export const downloadFeedbacks = async (req, res) => {
-    try {
-        const feedbacks = await Feedback.find({
-            is_deleted: { $ne: true },
-            is_disabled: { $ne: true }
-        })
-            .populate('student_id', 'name rollNo universityRollNo')
-            .populate('branch_id', 'name')
-            .populate('year_id', 'name')
-            .populate('division_id', 'name')
-            .populate('batch_id', 'name')
-            .populate('feedback.subject_id', 'name')
-            .populate('feedback.teacher_id', 'name');
-
-        const workbook = new excel.Workbook();
-        const worksheet = workbook.addWorksheet('Feedback Reports');
-
-        worksheet.columns = [
-            { header: 'Student Name', key: 'studentName', width: 20 },
-            { header: 'Roll No', key: 'rollNo', width: 15 },
-            { header: 'University Roll No', key: 'univRollNo', width: 20 },
-            { header: 'Branch', key: 'branch', width: 15 },
-            { header: 'Year', key: 'year', width: 10 },
-            { header: 'Division', key: 'division', width: 10 },
-            { header: 'Batch', key: 'batch', width: 10 },
-            { header: 'Subject', key: 'subject', width: 20 },
-            { header: 'Teacher', key: 'teacher', width: 20 },
-            { header: 'Average Rating', key: 'avgRating', width: 15 },
-            { header: 'Submission Date', key: 'date', width: 20 },
-            { header: 'Additional Feedback', key: 'additionalFeedback', width: 30 },
-        ];
-
-        feedbacks.forEach(feedback => {
-            feedback.feedback.forEach(fb => {
-                const avgRating = fb.ratings.reduce((acc, curr) => acc + curr.rating, 0) / fb.ratings.length;
-
-                worksheet.addRow({
-                    studentName: feedback.student_id?.name || 'N/A',
-                    rollNo: feedback.student_id?.rollNo || 'N/A',
-                    univRollNo: feedback.student_id?.universityRollNo || 'N/A',
-                    branch: feedback.branch_id?.name || 'N/A',
-                    year: feedback.year_id?.name || 'N/A',
-                    division: feedback.division_id?.name || 'N/A',
-                    batch: feedback.batch_id?.name || 'N/A',
-                    subject: fb.subject_id?.name || 'N/A',
-                    teacher: fb.teacher_id?.name || 'N/A',
-                    avgRating: avgRating.toFixed(2),
-                    date: new Date(feedback.submitted_at).toLocaleDateString(),
-                    additionalFeedback: feedback.additional_feedback || 'N/A',
-                });
-            });
-        });
-
-        // Style the header row
-        worksheet.getRow(1).font = { bold: true };
-        worksheet.getRow(1).fill = {
-            type: 'pattern',
-            pattern: 'solid',
-            fgColor: { argb: 'FFE0E0E0' }
-        };
-
-        // Set response headers
-        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        res.setHeader('Content-Disposition', 'attachment; filename=feedback_reports.xlsx');
-
-        // Write to response
-        await workbook.xlsx.write(res);
-        res.end();
-    } catch (error) {
-        console.error('Error generating report:', error);
-        res.status(500).json({ message: 'Error generating report', error: error.message });
-    }
-}
-
 export const deleteFeedback = async (req, res) => {
     try {
-        await Feedback.findByIdAndDelete(req.params.id);
-        res.status(204).send();
-    }
-    catch (error) {
-        console.error("Error deleting feedback:", error);
-        res.status(500).json({ message: "Error deleting feedback", error: error.message });
+        const updatedFeedback = await Feedback.findByIdAndUpdate(
+            req.params.id,
+            {
+                is_deleted: true,
+                is_disabled: true,
+                deletion_date: new Date(),
+                // Add any other fields you want to track
+            },
+            { new: true }
+        );
+
+        if (!updatedFeedback) {
+            return res.status(404).json({ message: "Feedback not found" });
+        }
+
+        res.status(200).json({ message: "Feedback disabled successfully" });
+    } catch (error) {
+        console.error("Error disabling feedback:", error);
+        res.status(500).json({ message: "Error disabling feedback", error: error.message });
     }
 }
+
+export const getJustifiedFeedback = async (req, res) => {
+    try {
+        const { facultyId, branchId, subjectId, divisionId, yearId, batchId } = req.query;
+
+        const students = await Student.find({
+            branch_id: branchId,
+            year_id: yearId,
+            division_id: divisionId,
+            batch_id: batchId
+        }).select('rollNo name');
+
+        const feedbacks = await Feedback.find({
+            'feedback.teacher_id': facultyId,
+            'feedback.subject_id': subjectId,
+            branch_id: branchId,
+            year_id: yearId,
+            division_id: divisionId,
+            batch_id: batchId
+        }).populate('student_id', 'rollNo name');
+
+        const questions = await Question.find().sort('order');
+
+        const questionRatings = questions.map(q => ({
+            question: q.question_text,
+            ratings: students.map(student => {
+                const studentFeedback = feedbacks.find(f => 
+                    f.student_id._id.toString() === student._id.toString()
+                );
+                
+                if (!studentFeedback) return 0;
+
+                const subjectFeedback = studentFeedback.feedback.find(fb => 
+                    fb.subject_id.toString() === subjectId &&
+                    fb.teacher_id.toString() === facultyId
+                );
+
+                if (!subjectFeedback) return 0;
+
+                const rating = subjectFeedback.ratings.find(r => 
+                    r.question === q.question_text
+                );
+
+                return rating ? rating.rating : 0;
+            })
+        }));
+
+        res.json({
+            students,
+            questionRatings
+        });
+
+    } catch (error) {
+        console.error('Error getting justified feedback:', error);
+        res.status(500).json({
+            message: 'Error getting justified feedback',
+            error: error.message
+        });
+    }
+};
+
+export const getSuggestionsFeedback = async (req, res) => {
+    try {
+        const feedbacks = await Feedback.find({
+            additional_feedback: { $exists: true, $ne: "" }
+        })
+        .populate('student_id', 'rollNo name')
+        .populate('branch_id', 'name')
+        .populate('year_id', 'name')
+        .populate('division_id', 'name');
+
+        const suggestions = feedbacks.map(feedback => ({
+            rollNo: feedback.student_id.rollNo,
+            name: feedback.student_id.name,
+            classDetails: `Branch: ${feedback.branch_id.name}, Year: ${feedback.year_id.name}, Division: ${feedback.division_id.name}`,
+            suggestion: feedback.additional_feedback
+        }));
+
+        res.json(suggestions);
+    } catch (error) {
+        console.error('Error getting suggestions feedback:', error);
+        res.status(500).json({
+            message: 'Error getting suggestions feedback',
+            error: error.message
+        });
+    }
+};

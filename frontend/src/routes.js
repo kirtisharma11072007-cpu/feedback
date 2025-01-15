@@ -5,6 +5,10 @@ const Colors = React.lazy(() => import('./views/theme/colors/Colors'))
 const CreateAllocation = React.lazy(() => import('./components/Allocation'))
 const ViewAllocation = React.lazy(() => import('./components/AllocationTable'))
 const FacultyFeedback = React.lazy(() => import('./components/FacultyFeedbackView'))
+const JustifiedReport = React.lazy(() => import('./components/JustifiedReport'))
+const SuggestionsReport = React.lazy(() => import('./components/SuggestionsReport'))
+const FeedbackDelete = React.lazy(() => import('./components/FeedbackDelete'))
+const StudentFeedbackList = React.lazy(() => import('./components/StudentFeedbackList'))
 
 // Base
 const Accordion = React.lazy(() => import('./views/base/accordion/Accordion'))
@@ -62,7 +66,10 @@ const routes = [
   { path: '/allocation/edit/:id', name: 'Edit Allocation', element: CreateAllocation },
   { path: '/view-allocation', name: 'View Allocation', element: ViewAllocation },
   { path: '/faculty-feedback', name: 'Faculty Feedback', element: FacultyFeedback },
-  { path: '/theme/typography', name: 'Typography', element: Typography },
+  { path: '/justified-report', name: 'Justified Report', element: JustifiedReport },
+  { path: '/suggestions-report', name: 'Suggestions Report', element: SuggestionsReport },
+  { path: '/feedback-delete', name: 'Feedback Delete', element: FeedbackDelete },
+  { path: '/student-feedback-list', name: 'Student Feedback List', element: StudentFeedbackList },
   { path: '/base', name: 'Base', element: Cards, exact: true },
   { path: '/base/accordion', name: 'Accordion', element: Accordion },
   { path: '/base/breadcrumbs', name: 'Breadcrumbs', element: Breadcrumbs },

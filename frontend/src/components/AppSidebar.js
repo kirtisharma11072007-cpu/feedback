@@ -1,7 +1,8 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from './StudentContext'
+import axios from '../utils'
 import {
   CCloseButton,
   CSidebar,
@@ -16,18 +17,29 @@ import { cilAccountLogout } from '@coreui/icons'
 
 import { AppSidebarNav } from './AppSidebarNav'
 
-import { logo } from 'src/assets/brand/logo'
 import { sygnet } from 'src/assets/brand/sygnet'
 
-// sidebar nav config
 import navigation from '../_nav'
 
 const AppSidebar = () => {
+  const [institution, setInstitution] = useState(null)
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const { logout } = useAuth()
   const unfoldable = useSelector((state) => state.sidebarUnfoldable)
   const sidebarShow = useSelector((state) => state.sidebarShow)
+
+  useEffect(() => {
+    const fetchInstitution = async () => {
+      try {
+        const response = await axios.get('http://localhost:5000/api/institution')
+        setInstitution(response.data)
+      } catch (error) {
+        console.error('Error fetching institution:', error)
+      }
+    }
+    fetchInstitution()
+  }, [])
 
   const handleLogout = () => {
     localStorage.removeItem('token')
@@ -48,7 +60,7 @@ const AppSidebar = () => {
     >
       <CSidebarHeader className="border-bottom">
         <CSidebarBrand to="/">
-          <CIcon customClassName="sidebar-brand-full" icon={logo} height={32} />
+          <h3 className="m-0">{institution?.college_abbr || 'Loading...'}</h3>
           <CIcon customClassName="sidebar-brand-narrow" icon={sygnet} height={32} />
         </CSidebarBrand>
         <CCloseButton
@@ -60,9 +72,9 @@ const AppSidebar = () => {
       <AppSidebarNav items={navigation} />
       <CSidebarFooter className="border-top">
         <div className="d-flex justify-content-between align-items-center p-3">
-          <CButton 
-            color="danger" 
-            variant="ghost" 
+          <CButton
+            color="danger"
+            variant="ghost"
             className="d-flex align-items-center"
             onClick={handleLogout}
           >

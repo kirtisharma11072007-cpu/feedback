@@ -9,17 +9,17 @@ import './scss/style.scss'
 import './scss/examples.scss'
 import { StudentProvider } from './components/StudentContext'
 import LoginSelection from './components/LoginSelection'
-import { ToastContainer } from 'react-toastify';
+import { ToastContainer } from 'react-toastify'
 
 // Containers
-const DefaultLayout = React.lazy(() => import('./layout/DefaultLayout'));
+const DefaultLayout = React.lazy(() => import('./layout/DefaultLayout'))
 
 // Pages
-const Login = React.lazy(() => import('./components/Login'));
-const FeedbackForm = React.lazy(() => import('./components/FeedbackForm'));
-const StudentForm = React.lazy(() => import('./components/StudentDetails'));
-const SubjectSelection = React.lazy(() => import('./components/SubjectSelection'));
-const ThankYouPage = React.lazy(() => import('./components/Thankyou'));
+const Login = React.lazy(() => import('./components/Login'))
+const FeedbackForm = React.lazy(() => import('./components/FeedbackForm'))
+const StudentForm = React.lazy(() => import('./components/StudentDetails'))
+const SubjectSelection = React.lazy(() => import('./components/SubjectSelection'))
+const ThankYouPage = React.lazy(() => import('./components/Thankyou'))
 
 const App = () => {
   const { isColorModeSet, setColorMode } = useColorModes('coreui-free-react-admin-template-theme')
@@ -40,9 +40,9 @@ const App = () => {
   }, [])
 
   const ProtectedLayout = () => {
-    const { isAuthenticated } = useAuth();
-    return isAuthenticated ? <DefaultLayout /> : <Navigate to="/login" />;
-  };
+    const { isAuthenticated } = useAuth()
+    return isAuthenticated ? <DefaultLayout /> : <Navigate to="/login" />
+  }
 
   return (
     <BrowserRouter>

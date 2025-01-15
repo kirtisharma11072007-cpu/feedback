@@ -6,8 +6,9 @@ import {
   getFeedbackByStudentId,
   getFacultyByFacultyId,
   createFeedback,
-  downloadFeedbacks,
   deleteFeedback,
+  getJustifiedFeedback,
+  getSuggestionsFeedback,
 } from "../controller/feedback.controller.js";
 
 const router = express.Router();
@@ -20,9 +21,11 @@ router.get("/student/:studentId", getFeedbackByStudentId);
 
 router.get("/faculty", getFacultyByFacultyId);
 
-router.post("/", createFeedback);
+router.get('/justified', getJustifiedFeedback);
 
-router.get("/download", downloadFeedbacks);
+router.get('/suggestions', getSuggestionsFeedback);
+
+router.post("/", createFeedback);
 
 router.delete("/:id", deleteFeedback);
 

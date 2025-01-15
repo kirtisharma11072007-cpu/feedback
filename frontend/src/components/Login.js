@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { useAuth } from "./StudentContext.jsx";
-import axios from "../utils.js"; // Update this import to use the configured axios instance
-import { Link } from "react-router-dom";
+import React, { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from './StudentContext.jsx'
+import axios from '../utils.js' // Update this import to use the configured axios instance
+import { Link } from 'react-router-dom'
 import {
   CButton,
   CCard,
@@ -15,49 +15,49 @@ import {
   CInputGroup,
   CInputGroupText,
   CRow,
-} from "@coreui/react";
-import CIcon from "@coreui/icons-react";
-import { cilLockLocked, cilUser } from "@coreui/icons";
+} from '@coreui/react'
+import CIcon from '@coreui/icons-react'
+import { cilLockLocked, cilUser } from '@coreui/icons'
 
 const Login = () => {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const navigate = useNavigate();
-  const { login, isAuthenticated } = useAuth();  // Destructuring login and isAuthenticated from useAuth
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const navigate = useNavigate()
+  const { login, isAuthenticated } = useAuth()
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/dashboard');
+      navigate('/dashboard')
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, navigate])
 
   const handleLogin = async (e) => {
-    e.preventDefault();
+    e.preventDefault()
 
     if (!email || !password) {
-      setError("Both email and password are required.");
-      return;
+      setError('Both email and password are required.')
+      return
     }
 
     try {
       const response = await axios.post('/auth/login', {
         email: email,
         password: password,
-      });
+      })
 
       if (response.data.token) {
-        localStorage.setItem("token", response.data.token);
-        login({ token: response.data.token, email: email });
-        navigate("/dashboard");
+        localStorage.setItem('token', response.data.token)
+        login({ token: response.data.token, email: email })
+        navigate('/dashboard')
       } else {
-        setError("Invalid credentials. Please try again.");
+        setError('Invalid credentials. Please try again.')
       }
     } catch (err) {
-      console.error("Login error", err);
-      setError("An error occurred. Please check your credentials.");
+      console.error('Login error', err)
+      setError('An error occurred. Please check your credentials.')
     }
-  };
+  }
 
   return (
     <div className="bg-body-tertiary min-vh-100 d-flex flex-row align-items-center">
@@ -70,7 +70,7 @@ const Login = () => {
                   <CForm>
                     <h1>Login</h1>
                     <p className="text-body-secondary">Sign In to your account</p>
-                    {error && <p style={{ color: "red" }}>{error}</p>}
+                    {error && <p style={{ color: 'red' }}>{error}</p>}
                     <CInputGroup className="mb-3">
                       <CInputGroupText>
                         <CIcon icon={cilUser} />
@@ -109,12 +109,13 @@ const Login = () => {
                   </CForm>
                 </CCardBody>
               </CCard>
-              <CCard className="text-white bg-primary py-5" style={{ width: "44%" }}>
+              <CCard className="text-white bg-primary py-5" style={{ width: '44%' }}>
                 <CCardBody className="text-center">
                   <div>
                     <h2>Sign up</h2>
                     <p>
-                      Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+                      Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod
+                      tempor incididunt ut labore et dolore magna aliqua.
                     </p>
                     <Link to="/register">
                       <CButton color="primary" className="mt-3" active tabIndex={-1}>
@@ -129,7 +130,7 @@ const Login = () => {
         </CRow>
       </CContainer>
     </div>
-  );
-};
+  )
+}
 
-export default Login;
+export default Login

@@ -1,40 +1,84 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import axios from '../utils'
+import { CCard, CCardBody, CContainer, CButton, CSpinner, CAlert } from '@coreui/react'
 
 const LoginSelection = () => {
-  const navigate = useNavigate();
+  const navigate = useNavigate()
+  const [institution, setInstitution] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    const fetchInstitutionDetails = async () => {
+      try {
+        const response = await axios.get('http://localhost:5000/api/institution')
+        setInstitution(response.data)
+      } catch (error) {
+        setError('Failed to load institution details')
+        console.error('Error:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchInstitutionDetails()
+  }, [])
 
   const handleGuestLogin = () => {
-    navigate('/student-form');
-  };
+    navigate('/student-form')
+  }
 
   const handleAdminLogin = () => {
-    navigate('/login');
-  };
+    navigate('/login')
+  }
+
+  if (loading) {
+    return (
+      <div className="d-flex justify-content-center align-items-center min-vh-100">
+        <CSpinner color="primary" />
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <CContainer className="d-flex justify-content-center align-items-center min-vh-100">
+        <CAlert color="danger">{error}</CAlert>
+      </CContainer>
+    )
+  }
 
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-      <div className="max-w-md w-full mx-4">
-        <div className="bg-white rounded-lg shadow-lg p-8">
-          <h2 className="text-2xl font-bold text-center mb-8">Welcome to Student Feedback System</h2>
-          <div className="space-y-4">
-            <button
-              onClick={handleGuestLogin}
-              className="w-full bg-blue-500 text-white py-3 px-4 rounded-lg hover:bg-blue-600 transition-colors"
-            >
-              Continue as Student
-            </button>
-            <button
-              onClick={handleAdminLogin}
-              className="w-full border border-gray-300 py-3 px-4 rounded-lg hover:bg-gray-50 transition-colors"
-            >
-              Login as Admin
-            </button>
+    <div className="min-vh-100 d-flex align-items-center bg-light">
+      <CContainer>
+        <div className="row justify-content-center">
+          <div className="col-md-8 col-lg-6">
+            <CCard className="border-0 shadow-sm">
+              {institution && (
+                <div className="text-center p-4 bg-primary text-white">
+                  <h1 className="display-6 mb-2">{institution.college_name}</h1>
+                  <p className="mb-1">{institution.college_abbr}</p>
+                  <small>{institution.college_address}</small>
+                </div>
+              )}
+              <CCardBody className="p-4">
+                <h2 className="text-center mb-4">Student Feedback System</h2>
+                <div className="d-grid gap-3">
+                  <CButton color="primary" size="lg" onClick={handleGuestLogin}>
+                    Continue as Student
+                  </CButton>
+                  <CButton color="light" size="lg" onClick={handleAdminLogin}>
+                    Login as Admin
+                  </CButton>
+                </div>
+              </CCardBody>
+            </CCard>
           </div>
         </div>
-      </div>
+      </CContainer>
     </div>
-  );
-};
+  )
+}
 
-export default LoginSelection;
+export default LoginSelection

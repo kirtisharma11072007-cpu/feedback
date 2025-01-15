@@ -1,143 +1,161 @@
-import React, { useEffect, useContext, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import axios from '../utils'; // Update import to use configured axios instance
-import { CFormCheck, CButton } from '@coreui/react';
-import StudentContext from './StudentContext';
-import ProgressBar from './shared/ProgressBar';
-import { toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import React, { useEffect, useContext, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import axios from '../utils' // Update import to use configured axios instance
+import { CFormCheck, CButton } from '@coreui/react'
+import StudentContext from './StudentContext'
+import ProgressBar from './shared/ProgressBar'
+import { toast } from 'react-toastify'
+import 'react-toastify/dist/ReactToastify.css'
 
 const SubjectSelection = () => {
-  const { studentDetails, setStudentDetails } = useContext(StudentContext);
-  const { name, rollNo, universityRollNo, batch, division, branch, year } = studentDetails;
-  const [subjects, setSubjects] = useState([]);
+  const [institution, setInstitution] = useState(null)
+  const { studentDetails, setStudentDetails } = useContext(StudentContext)
+  const { name, rollNo, universityRollNo, batch, division, branch, year } = studentDetails
+  const [subjects, setSubjects] = useState([])
   const [selectedSubjects, setSelectedSubjects] = useState({
     main: studentDetails.subjects?.main || [],
     elective: studentDetails.subjects?.elective || [],
-  });
-  const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
-  const navigate = useNavigate();
+  })
+  const [loading, setLoading] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
+  const navigate = useNavigate()
 
   useEffect(() => {
     const fetchSubjects = async () => {
-      setLoading(true);
+      setLoading(true)
       try {
-        const response = await axios.get('http://localhost:5000/api/subjects');
+        const response = await axios.get('http://localhost:5000/api/subjects')
         if (response.data && Array.isArray(response.data)) {
-          const sortedSubjects = response.data.sort((a, b) => a.name.localeCompare(b.name));
-          setSubjects(sortedSubjects);
+          const sortedSubjects = response.data.sort((a, b) => a.name.localeCompare(b.name))
+          setSubjects(sortedSubjects)
         } else {
-          setErrorMessage('No subjects found.');
-          setSubjects([]);
+          setErrorMessage('No subjects found.')
+          setSubjects([])
         }
       } catch (error) {
-        setErrorMessage('Error fetching subjects. Please try again later.');
-        setSubjects([]);
+        setErrorMessage('Error fetching subjects. Please try again later.')
+        setSubjects([])
       } finally {
-        setLoading(false);
+        setLoading(false)
       }
-    };
+    }
 
-    fetchSubjects();
-  }, []);
+    fetchSubjects()
+  }, [])
+
+  useEffect(() => {
+    const fetchInstitution = async () => {
+      try {
+        const response = await axios.get('http://localhost:5000/api/institution')
+        setInstitution(response.data)
+      } catch (error) {
+        console.error('Error fetching institution:', error)
+      }
+    }
+    fetchInstitution()
+  }, [])
 
   const handleSubjectChange = (type, subjectId) => {
     setSelectedSubjects((prevState) => {
-      const updatedSubjects = { ...prevState };
-      const subject = subjects.find((sub) => sub._id === subjectId);
-      if (!subject) return prevState;
+      const updatedSubjects = { ...prevState }
+      const subject = subjects.find((sub) => sub._id === subjectId)
+      if (!subject) return prevState
 
       const subjectDetails = {
         subject_id: subject._id,
         subject_name: subject.name,
         type: subject.type,
-      };
-
-      if (updatedSubjects[type].some((item) => item.subject_id === subjectId)) {
-        updatedSubjects[type] = updatedSubjects[type].filter((item) => item.subject_id !== subjectId);
-      } else {
-        updatedSubjects[type].push(subjectDetails);
       }
 
-      return updatedSubjects;
-    });
-  };
+      if (updatedSubjects[type].some((item) => item.subject_id === subjectId)) {
+        updatedSubjects[type] = updatedSubjects[type].filter(
+          (item) => item.subject_id !== subjectId,
+        )
+      } else {
+        updatedSubjects[type].push(subjectDetails)
+      }
+
+      return updatedSubjects
+    })
+  }
 
   const handleSubmit = async () => {
     if (selectedSubjects.main.length === 0 && selectedSubjects.elective.length === 0) {
-      setErrorMessage("Please select at least one subject.");
-      return;
+      setErrorMessage('Please select at least one subject.')
+      return
     }
 
     try {
       const studentData = {
         name: studentDetails.name,
         rollNo: studentDetails.rollNo,
-        universityRollNo: studentDetails.universityRollNo || "",
+        universityRollNo: studentDetails.universityRollNo || '',
         subjects: {
-          main: selectedSubjects.main.map(subject => ({
+          main: selectedSubjects.main.map((subject) => ({
             subject_id: subject.subject_id,
-            subject_name: subject.subject_name
+            subject_name: subject.subject_name,
           })),
-          elective: selectedSubjects.elective.map(subject => ({
+          elective: selectedSubjects.elective.map((subject) => ({
             subject_id: subject.subject_id,
-            subject_name: subject.subject_name
-          }))
+            subject_name: subject.subject_name,
+          })),
         },
         batch_id: studentDetails.batch,
         branch_id: studentDetails.branch,
         division_id: studentDetails.division,
-        year_id: studentDetails.year
-      };
+        year_id: studentDetails.year,
+      }
 
-      let response;
+      let response
 
       if (studentDetails._id) {
-        // Changed from PATCH to PUT
         response = await axios.put(
           `http://localhost:5000/api/registers/students/${studentDetails._id}/subjects`,
-          { subjects: studentData.subjects }
-        );
+          { subjects: studentData.subjects },
+        )
       } else {
-        response = await axios.post(
-          "http://localhost:5000/api/registers/students",
-          studentData
-        );
+        response = await axios.post('http://localhost:5000/api/registers/students', studentData)
       }
 
       if (response.status === 200 || response.status === 201) {
-        setStudentDetails(prev => ({
+        setStudentDetails((prev) => ({
           ...prev,
           _id: response.data._id || prev._id,
           subjects: {
             main: selectedSubjects.main,
-            elective: selectedSubjects.elective
-          }
-        }));
-        toast.success("Subject selection saved successfully!");
-        navigate("/feedback");
+            elective: selectedSubjects.elective,
+          },
+        }))
+        toast.success('Subject selection saved successfully!')
+        navigate('/feedback')
       }
     } catch (error) {
-      console.error("Error saving student data:", error);
-      const errorMsg = error.response?.data?.message || "Error saving student data. Please try again.";
-      setErrorMessage(errorMsg);
-      toast.error(errorMsg);
+      console.error('Error saving student data:', error)
+      const errorMsg =
+        error.response?.data?.message || 'Error saving student data. Please try again.'
+      setErrorMessage(errorMsg)
+      toast.error(errorMsg)
     }
-  };
+  }
 
   const handlePrevious = () => {
-    setStudentDetails(prev => ({
+    setStudentDetails((prev) => ({
       ...prev,
-      subjects: selectedSubjects
-    }));
-    setErrorMessage('');
-    navigate("/student-form");
-  };
+      subjects: selectedSubjects,
+    }))
+    setErrorMessage('')
+    navigate('/student-form')
+  }
 
   return (
     <div className="bg-light min-vh-100 d-flex flex-column">
       <div className="container py-4">
+        {institution && (
+          <div className="text-center mb-4">
+            <h2 className="mb-1">{institution.college_name}</h2>
+            <p className="text-muted small mb-0">{institution.college_address}</p>
+          </div>
+        )}
         <ProgressBar currentStep={2} />
         <div className="card shadow-sm">
           <div className="card-header bg-white py-3">
@@ -167,13 +185,13 @@ const SubjectSelection = () => {
               </div>
             </div>
 
-            {subjects.filter(subject => subject.type === "main").length > 0 && (
+            {subjects.filter((subject) => subject.type === 'main').length > 0 && (
               <div className="mb-4">
                 <h5 className="mb-3">Main Subjects</h5>
                 <div className="row g-3">
                   {subjects
-                    .filter(subject => subject.type === "main")
-                    .map(subject => (
+                    .filter((subject) => subject.type === 'main')
+                    .map((subject) => (
                       <div key={subject._id} className="col-md-4">
                         <div className="card h-100">
                           <div className="card-body">
@@ -181,9 +199,9 @@ const SubjectSelection = () => {
                               id={`main-${subject._id}`}
                               label={subject.name}
                               checked={selectedSubjects.main.some(
-                                item => item.subject_id === subject._id
+                                (item) => item.subject_id === subject._id,
                               )}
-                              onChange={() => handleSubjectChange("main", subject._id)}
+                              onChange={() => handleSubjectChange('main', subject._id)}
                             />
                           </div>
                         </div>
@@ -193,13 +211,13 @@ const SubjectSelection = () => {
               </div>
             )}
 
-            {subjects.filter(subject => subject.type === "elective").length > 0 && (
+            {subjects.filter((subject) => subject.type === 'elective').length > 0 && (
               <div className="mb-4">
                 <h5 className="mb-3">Elective Subjects</h5>
                 <div className="row g-3">
                   {subjects
-                    .filter(subject => subject.type === "elective")
-                    .map(subject => (
+                    .filter((subject) => subject.type === 'elective')
+                    .map((subject) => (
                       <div key={subject._id} className="col-md-4">
                         <div className="card h-100">
                           <div className="card-body">
@@ -207,9 +225,9 @@ const SubjectSelection = () => {
                               id={`elective-${subject._id}`}
                               label={subject.name}
                               checked={selectedSubjects.elective.some(
-                                item => item.subject_id === subject._id
+                                (item) => item.subject_id === subject._id,
                               )}
-                              onChange={() => handleSubjectChange("elective", subject._id)}
+                              onChange={() => handleSubjectChange('elective', subject._id)}
                             />
                           </div>
                         </div>
@@ -219,16 +237,10 @@ const SubjectSelection = () => {
               </div>
             )}
 
-            {errorMessage && (
-              <div className="alert alert-danger">{errorMessage}</div>
-            )}
+            {errorMessage && <div className="alert alert-danger">{errorMessage}</div>}
 
             <div className="d-flex justify-content-between mt-4">
-              <CButton
-                color="secondary"
-                variant="outline"
-                onClick={handlePrevious}
-              >
+              <CButton color="secondary" variant="outline" onClick={handlePrevious}>
                 Previous
               </CButton>
               <CButton
@@ -243,7 +255,7 @@ const SubjectSelection = () => {
         </div>
       </div>
     </div>
-  );
-};
+  )
+}
 
-export default SubjectSelection;
+export default SubjectSelection
