@@ -19,6 +19,7 @@ import {
 } from '@coreui/react'
 import axios from '../utils'
 import { toast } from 'react-toastify'
+import StudentFeedbackReportView from './StudentFeedbackReportView'
 
 const StudentFeedbackList = () => {
   const [loading, setLoading] = useState(true)
@@ -372,9 +373,12 @@ const StudentFeedbackList = () => {
         </CCardBody>
       </CCard>
 
-      <CModal visible={viewModal.show} onClose={() => setViewModal({ show: false, data: null })}>
-        <CModalHeader closeButton>Feedback Details</CModalHeader>
-        <CModalBody></CModalBody>
+      <CModal
+        visible={viewModal.show}
+        onClose={() => setViewModal({ show: false, data: null })}
+        size="xl"
+      >
+        <StudentFeedbackReportView feedbackData={viewModal.data} />
       </CModal>
 
       <CModal visible={deleteModal.show} onClose={() => setDeleteModal({ show: false, id: null })}>
