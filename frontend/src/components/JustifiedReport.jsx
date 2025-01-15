@@ -409,15 +409,17 @@ const FacultyFeedbackView = () => {
                       style={{ borderBottom: '2px solid #000' }}
                     >
                       <th style={{ width: '30%', border: '1px solid #dee2e6' }}>Question</th>
-                      {feedbackData.students?.map((student) => (
-                        <th
-                          key={student._id}
-                          className="text-center"
-                          style={{ border: '1px solid #dee2e6' }}
-                        >
-                          {student.name} ({student.rollNo})
-                        </th>
-                      ))}
+                      {feedbackData.students
+                        ?.sort((a, b) => parseInt(a.rollNo) - parseInt(b.rollNo))
+                        .map((student) => (
+                          <th
+                            key={student._id}
+                            className="text-center"
+                            style={{ border: '1px solid #dee2e6' }}
+                          >
+                            {student.name} ({student.rollNo})
+                          </th>
+                        ))}
                       <th className="text-center" style={{ border: '1px solid #dee2e6' }}>
                         Total
                       </th>

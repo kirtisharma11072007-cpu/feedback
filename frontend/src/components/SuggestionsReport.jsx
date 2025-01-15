@@ -26,7 +26,11 @@ const SuggestionsReport = () => {
       try {
         setLoading(true)
         const response = await axios.get('http://localhost:5000/api/feedbacks/suggestions')
-        setSuggestions(response.data)
+        // Sort suggestions by roll number
+        const sortedSuggestions = response.data.sort(
+          (a, b) => parseInt(a.rollNo) - parseInt(b.rollNo),
+        )
+        setSuggestions(sortedSuggestions)
       } catch (error) {
         console.error('Error fetching suggestions:', error)
         toast.error('Failed to fetch suggestions data')
@@ -49,9 +53,11 @@ const SuggestionsReport = () => {
   }, [])
 
   const prepareExcelData = () => {
+    // Sort suggestions by roll number for Excel export
+    const sortedData = [...suggestions].sort((a, b) => parseInt(a.rollNo) - parseInt(b.rollNo))
     return [
       ['Roll No', 'Name', 'Class', 'Suggestions'],
-      ...suggestions.map((item) => [item.rollNo, item.name, item.classDetails, item.suggestion]),
+      ...sortedData.map((item) => [item.rollNo, item.name, item.classDetails, item.suggestion]),
     ]
   }
 

@@ -181,6 +181,7 @@ const StudentFeedbackList = () => {
       <div className="p-4">
         <CCard>
           <CCardBody>
+            <h4 className="mb-4">Student Feedback List</h4>
             <div className="row g-3 mb-4">
               <div className="col-md-4">
                 <CFormSelect
@@ -227,9 +228,6 @@ const StudentFeedbackList = () => {
                   ))}
                 </CFormSelect>
               </div>
-            </div>
-            <div className="text-center text-muted p-4">
-              Please select Branch, Year and Division to view feedbacks
             </div>
           </CCardBody>
         </CCard>

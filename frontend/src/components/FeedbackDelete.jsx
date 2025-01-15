@@ -14,7 +14,6 @@ import {
   CModalHeader,
   CModalBody,
   CModalFooter,
-  CAlert,
   CFormSelect,
   CForm,
 } from '@coreui/react'
@@ -24,7 +23,6 @@ import { toast } from 'react-toastify'
 const FeedbackDelete = () => {
   const [loading, setLoading] = useState(true)
   const [feedbackGroups, setFeedbackGroups] = useState([])
-  const [institution, setInstitution] = useState(null)
   const [deleteModal, setDeleteModal] = useState({ show: false, group: null })
   const [options, setOptions] = useState({
     branches: [],
@@ -42,14 +40,12 @@ const FeedbackDelete = () => {
     const fetchOptions = async () => {
       try {
         setLoading(true)
-        const [institutionRes, branchRes, yearRes, divisionRes] = await Promise.all([
-          axios.get('http://localhost:5000/api/institution'),
+        const [branchRes, yearRes, divisionRes] = await Promise.all([
           axios.get('http://localhost:5000/api/branches'),
           axios.get('http://localhost:5000/api/years'),
           axios.get('http://localhost:5000/api/divisions'),
         ])
 
-        setInstitution(institutionRes.data)
         setOptions({
           branches: branchRes.data,
           years: yearRes.data,
@@ -145,13 +141,6 @@ const FeedbackDelete = () => {
 
   return (
     <div className="p-4">
-      {institution && (
-        <div className="text-center mb-4">
-          <h2 className="mb-1">{institution.college_name}</h2>
-          <p className="text-muted small mb-0">{institution.college_address}</p>
-        </div>
-      )}
-
       <CCard className="mb-4">
         <CCardBody>
           <h4 className="mb-4">Delete Feedback Records</h4>
