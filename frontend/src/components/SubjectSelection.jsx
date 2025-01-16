@@ -1,6 +1,6 @@
 import React, { useEffect, useContext, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import axios from '../utils' // Update import to use configured axios instance
+import axios from '../utils'
 import { CFormCheck, CButton } from '@coreui/react'
 import StudentContext from './StudentContext'
 import ProgressBar from './shared/ProgressBar'

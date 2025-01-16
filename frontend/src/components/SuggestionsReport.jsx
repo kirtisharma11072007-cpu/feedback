@@ -95,9 +95,9 @@ const SuggestionsReport = () => {
             <div id="suggestions-container">
               <div className="mb-4 bg-light p-3 rounded">
                 <div className="text-center">
-                  <h3 className="mb-3 fw-bold text-primary">SUGGESTIONS FEEDBACK REPORT</h3>
-                  <h5 className="mb-1 fw-bold">{institution?.college_name}</h5>
-                  <p className="small text-muted mb-3">{institution?.college_address}</p>
+                  <h5 className="mb-1 fw-bold text-primary">{institution.college_name}</h5>
+                  <p className="small text-muted mb-3">{institution.college_address}</p>
+                  <h3 className="mb-1 fw-bold small text-bold">SUGGESTIONS FEEDBACK REPORT</h3>
                 </div>
               </div>
 

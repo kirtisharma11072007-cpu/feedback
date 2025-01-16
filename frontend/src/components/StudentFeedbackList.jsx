@@ -20,6 +20,7 @@ import {
 import axios from '../utils'
 import { toast } from 'react-toastify'
 import StudentFeedbackReportView from './StudentFeedbackReportView'
+import '../styles/CustomTooltip.css'
 
 const StudentFeedbackList = () => {
   const [loading, setLoading] = useState(true)
@@ -42,18 +43,20 @@ const StudentFeedbackList = () => {
   useEffect(() => {
     const fetchFilterOptions = async () => {
       try {
-        const [branchRes, yearRes, divisionRes, institutionRes, subjectsRes] = await Promise.all([
+        const [branchRes, yearRes, divisionRes, institutionRes, subjectsRes, batchRes] = await Promise.all([
           axios.get('http://localhost:5000/api/branches'),
           axios.get('http://localhost:5000/api/years'),
           axios.get('http://localhost:5000/api/divisions'),
           axios.get('http://localhost:5000/api/institution'),
-          axios.get('http://localhost:5000/api/subjects'), // Add this API call
+          axios.get('http://localhost:5000/api/subjects'),
+          axios.get('http://localhost:5000/api/batches'),
         ])
 
         setOptions({
           branches: branchRes.data,
           years: yearRes.data,
           divisions: divisionRes.data,
+          batch: batchRes.data,
         })
         setInstitution(institutionRes.data)
         setSubjects(subjectsRes.data) // Store all subjects
@@ -71,7 +74,7 @@ const StudentFeedbackList = () => {
       try {
         setLoading(true)
 
-        if (!filters.branch || !filters.year || !filters.division) {
+        if (!filters.branch || !filters.year || !filters.division || filters.batch) {
           return
         }
 
@@ -80,6 +83,7 @@ const StudentFeedbackList = () => {
             branch_id: filters.branch,
             year_id: filters.year,
             division_id: filters.division,
+            batch_id: filters.batch,
           },
         })
 
@@ -112,7 +116,13 @@ const StudentFeedbackList = () => {
           }
         })
 
-        setFeedbacks(transformedFeedbacks)
+        const sortedFeedbacks = transformedFeedbacks.sort((a, b) => {
+          const rollNoA = parseInt(a.student_id?.rollNo) || 0
+          const rollNoB = parseInt(b.student_id?.rollNo) || 0
+          return rollNoA - rollNoB
+        })
+
+        setFeedbacks(sortedFeedbacks)
       } catch (error) {
         console.error('Error fetching feedbacks:', error)
         toast.error(`Error loading feedback data: ${error.message}`)
@@ -304,9 +314,9 @@ const StudentFeedbackList = () => {
                 <CTableHead>
                   <CTableRow>
                     <CTableHeaderCell>Roll No</CTableHeaderCell>
-                    <CTableHeaderCell>Student Name (URN)</CTableHeaderCell>
+                    <CTableHeaderCell>Student Name (UNR)</CTableHeaderCell>
                     {subjects.map((subject) => (
-                      <CTableHeaderCell key={subject._id}>{subject.name}</CTableHeaderCell>
+                      <CTableHeaderCell key={`header-${subject._id}`}>{subject.name}</CTableHeaderCell>
                     ))}
                     <CTableHeaderCell>Total Score</CTableHeaderCell>
                     <CTableHeaderCell>Comment</CTableHeaderCell>
@@ -322,7 +332,11 @@ const StudentFeedbackList = () => {
                         {feedback.student_id?.universityRollNo &&
                           ` (${feedback.student_id.universityRollNo})`}
                       </CTableDataCell>
-                      {subjects.map((subject) => renderSubjectRating(feedback, subject))}
+                      {subjects.map((subject) => (
+                        <CTableDataCell key={`data-${feedback._id}-${subject._id}`}>
+                          {renderSubjectRating(feedback, subject)}
+                        </CTableDataCell>
+                      ))}
                       <CTableDataCell className="text-center">
                         <strong>
                           {feedback.feedback.reduce(
@@ -335,10 +349,14 @@ const StudentFeedbackList = () => {
                       </CTableDataCell>
                       <CTableDataCell>
                         {feedback.additional_feedback ? (
-                          <CTooltip content={feedback.additional_feedback}>
-                            <span className="text-primary" style={{ cursor: 'pointer' }}>
+                          <CTooltip
+                            content={feedback.additional_feedback}
+                            placement="top"
+                            className="custom-tooltip"
+                          >
+                            <CButton size="sm" color="secondary">
                               View Comment
-                            </span>
+                            </CButton>
                           </CTooltip>
                         ) : (
                           'NA'

@@ -9,6 +9,13 @@ const JustifiedReport = React.lazy(() => import('./components/JustifiedReport'))
 const SuggestionsReport = React.lazy(() => import('./components/SuggestionsReport'))
 const FeedbackDelete = React.lazy(() => import('./components/FeedbackDelete'))
 const StudentFeedbackList = React.lazy(() => import('./components/StudentFeedbackList'))
+const Branch = React.lazy(() => import('./components/CreateBranch'))
+const Batch = React.lazy(() => import('./components/CreateBatch'))
+const Year = React.lazy(() => import('./components/CreateYear'))
+const Division = React.lazy(() => import('./components/CreateDivision'))
+const Subject = React.lazy(() => import('./components/CreateSubject'))
+const Teacher = React.lazy(() => import('./components/CreateTeacher'))
+const Question = React.lazy(() => import('./components/CreateQuestion'))
 
 // Base
 const Accordion = React.lazy(() => import('./views/base/accordion/Accordion'))
@@ -70,7 +77,13 @@ const routes = [
   { path: '/suggestions-report', name: 'Suggestions Report', element: SuggestionsReport },
   { path: '/feedback-delete', name: 'Feedback Delete', element: FeedbackDelete },
   { path: '/student-feedback-list', name: 'Student Feedback List', element: StudentFeedbackList },
-  { path: '/base', name: 'Base', element: Cards, exact: true },
+  { path: '/branch', name: ' Branch', element: Branch },
+  { path: '/batch', name: ' Batch', element: Batch },
+  { path: '/year', name: ' Year', element: Year },
+  { path: '/division', name: ' Division', element: Division },
+  { path: '/subject', name: ' Subject', element: Subject },
+  { path: '/teacher', name: ' Teacher', element: Teacher },
+  { path: '/question', name: ' Question', element: Question },
   { path: '/base/accordion', name: 'Accordion', element: Accordion },
   { path: '/base/breadcrumbs', name: 'Breadcrumbs', element: Breadcrumbs },
   { path: '/base/cards', name: 'Cards', element: Cards },

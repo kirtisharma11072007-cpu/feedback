@@ -34,12 +34,24 @@ const StudentDetails = () => {
 
         const sortedDivisions = divisionResponse.data.sort((a, b) => a.name.localeCompare(b.name))
 
-        const sortedBatches = batchResponse.data.sort((a, b) => a.name.localeCompare(b.name))
+        console.log('Fetching batches...');
+        console.log('Raw batch response:', batchResponse);
+        console.log('Batch data:', batchResponse.data);
+
+        if (Array.isArray(batchResponse.data)) {
+          const sortedBatches = batchResponse.data
+            .filter(batch => batch && batch.name)
+            .sort((a, b) => a.name.localeCompare(b.name));
+          console.log('Sorted batches:', sortedBatches);
+          setBatches(sortedBatches);
+        } else {
+          console.error('Invalid batch data structure:', batchResponse.data);
+          setBatches([]);
+        }
 
         setBranches(sortedBranches)
         setYears(sortedYears)
         setDivisions(sortedDivisions)
-        setBatches(sortedBatches)
       } catch (error) {
         console.error('Error fetching data', error)
       } finally {
@@ -221,18 +233,23 @@ const StudentDetails = () => {
                     id="batch"
                     floatingLabel="Batch"
                     name="batch"
-                    value={studentDetails.batch}
+                    value={studentDetails.batch || ''}
                     onChange={handleInputChange}
                     invalid={!!formErrors.batch}
-                    feedback={formErrors.batch}
                   >
                     <option value="">Select Batch</option>
-                    {batches.map((batch) => (
-                      <option key={batch._id} value={batch._id}>
-                        {batch.name}
-                      </option>
-                    ))}
+                    {console.log('Rendering batches:', batches)}
+                    {Array.isArray(batches) && batches.length > 0 ? (
+                      batches.map((batch) => (
+                        <option key={batch._id} value={batch._id}>
+                          {batch.name || 'Unnamed Batch'}
+                        </option>
+                      ))
+                    ) : (
+                      <option disabled>No batches available</option>
+                    )}
                   </CFormSelect>
+                  {formErrors.batch && <div className="invalid-feedback">{formErrors.batch}</div>}
                 </CCol>
               </div>
 

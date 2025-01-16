@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react'
 import {
-  CCard,
-  CCardBody,
   CModalBody,
   CSpinner,
   CAlert,
@@ -62,6 +60,7 @@ const StudentFeedbackReportView = ({ feedbackData }) => {
       [`Branch: ${feedbackData.branch || 'N/A'}`],
       [`Year: ${feedbackData.year || 'N/A'}`],
       [`Division: ${feedbackData.division || 'N/A'}`],
+      [`Batch: ${feedbackData.batch || 'N/A'}`],
     ]
 
     const rows = questions.map((question, index) => [
@@ -99,32 +98,32 @@ const StudentFeedbackReportView = ({ feedbackData }) => {
     <CModalBody>
       <div id="feedbackReportView">
         <div className="text-center">
-          <h3 className="mb-3 fw-bold text-primary">Student Feedback Details</h3>
-          {institution && (
-            <>
-              <h5 className="mb-1 fw-bold">{institution.college_name}</h5>
-              <p className="small text-muted mb-3">{institution.college_address}</p>
-            </>
-          )}
+          <h5 className="mb-1 fw-bold text-primary">{institution.college_name}</h5>
+          <p className="small text-muted mb-3">{institution.college_address}</p>
+          <h3 className="mb-1 fw-bold small text-bold">STUDENT FEEDBACK REPORT</h3>
         </div>
         <div className="alert alert-info mb-4">
           <div className="row g-3">
             <div className="col-md-6">
               <strong>Name:</strong> {feedbackData.student_id?.name}
             </div>
-            <div className="col-md-6">
+            <div className="col-md-3">
               <strong>Roll No:</strong> {feedbackData.student_id?.rollNo}
-              {feedbackData.student_id?.universityRollNo &&
-                ` (${feedbackData.student_id.universityRollNo})`}
             </div>
-            <div className="col-md-4">
+            <div className="col-md-3">
+              <strong>University Roll Number:</strong> {feedbackData.student_id?.universityRollNo}
+            </div>
+            <div className="col-md-3">
               <strong>Branch:</strong> {feedbackData.branch}
             </div>
-            <div className="col-md-4">
+            <div className="col-md-3">
               <strong>Year:</strong> {feedbackData.year}
             </div>
-            <div className="col-md-4">
+            <div className="col-md-3">
               <strong>Division:</strong> {feedbackData.division}
+            </div>
+            <div className="col-md-3">
+              <strong>Batch:</strong> {feedbackData.batch_id?.name || feedbackData.batch || 'N/A'}
             </div>
           </div>
         </div>
@@ -199,10 +198,12 @@ StudentFeedbackReportView.propTypes = {
       name: PropTypes.string,
       rollNo: PropTypes.string,
       universityRollNo: PropTypes.string,
+      batch: PropTypes.string,
     }),
     branch: PropTypes.string,
     year: PropTypes.string,
     division: PropTypes.string,
+    batch: PropTypes.string,
     feedback: PropTypes.arrayOf(
       PropTypes.shape({
         subject_name: PropTypes.string,
