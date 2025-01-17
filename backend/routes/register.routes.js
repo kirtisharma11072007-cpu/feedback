@@ -16,7 +16,7 @@ router.post("/students", authenticate, createRegister);
 
 router.post("/teachers", authenticate, createTeacher);
 
-router.get("/teachers", authenticate, getRegisters);
+router.get("/teachers", getRegisters); // Remove authenticate middleware
 
 router.get("/teachers/:id", authenticate, getRegisterById);
 

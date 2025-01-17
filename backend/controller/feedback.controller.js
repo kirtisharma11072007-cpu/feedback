@@ -23,28 +23,27 @@ export const getFeedbacks = async (req, res) => {
             .populate('feedback.teacher_id', 'name')
             .lean(); // Convert to plain JS objects
 
-        // Validate and transform each feedback
+        // Process feedbacks to handle multiple teachers
         const processedFeedbacks = feedbacks.map(feedback => {
-            // Ensure feedback array exists and is valid
-            const validFeedback = Array.isArray(feedback.feedback) 
-                ? feedback.feedback.map(fb => ({
-                    subject_name: fb?.subject_id?.name || 'Unknown Subject',
-                    teacher_name: fb?.teacher_id?.name || 'Unknown Teacher',
-                    ratings: Array.isArray(fb?.ratings) ? fb.ratings : [],
-                    total_rating: Array.isArray(fb?.ratings) 
-                        ? fb.ratings.reduce((sum, r) => sum + (r?.rating || 0), 0)
-                        : 0
-                  }))
-                : [];
+            const validFeedback = feedback.feedback.map(fb => ({
+                subject_id: fb.subject_id,
+                subject_name: fb.subject_id?.name || 'Unknown Subject',
+                teacher_id: fb.teacher_id,
+                teacher_name: fb.teacher_id?.name || 'Unknown Teacher',
+                ratings: Array.isArray(fb.ratings) ? fb.ratings : [],
+                total_rating: Array.isArray(fb.ratings) 
+                    ? fb.ratings.reduce((sum, r) => sum + (r?.rating || 0), 0)
+                    : 0
+            }));
 
             return {
                 _id: feedback._id,
-                student_id: feedback.student_id || {},
+                student_id: feedback.student_id,
                 branch: feedback.branch_id?.name || 'Unknown Branch',
                 year: feedback.year_id?.name || 'Unknown Year',
                 division: feedback.division_id?.name || 'Unknown Division',
                 feedback: validFeedback,
-                additional_feedback: feedback.additional_feedback || '',
+                additional_feedback: feedback.additional_feedback
             };
         });
 
@@ -155,13 +154,38 @@ export const createFeedback = async (req, res) => {
             return res.status(400).json({ message: "Invalid request data" });
         }
 
-        // Find student by roll number to get their details
         const student = await Student.findOne({ rollNo: student_id });
         if (!student) {
             return res.status(404).json({ message: "Student not found" });
         }
 
-        // Create new feedback with all required IDs
+        const isValidFeedback = feedback.every(fb => 
+            fb.subject_id && 
+            fb.teacher_id && 
+            Array.isArray(fb.ratings) && 
+            fb.ratings.every(r => r.question && r.rating >= 1 && r.rating <= 5)
+        );
+
+        if (!isValidFeedback) {
+            return res.status(400).json({ 
+                message: "Invalid feedback format. Please check the ratings data."
+            });
+        }
+
+        const subjectTeacherPairs = new Set();
+        const hasDuplicates = feedback.some(fb => {
+            const pair = `${fb.subject_id}-${fb.teacher_id}`;
+            if (subjectTeacherPairs.has(pair)) return true;
+            subjectTeacherPairs.add(pair);
+            return false;
+        });
+
+        if (hasDuplicates) {
+            return res.status(400).json({ 
+                message: "Duplicate subject-teacher combination found"
+            });
+        }
+
         const newFeedback = new Feedback({
             student_id: student._id,
             branch_id: student.branch_id,
@@ -178,10 +202,20 @@ export const createFeedback = async (req, res) => {
 
         await newFeedback.save();
 
+        const populatedFeedback = await Feedback.findById(newFeedback._id)
+            .populate('student_id', 'name rollNo')
+            .populate('branch_id', 'name')
+            .populate('year_id', 'name')
+            .populate('division_id', 'name')
+            .populate('batch_id', 'name')
+            .populate('feedback.subject_id', 'name')
+            .populate('feedback.teacher_id', 'name');
+
         res.status(201).json({
             message: "Feedback saved successfully",
-            feedback: newFeedback
+            feedback: populatedFeedback
         });
+
     } catch (error) {
         console.error("Error saving feedback:", error);
         res.status(500).json({

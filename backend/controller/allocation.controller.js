@@ -1,81 +1,92 @@
 import mongoose from 'mongoose';
 import Allocation from '../models/Allocation.model.js';
+import { initializeMetadata, updateDocumentMetadata } from './metadata.controller.js';
 
 export const createAllocation = async (req, res) => {
-    console.log('Received data:', req.body);
     try {
-        const { subject_id, subject_name, register_id, batch_id, branch_id, division_id, year_id } = req.body;
-
-        const requiredFields = { subject_id, subject_name, register_id, batch_id, branch_id, division_id, year_id };
-        const missingFields = Object.entries(requiredFields)
-            .filter(([_, value]) => !value)
-            .map(([key]) => key);
-
-        if (missingFields.length > 0) {
-            return res.status(400).json({
-                message: `Missing required fields: ${missingFields.join(', ')}`,
-                receivedData: req.body,
-            });
+        if (!req.admin?.adminId) {
+            return res.status(401).json({ message: 'User ID is required for metadata' });
         }
 
-        const objectIdFields = { subject_id, register_id, batch_id, branch_id, division_id, year_id };
-        for (const [field, value] of Object.entries(objectIdFields)) {
-            if (!mongoose.Types.ObjectId.isValid(value)) {
-                return res.status(400).json({
-                    message: `Invalid ${field} format`,
-                    receivedValue: value,
-                });
-            }
+        if (!req.body.register_ids || !Array.isArray(req.body.register_ids) || req.body.register_ids.length === 0) {
+            return res.status(400).json({ message: 'At least one teacher must be assigned' });
         }
 
+        const metadata = initializeMetadata(req);
         const allocation = new Allocation({
-            subject_id,
-            subject_name,
-            register_id,
-            batch_id,
-            branch_id,
-            division_id,
-            year_id,
+            ...req.body,
+            register_ids: req.body.register_ids.map(id => new mongoose.Types.ObjectId(id)),
+            metadata,
+            is_disabled: false,
+            is_deleted: false
         });
 
         await allocation.save();
-        res.status(201).json({ message: 'Allocation created successfully', allocation });
+        
+        const populatedAllocation = await Allocation.findById(allocation._id)
+            .populate('branch_id', 'name')
+            .populate('subject_id', 'name')
+            .populate('register_ids', 'name')
+            .populate('batch_id', 'name')
+            .populate('division_id', 'name')
+            .populate('year_id', 'name')
+            .lean();
+
+        res.status(201).json(populatedAllocation);
     } catch (error) {
         console.error('Server error:', error);
         res.status(500).json({
             message: 'Error creating allocation',
-            error: error.message,
-            stack: process.env.NODE_ENV === 'development' ? error.stack : undefined,
+            error: error.message
         });
     }
 };
 
 export const getAllocations = async (req, res) => {
     try {
-        const allocations = await Allocation.find()
+        const allocations = await Allocation.find({ 
+            is_deleted: false,
+            register_ids: { $exists: true, $not: { $size: 0 } } // Ensure register_ids exists and is not empty
+        })
             .populate('branch_id', 'name')
             .populate('subject_id', 'name')
-            .populate('register_id', 'name')
+            .populate({
+                path: 'register_ids',
+                select: 'name',
+                match: { is_deleted: { $ne: true } }
+            })
             .populate('batch_id', 'name')
             .populate('division_id', 'name')
-            .populate('year_id', 'name');
+            .populate('year_id', 'name')
+            .lean();
 
-        res.status(200).json(allocations);
+        const validAllocations = allocations.filter(allocation => 
+            allocation.register_ids && allocation.register_ids.length > 0
+        );
+
+        res.status(200).json(validAllocations);
     } catch (err) {
         console.error('Error fetching allocations:', err);
-        res.status(500).json({ error: 'Error fetching allocations: ' + err.message });
+        res.status(500).json({ 
+            message: 'Error fetching allocations',
+            error: err.message 
+        });
     }
 };
 
 export const getAllocationById = async (req, res) => {
     try {
-        const allocation = await Allocation.findById(req.params.id)
+        const allocation = await Allocation.findOne({ 
+            _id: req.params.id,
+            is_deleted: false 
+        })
             .populate('branch_id', 'name')
             .populate('subject_id', 'name')
-            .populate('register_id', 'name')
+            .populate('register_ids', 'name')
             .populate('batch_id', 'name')
             .populate('division_id', 'name')
-            .populate('year_id', 'name');
+            .populate('year_id', 'name')
+            .lean();
 
         if (!allocation) {
             return res.status(404).json({ message: 'Allocation not found' });
@@ -84,63 +95,66 @@ export const getAllocationById = async (req, res) => {
         res.status(200).json(allocation);
     } catch (err) {
         console.error('Error fetching allocation:', err);
-        res.status(500).json({ error: 'Error fetching allocation: ' + err.message });
+        res.status(500).json({ 
+            message: 'Error fetching allocation',
+            error: err.message 
+        });
     }
 };
 
 export const updateAllocation = async (req, res) => {
     try {
-        const { subject_id, subject_name, register_id, batch_id, branch_id, division_id, year_id } = req.body;
+        const oldAllocation = await Allocation.findOne({ 
+            _id: req.params.id, 
+            is_deleted: false 
+        });
 
-        const requiredFields = { subject_id, subject_name, register_id, batch_id, branch_id, division_id, year_id };
-        const missingFields = Object.entries(requiredFields)
-            .filter(([_, value]) => !value)
-            .map(([key]) => key);
-
-        if (missingFields.length > 0) {
-            return res.status(400).json({
-                message: `Missing required fields: ${missingFields.join(', ')}`,
-                receivedData: req.body,
-            });
-        }
-
-        const objectIdFields = { subject_id, register_id, batch_id, branch_id, division_id, year_id };
-        for (const [field, value] of Object.entries(objectIdFields)) {
-            if (!mongoose.Types.ObjectId.isValid(value)) {
-                return res.status(400).json({
-                    message: `Invalid ${field} format`,
-                    receivedValue: value,
-                });
-            }
-        }
-
-        const updatedAllocation = await Allocation.findByIdAndUpdate(
-            req.params.id,
-            req.body,
-            { new: true }
-        ).populate('branch_id subject_id register_id batch_id division_id year_id');
-
-        if (!updatedAllocation) {
+        if (!oldAllocation) {
             return res.status(404).json({ message: 'Allocation not found' });
         }
+
+        const updatedMetadata = updateDocumentMetadata(req, oldAllocation.metadata);
+        
+        const updatedAllocation = await Allocation.findByIdAndUpdate(
+            req.params.id,
+            {
+                ...req.body,
+                metadata: updatedMetadata
+            },
+            { new: true }
+        ).populate('branch_id subject_id register_ids batch_id division_id year_id');
 
         res.status(200).json(updatedAllocation);
     } catch (err) {
         console.error('Error updating allocation:', err);
         res.status(500).json({
             message: 'Error updating allocation',
-            error: err.message,
+            error: err.message
         });
     }
 };
 
 export const deleteAllocation = async (req, res) => {
     try {
-        const allocation = await Allocation.findByIdAndDelete(req.params.id);
-        if (!allocation) return res.status(404).json({ message: 'Allocation not found' });
+        const allocation = await Allocation.findOne({ 
+            _id: req.params.id, 
+            is_deleted: false 
+        });
 
-        res.status(204).json({ message: 'Allocation deleted' });
+        if (!allocation) {
+            return res.status(404).json({ message: 'Allocation not found' });
+        }
+
+        const updatedMetadata = updateDocumentMetadata(req, allocation.metadata);
+
+        await Allocation.findByIdAndUpdate(req.params.id, {
+            is_deleted: true, 
+            deletion_date: new Date(),
+            metadata: updatedMetadata
+        });
+
+        res.status(204).send();
     } catch (err) {
-        res.status(500).json({ error: 'Error deleting allocation: ' + err.message });
+        res.status(500).json({ error: err.message });
     }
 };

@@ -56,13 +56,32 @@ export const createRegister = async (req, res) => {
 
 export const createTeacher = async (req, res) => {
   try {
+    if (!req.admin?.adminId) {
+      return res.status(401).json({ message: 'User ID is required for metadata' });
+    }
+
     const { name, subject_ids, designation_id } = req.body;
+
+    // Validate designation_id if provided
+    if (designation_id) {
+      const designation = await Designation.findOne({ 
+        _id: designation_id,
+        is_deleted: false 
+      });
+      if (!designation) {
+        return res.status(400).json({ message: "Invalid designation_id" });
+      }
+    }
+
+    const metadata = initializeMetadata(req);
 
     const newTeacher = new Teacher({
       name,
       subject_ids: subject_ids.map(id => new mongoose.Types.ObjectId(id)),
-      designation_id: designation_id ? new mongoose.Types.ObjectId(designation_id) : null,
-      ...initializeMetadata(req)  // This ensures metadata is properly initialized
+      designation_id: designation_id ? new mongoose.Types.ObjectId(designation_id) : new mongoose.Types.ObjectId('6774deee7bac06f6a9775800'),
+      metadata, // Add metadata here
+      is_disabled: false,
+      is_deleted: false
     });
 
     await newTeacher.save();
@@ -145,7 +164,7 @@ export const deleteRegister = async (req, res) => {
         await Teacher.findByIdAndUpdate(req.params.id, updateData);
         res.status(200).json({ message: "Teacher deleted successfully" });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        res.status (500).json({ error: err.message });
     }
 };
 
