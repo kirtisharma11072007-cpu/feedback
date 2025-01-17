@@ -1,4 +1,5 @@
 import express from 'express';
+import authenticate from '../middleware/adminOnly.js';
 import {
     createYear,
     getYears,
@@ -6,16 +7,13 @@ import {
     updateYear,
     deleteYear,
 } from '../controller/year.controller.js';
+
 const router = express.Router();
 
-router.post('/', createYear);
+router.post('/', authenticate, createYear);
+router.get('/', authenticate, getYears);
+router.get('/:id', authenticate, getYearById);
+router.put('/:id', authenticate, updateYear);
+router.delete('/:id', authenticate, deleteYear);
 
-router.get('/', getYears);
-
-router.get('/:id', getYearById);
-
-router.put('/:id', updateYear);
-
-router.delete('/:id', deleteYear);
-
-export default router;  
+export default router;
