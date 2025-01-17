@@ -1,4 +1,5 @@
 import express from 'express';
+import authenticate from '../middleware/adminOnly.js';
 import {
     createBatch,
     getBatches,
@@ -6,17 +7,14 @@ import {
     updateBatch,
     deleteBatch
 } from '../controller/batch.controller.js';
+
 const router = express.Router();
 
-router.post('/', createBatch);
-
 router.get('/', getBatches);
-
 router.get('/:id', getBatchById);
-
-router.put('/:id', updateBatch);
-
-router.delete('/:id', deleteBatch);
+router.post('/', authenticate, createBatch);
+router.put('/:id', authenticate, updateBatch);
+router.delete('/:id', authenticate, deleteBatch);
 
 export default router;
 
