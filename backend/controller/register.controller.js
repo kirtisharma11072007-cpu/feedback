@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
-
 import { Student, Teacher } from "../models/Registers.model.js";
-
+import { initializeMetadata, updateDocumentMetadata } from "./metadata.controller.js";
+import Designation from "../models/Designation.model..js"
 export const createRegister = async (req, res) => {
     try {
         const {
@@ -15,7 +15,6 @@ export const createRegister = async (req, res) => {
             year_id
         } = req.body;
 
-        // Validate ObjectIds
         const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 
         if (!isValidObjectId(batch_id) || !isValidObjectId(branch_id) ||
@@ -23,7 +22,6 @@ export const createRegister = async (req, res) => {
             return res.status(400).json({ message: "Invalid IDs provided" });
         }
 
-        // Validate subjects
         if (!subjects?.main || !Array.isArray(subjects.main)) {
             return res.status(400).json({ message: "Main subjects are required" });
         }
@@ -45,7 +43,8 @@ export const createRegister = async (req, res) => {
             batch_id: new mongoose.Types.ObjectId(batch_id),
             branch_id: new mongoose.Types.ObjectId(branch_id),
             division_id: new mongoose.Types.ObjectId(division_id),
-            year_id: new mongoose.Types.ObjectId(year_id)
+            year_id: new mongoose.Types.ObjectId(year_id),
+            ...initializeMetadata(req)
         });
 
         await newStudent.save();
@@ -55,26 +54,48 @@ export const createRegister = async (req, res) => {
     }
 };
 
+export const createTeacher = async (req, res) => {
+  try {
+    const { name, subject_ids, designation_id } = req.body;
+
+    const newTeacher = new Teacher({
+      name,
+      subject_ids: subject_ids.map(id => new mongoose.Types.ObjectId(id)),
+      designation_id: designation_id ? new mongoose.Types.ObjectId(designation_id) : null,
+      ...initializeMetadata(req)  // This ensures metadata is properly initialized
+    });
+
+    await newTeacher.save();
+    
+    const populatedTeacher = await Teacher.findById(newTeacher._id)
+      .populate('subject_ids', 'name subjects_abbr')
+      .populate('designation_id', 'name');
+    
+    res.status(201).json(populatedTeacher);
+  } catch (err) {
+    console.error('Error creating teacher:', err);
+    res.status(500).json({ error: err.message });
+  }
+};
+
 export const getRegisters = async (req, res) => {
     try {
-        const teachers = await Teacher.find()
-            .populate({
-                path: "subject_ids",
-                select: "name subjects_abbr",
-            })
+        const teachers = await Teacher.find({ is_deleted: false })
+            .populate('subject_ids', 'name subjects_abbr')
+            .populate('designation_id', 'name')
             .exec();
         res.json(teachers);
     } catch (error) {
         console.error("Error fetching teachers:", error);
-        res
-            .status(500)
-            .json({ message: "Error fetching teachers", error: error.message });
+        res.status(500).json({ message: "Error fetching teachers", error: error.message });
     }
 };
 
 export const getRegisterById = async (req, res) => {
     try {
-        const teacher = await Teacher.findById(req.params.id);
+        const teacher = await Teacher.findById(req.params.id)
+            .populate('subject_ids', 'name subjects_abbr')
+            .populate('designation_id', 'name');
         if (!teacher) {
             return res.status(404).json({ error: "Teacher not found" });
         }
@@ -86,31 +107,42 @@ export const getRegisterById = async (req, res) => {
 
 export const updateRegister = async (req, res) => {
     try {
-        const updatedTeacher = await Teacher.findByIdAndUpdate(
-            req.params.id,
-            req.body,
-            { new: true }
-        );
-        if (!updatedTeacher) {
+        const teacher = await Teacher.findById(req.params.id);
+        if (!teacher) {
             return res.status(404).json({ error: "Teacher not found" });
         }
+
+        const updateData = {
+            ...req.body,
+            ...updateDocumentMetadata(req, teacher.metadata)
+        };
+
+        const updatedTeacher = await Teacher.findByIdAndUpdate(
+            req.params.id,
+            updateData,
+            { new: true }
+        ).populate('subject_ids', 'name subjects_abbr');
+
         res.status(200).json(updatedTeacher);
-
     } catch (error) {
-        console.error("Error updating teacher:", error);
-        res
-            .status(500)
-            .json({ message: "Error updating teacher", error: error.message });
-
+        res.status(500).json({ message: "Error updating teacher", error: error.message });
     }
 };
 
 export const deleteRegister = async (req, res) => {
     try {
-        const teacher = await Teacher.findByIdAndDelete(req.params.id);
+        const teacher = await Teacher.findById(req.params.id);
         if (!teacher) {
             return res.status(404).json({ error: "Teacher not found" });
         }
+
+        const updateData = {
+            is_deleted: true,
+            deletion_date: new Date(),
+            ...updateDocumentMetadata(req, teacher.metadata)
+        };
+
+        await Teacher.findByIdAndUpdate(req.params.id, updateData);
         res.status(200).json({ message: "Teacher deleted successfully" });
     } catch (err) {
         res.status(500).json({ error: err.message });

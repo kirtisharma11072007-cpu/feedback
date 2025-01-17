@@ -1,7 +1,9 @@
 import express from "express";
+import authenticate from '../middleware/adminOnly.js';
 import { Student } from "../models/Registers.model.js";
 import {
   createRegister,
+  createTeacher,
   getRegisters,
   getRegisterById,
   updateRegister,
@@ -10,27 +12,19 @@ import {
 
 const router = express.Router();
 
-router.post("/students", createRegister);
+router.post("/students", authenticate, createRegister);
 
-// router.post("/teachers", async (req, res) => {
-//   try {
-//     const newTeacher = new Teacher(req.body);
-//     await newTeacher.save();
-//     res.status(201).json(newTeacher);
-//   } catch (err) {
-//     res.status(500).json({ error: err.message });
-//   }
-// });
+router.post("/teachers", authenticate, createTeacher);
 
-router.get("/teachers", getRegisters);
+router.get("/teachers", authenticate, getRegisters);
 
-router.get("/teachers/:id", getRegisterById);
+router.get("/teachers/:id", authenticate, getRegisterById);
 
-router.put("/teachers/:id", updateRegister);
+router.put("/teachers/:id", authenticate, updateRegister);
 
-router.delete("/teachers/:id", deleteRegister);
+router.delete("/teachers/:id", authenticate, deleteRegister);
 
-router.put("/students/:id/subjects", async (req, res) => {
+router.put("/students/:id/subjects", authenticate, async (req, res) => {
   try {
     const { id } = req.params;
     const { subjects } = req.body;
