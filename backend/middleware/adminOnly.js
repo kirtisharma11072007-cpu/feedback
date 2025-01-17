@@ -8,7 +8,6 @@ const authenticate = (req, res, next) => {
     console.log("Token received:", token ? "Yes" : "No");
 
     if (!token) {
-      console.log("No token provided");
       return res.status(401).json({ message: "Access denied. No token provided." });
     }
 
