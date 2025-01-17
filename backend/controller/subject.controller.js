@@ -1,10 +1,20 @@
 import mongoose from "mongoose";
 
 import Subject from "../models/Subject.model.js";
+import { initializeMetadata, updateDocumentMetadata } from './metadata.controller.js';
 
 export const createSubject = async (req, res) => {
   try {
-    const newSubject = new Subject(req.body);
+    if (!req.admin?.adminId) {
+      return res.status(401).json({ message: 'User ID is required for metadata' });
+    }
+    const metadata = initializeMetadata(req);
+    const newSubject = new Subject({
+      ...req.body,
+      metadata,
+      is_disabled: false,
+      is_deleted: false
+    });
     await newSubject.save();
     res.status(201).json(newSubject);
   } catch (err) {
@@ -14,19 +24,16 @@ export const createSubject = async (req, res) => {
 
 export const getSubjects = async (req, res) => {
   try {
-    const subjects = await Subject.find({});
-    if (!subjects || subjects.length === 0) {
-      return res.status(404).json({ message: "No subjects found." });
-    }
-    res.json(subjects);
-  } catch (error) {
-    res.status(500).json({ message: "Error fetching subjects." });
+    const subjects = await Subject.find({ is_deleted: false });
+    res.status(200).json(subjects);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 };
 
 export const getSubjectById = async (req, res) => {
   try {
-    const subject = await Subject.findById(req.params.id);
+    const subject = await Subject.findOne({ _id: req.params.id, is_deleted: false });
     if (!subject) return res.status(404).json({ message: "Subject not found" });
     res.status(200).json(subject);
   } catch (err) {
@@ -36,11 +43,22 @@ export const getSubjectById = async (req, res) => {
 
 export const updateSubject = async (req, res) => {
   try {
+    const subject = await Subject.findOne({ _id: req.params.id, is_deleted: false });
+    if (!subject) {
+      return res.status(404).json({ message: 'Subject not found' });
+    }
+
+    const updatedMetadata = updateDocumentMetadata(req, subject.metadata);
+    
     const updatedSubject = await Subject.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      {
+        ...req.body,
+        metadata: updatedMetadata
+      },
       { new: true }
     );
+
     res.status(200).json(updatedSubject);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -49,8 +67,20 @@ export const updateSubject = async (req, res) => {
 
 export const deleteSubject = async (req, res) => {
   try {
-    await Subject.findByIdAndDelete(req.params.id);
-    res.status(204).json({ message: "Subject deleted" });
+    const subject = await Subject.findOne({ _id: req.params.id, is_deleted: false });
+    if (!subject) {
+      return res.status(404).json({ message: 'Subject not found' });
+    }
+
+    const updatedMetadata = updateDocumentMetadata(req, subject.metadata);
+    
+    await Subject.findByIdAndUpdate(req.params.id, {
+      is_deleted: true,
+      deletion_date: new Date(),
+      metadata: updatedMetadata
+    });
+
+    res.status(204).send();
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
