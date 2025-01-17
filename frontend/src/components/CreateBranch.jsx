@@ -17,7 +17,6 @@ import {
   CModalFooter,
 } from '@coreui/react'
 import { toast } from 'react-toastify'
-import { getBrowserInfo, getClientInfo } from '../utils/browserInfo'
 
 const CreateBranch = () => {
   const [branches, setBranches] = useState([])
@@ -29,14 +28,26 @@ const CreateBranch = () => {
   const [deleteModal, setDeleteModal] = useState({ show: false, branch: null })
   const [editBranchName, setEditBranchName] = useState('')
 
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem('token')
+    return {
+      headers: {
+        'x-auth-token': token,
+        'Content-Type': 'application/json'
+      }
+    }
+  }
+
   useEffect(() => {
     const fetchBranches = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/branches')
-        // Sort branches alphabetically by name
+        const response = await axios.get('http://localhost:5000/api/branches', getAuthHeaders())
         const sortedBranches = response.data.sort((a, b) => a.name.localeCompare(b.name))
         setBranches(sortedBranches)
       } catch (error) {
+        if (error.response?.status === 401) {
+          window.location.href = '/login'
+        }
         setError('Error fetching branches')
       } finally {
         setLoading(false)
@@ -48,12 +59,32 @@ const CreateBranch = () => {
 
   const handleCreateBranch = async (e) => {
     e.preventDefault()
+    if (!newBranch.trim()) {
+      toast.error('Branch name cannot be empty')
+      return
+    }
+
     setIsSubmitting(true)
     try {
-      const response = await axios.post('http://localhost:5000/api/branches', {
-        name: newBranch,
-        metadata: getClientInfo()
-      })
+      const headers = getAuthHeaders();
+      // Check if branch already exists
+      const existingBranch = branches.find(
+        (b) => b.name.toLowerCase() === newBranch.toLowerCase()
+      )
+      if (existingBranch) {
+        toast.error('Branch with this name already exists')
+        return
+      }
+
+      const response = await axios.post(
+        'http://localhost:5000/api/branches',
+        {
+          name: newBranch.trim(),
+          adminId: localStorage.getItem('adminId')
+        },
+        headers
+      );
+
       const updatedBranches = [...branches, response.data].sort((a, b) =>
         a.name.localeCompare(b.name),
       )
@@ -61,7 +92,14 @@ const CreateBranch = () => {
       setNewBranch('')
       toast.success('Branch created successfully')
     } catch (error) {
-      toast.error('Error creating branch')
+      const errorMsg = error.response?.data?.message ||
+                      (error.message === 'No authentication token found' ?
+                       'Please login again' : 'Error creating branch');
+      toast.error(errorMsg);
+      if (error.response?.status === 401) {
+        // Handle unauthorized - perhaps redirect to login
+        console.log('Unauthorized - redirect to login');
+      }
     } finally {
       setIsSubmitting(false)
     }
@@ -72,9 +110,9 @@ const CreateBranch = () => {
       const response = await axios.put(
         `http://localhost:5000/api/branches/${editModal.branch._id}`,
         {
-          name: editBranchName,
-          metadata: getClientInfo()
+          name: editBranchName
         },
+        getAuthHeaders()
       )
       // Update branch and sort
       const updatedBranches = branches
@@ -84,25 +122,25 @@ const CreateBranch = () => {
       setEditModal({ show: false, branch: null })
       toast.success('Branch updated successfully')
     } catch (error) {
-      toast.error('Error updating branch')
+      toast.error(error.response?.data?.message || 'Error updating branch')
     }
   }
 
   const handleDelete = async () => {
     try {
-      await axios.delete(`http://localhost:5000/api/branches/${deleteModal.branch._id}`)
+      await axios.delete(`http://localhost:5000/api/branches/${deleteModal.branch._id}`, getAuthHeaders())
       setBranches(branches.filter((b) => b._id !== deleteModal.branch._id))
       setDeleteModal({ show: false, branch: null })
       toast.success('Branch deleted successfully')
     } catch (error) {
-      toast.error('Error deleting branch')
+      toast.error(error.response?.data?.message || 'Error deleting branch')
     }
   }
 
   return (
     <div className="p-4">
       <CCard>
-        <CCardHeader>Create Branch</CCardHeader>
+        <CCardHeader><strong>Create Branch</strong></CCardHeader>
         <CCardBody>
           <CForm onSubmit={handleCreateBranch}>
             <CFormInput
@@ -120,7 +158,7 @@ const CreateBranch = () => {
       </CCard>
 
       <CCard className="mt-4">
-        <CCardHeader>Branches</CCardHeader>
+        <CCardHeader><strong>Branches</strong></CCardHeader>
         <CCardBody>
           {loading ? (
             <CSpinner />

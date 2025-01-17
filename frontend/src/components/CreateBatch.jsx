@@ -17,7 +17,6 @@ import {
   CModalFooter,
 } from '@coreui/react'
 import { toast } from 'react-toastify'
-import { getClientInfo } from '../utils/browserInfo'
 
 const CreateBatch = () => {
   const [batches, setBatches] = useState([])
@@ -28,6 +27,15 @@ const CreateBatch = () => {
   const [editModal, setEditModal] = useState({ show: false, batch: null })
   const [deleteModal, setDeleteModal] = useState({ show: false, batch: null })
   const [editBatchName, setEditBatchName] = useState('')
+
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem('token')
+    return {
+      headers: {
+        'x-auth-token': token,
+      },
+    }
+  }
 
   useEffect(() => {
     const fetchBatches = async () => {
@@ -62,7 +70,7 @@ const CreateBatch = () => {
     fetchBatches()
   }, [])
 
-  const handleCreateBatch = async (e) => {w
+  const handleCreateBatch = async (e) => {
     e.preventDefault()
     // Updated validation regex to only allow single letter followed by numbers
     if (!/^[A-Z][0-9]+$/i.test(newBatch)) {
@@ -72,21 +80,16 @@ const CreateBatch = () => {
 
     setIsSubmitting(true)
     try {
-      const response = await axios.post('http://localhost:5000/api/batches', {
-        name: newBatch.toUpperCase(), // Normalize to uppercase
-        metadata: {
-          browser_name: navigator.userAgent,
-          ip: await fetch('https://api.ipify.org?format=json')
-            .then(res => res.json())
-            .then(data => data.ip)
-            .catch(() => 'unknown')
-        }
-      })
+      const response = await axios.post(
+        'http://localhost:5000/api/batches',
+        { name: newBatch.toUpperCase() },
+        getAuthHeaders(),
+      )
       setBatches([...batches, response.data].sort((a, b) => a.name.localeCompare(b.name)))
       setNewBatch('')
       toast.success('Batch created successfully')
     } catch (error) {
-      toast.error(error.response?.data?.error || 'Error creating batch')
+      toast.error(error.response?.data?.message || 'Error creating batch')
     } finally {
       setIsSubmitting(false)
     }
@@ -99,16 +102,11 @@ const CreateBatch = () => {
     }
 
     try {
-      const response = await axios.put(`http://localhost:5000/api/batches/${editModal.batch._id}`, {
-        name: editBatchName.toUpperCase(),
-        metadata: {
-          browser_name: navigator.userAgent,
-          ip: await fetch('https://api.ipify.org?format=json')
-            .then(res => res.json())
-            .then(data => data.ip)
-            .catch(() => 'unknown')
-        }
-      })
+      const response = await axios.put(
+        `http://localhost:5000/api/batches/${editModal.batch._id}`,
+        { name: editBatchName.toUpperCase() },
+        getAuthHeaders(),
+      )
       const updatedBatches = batches
         .map((b) => (b._id === editModal.batch._id ? response.data : b))
         .sort((a, b) => a.name.localeCompare(b.name))
@@ -116,25 +114,28 @@ const CreateBatch = () => {
       setEditModal({ show: false, batch: null })
       toast.success('Batch updated successfully')
     } catch (error) {
-      toast.error('Error updating batch')
+      toast.error(error.response?.data?.message || 'Error updating batch')
     }
   }
 
   const handleDelete = async () => {
     try {
-      await axios.delete(`http://localhost:5000/api/batches/${deleteModal.batch._id}`)
+      await axios.delete(
+        `http://localhost:5000/api/batches/${deleteModal.batch._id}`,
+        getAuthHeaders(),
+      )
       setBatches(batches.filter((b) => b._id !== deleteModal.batch._id))
       setDeleteModal({ show: false, batch: null })
       toast.success('Batch deleted successfully')
     } catch (error) {
-      toast.error('Error deleting batch')
+      toast.error(error.response?.data?.message || 'Error deleting batch')
     }
   }
 
   return (
     <div className="p-4">
       <CCard>
-        <CCardHeader>Create Batch</CCardHeader>
+        <CCardHeader><strong>Create Batch</strong></CCardHeader>
         <CCardBody>
           <CForm onSubmit={handleCreateBatch}>
             <CFormInput
@@ -145,14 +146,14 @@ const CreateBatch = () => {
               required
             />
             <CButton type="submit" color="primary" className="mt-3" disabled={isSubmitting}>
-              {isSubmitting ? 'Submitting...' : 'Create Batch'}
+              {isSubmitting ? <CSpinner size="sm" /> : 'Create Batch'}
             </CButton>
           </CForm>
         </CCardBody>
       </CCard>
 
       <CCard className="mt-4">
-        <CCardHeader>Batches</CCardHeader>
+        <CCardHeader><strong>Batches</strong></CCardHeader>
         <CCardBody>
           {loading ? (
             <CSpinner />
@@ -171,8 +172,8 @@ const CreateBatch = () => {
                       color="info"
                       size="sm"
                       onClick={() => {
-                        setEditBatchName(batch.name)
                         setEditModal({ show: true, batch })
+                        setEditBatchName(batch.name)
                       }}
                     >
                       Edit
@@ -217,10 +218,8 @@ const CreateBatch = () => {
         visible={deleteModal.show}
         onClose={() => setDeleteModal({ show: false, batch: null })}
       >
-        <CModalHeader closeButton>Confirm Delete</CModalHeader>
-        <CModalBody>
-          Are you sure you want to delete the batch &quot;{deleteModal.batch?.name}&quot;?
-        </CModalBody>
+        <CModalHeader closeButton>Delete Batch</CModalHeader>
+        <CModalBody>Are you sure you want to delete {deleteModal.batch?.name}?</CModalBody>
         <CModalFooter>
           <CButton color="secondary" onClick={() => setDeleteModal({ show: false, batch: null })}>
             Cancel

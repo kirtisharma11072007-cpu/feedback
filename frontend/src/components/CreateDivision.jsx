@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import axios from 'axios'
+import { useNavigate } from 'react-router-dom'
 import {
   CCard,
   CCardBody,
@@ -27,36 +28,87 @@ const CreateDivision = () => {
   const [editModal, setEditModal] = useState({ show: false, division: null })
   const [deleteModal, setDeleteModal] = useState({ show: false, division: null })
   const [editDivisionName, setEditDivisionName] = useState('')
+  const navigate = useNavigate()
+
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem('token')
+    if (!token) {
+      throw new Error('No authentication token found')
+    }
+    return {
+      headers: {
+        'x-auth-token': token
+      }
+    }
+  }
 
   useEffect(() => {
     const fetchDivisions = async () => {
+      setLoading(true)
+      setError(null)
       try {
-        const response = await axios.get('http://localhost:5000/api/divisions')
+        const response = await axios.get('http://localhost:5000/api/divisions', getAuthHeaders())
         const sortedDivisions = response.data.sort((a, b) => a.name.localeCompare(b.name))
         setDivisions(sortedDivisions)
       } catch (error) {
+        if (error.message === 'No authentication token found' || error.response?.status === 401) {
+          navigate('/login')
+          toast.error('Please login to continue')
+          return
+        }
         setError('Error fetching divisions')
+        console.error('Error:', error)
       } finally {
         setLoading(false)
       }
     }
 
     fetchDivisions()
-  }, [])
+  }, [navigate])
 
   const handleCreateDivision = async (e) => {
     e.preventDefault()
+    if (!newDivision.trim()) {
+      toast.error('Division name cannot be empty')
+      return
+    }
+
     setIsSubmitting(true)
     try {
-      const response = await axios.post('http://localhost:5000/api/divisions', { name: newDivision })
+      const headers = getAuthHeaders()
+      // Check if division already exists
+      const existingDivision = divisions.find(
+        (d) => d.name.toLowerCase() === newDivision.toLowerCase()
+      )
+      if (existingDivision) {
+        toast.error('Division with this name already exists')
+        return
+      }
+
+      const response = await axios.post(
+        'http://localhost:5000/api/divisions',
+        {
+          name: newDivision.trim(),
+          adminId: localStorage.getItem('adminId')
+        },
+        headers
+      )
+
       const updatedDivisions = [...divisions, response.data].sort((a, b) =>
-        a.name.localeCompare(b.name),
+        a.name.localeCompare(b.name)
       )
       setDivisions(updatedDivisions)
       setNewDivision('')
       toast.success('Division created successfully')
     } catch (error) {
-      toast.error('Error creating division')
+      const errorMsg = error.response?.data?.message ||
+        (error.message === 'No authentication token found'
+          ? 'Please login again'
+          : 'Error creating division')
+      toast.error(errorMsg)
+      if (error.response?.status === 401) {
+        navigate('/login')
+      }
     } finally {
       setIsSubmitting(false)
     }
@@ -64,9 +116,12 @@ const CreateDivision = () => {
 
   const handleEdit = async () => {
     try {
-      const response = await axios.put(`http://localhost:5000/api/divisions/${editModal.division._id}`, {
-        name: editDivisionName,
-      })
+      const headers = getAuthHeaders()
+      const response = await axios.put(
+        `http://localhost:5000/api/divisions/${editModal.division._id}`,
+        { name: editDivisionName },
+        headers
+      )
       const updatedDivisions = divisions
         .map((d) => (d._id === editModal.division._id ? response.data : d))
         .sort((a, b) => a.name.localeCompare(b.name))
@@ -74,17 +129,29 @@ const CreateDivision = () => {
       setEditModal({ show: false, division: null })
       toast.success('Division updated successfully')
     } catch (error) {
+      if (error.response?.status === 401) {
+        navigate('/login')
+        return
+      }
       toast.error('Error updating division')
     }
   }
 
   const handleDelete = async () => {
     try {
-      await axios.delete(`http://localhost:5000/api/divisions/${deleteModal.division._id}`)
+      const headers = getAuthHeaders()
+      await axios.delete(
+        `http://localhost:5000/api/divisions/${deleteModal.division._id}`,
+        headers,
+      )
       setDivisions(divisions.filter((d) => d._id !== deleteModal.division._id))
       setDeleteModal({ show: false, division: null })
       toast.success('Division deleted successfully')
     } catch (error) {
+      if (error.response?.status === 401) {
+        navigate('/login')
+        return
+      }
       toast.error('Error deleting division')
     }
   }
@@ -92,7 +159,7 @@ const CreateDivision = () => {
   return (
     <div className="p-4">
       <CCard>
-        <CCardHeader>Create Division</CCardHeader>
+        <CCardHeader><strong>Create Division</strong></CCardHeader>
         <CCardBody>
           <CForm onSubmit={handleCreateDivision}>
             <CFormInput
@@ -101,30 +168,36 @@ const CreateDivision = () => {
               value={newDivision}
               onChange={(e) => setNewDivision(e.target.value)}
               required
-              className="mb-3"
             />
-            <CButton type="submit" color="primary" disabled={isSubmitting}>
+            <CButton type="submit" color="primary" className="mt-3" disabled={isSubmitting}>
               {isSubmitting ? <CSpinner size="sm" /> : 'Create Division'}
             </CButton>
           </CForm>
+        </CCardBody>
+      </CCard>
 
+      <CCard className="mt-4">
+        <CCardHeader><strong>Divisions</strong></CCardHeader>
+        <CCardBody>
           {loading ? (
-            <CSpinner className="mt-3" />
+            <CSpinner />
           ) : error ? (
-            <CAlert color="danger" className="mt-3">{error}</CAlert>
+            <CAlert color="danger">{error}</CAlert>
           ) : (
-            <CListGroup className="mt-3">
+            <CListGroup>
               {divisions.map((division) => (
-                <CListGroupItem key={division._id} className="d-flex justify-content-between align-items-center">
+                <CListGroupItem
+                  key={division._id}
+                  className="d-flex justify-content-between align-items-center"
+                >
                   {division.name}
-                  <div>
+                  <div className="d-flex gap-2">
                     <CButton
                       color="info"
                       size="sm"
-                      className="me-2"
                       onClick={() => {
-                        setEditModal({ show: true, division });
-                        setEditDivisionName(division.name);
+                        setEditModal({ show: true, division })
+                        setEditDivisionName(division.name)
                       }}
                     >
                       Edit
@@ -145,7 +218,10 @@ const CreateDivision = () => {
       </CCard>
 
       {/* Edit Modal */}
-      <CModal visible={editModal.show} onClose={() => setEditModal({ show: false, division: null })}>
+      <CModal
+        visible={editModal.show}
+        onClose={() => setEditModal({ show: false, division: null })}
+      >
         <CModalHeader closeButton>Edit Division</CModalHeader>
         <CModalBody>
           <CFormInput
@@ -165,13 +241,17 @@ const CreateDivision = () => {
       </CModal>
 
       {/* Delete Modal */}
-      <CModal visible={deleteModal.show} onClose={() => setDeleteModal({ show: false, division: null })}>
+      <CModal
+        visible={deleteModal.show}
+        onClose={() => setDeleteModal({ show: false, division: null })}
+      >
         <CModalHeader closeButton>Delete Division</CModalHeader>
-        <CModalBody>
-          Are you sure you want to delete {deleteModal.division?.name}?
-        </CModalBody>
+        <CModalBody>Are you sure you want to delete {deleteModal.division?.name}?</CModalBody>
         <CModalFooter>
-          <CButton color="secondary" onClick={() => setDeleteModal({ show: false, division: null })}>
+          <CButton
+            color="secondary"
+            onClick={() => setDeleteModal({ show: false, division: null })}
+          >
             Cancel
           </CButton>
           <CButton color="danger" onClick={handleDelete}>

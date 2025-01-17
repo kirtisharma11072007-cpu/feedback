@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import axios from 'axios'
+import { useNavigate } from 'react-router-dom'
 import {
   CCard,
   CCardBody,
@@ -34,33 +35,81 @@ const CreateQuestion = () => {
   const [deleteModal, setDeleteModal] = useState({ show: false, question: null })
   const [editQuestionText, setEditQuestionText] = useState('')
 
+  const navigate = useNavigate()
+
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem('token')
+    if (!token) {
+      throw new Error('No authentication token found')
+    }
+    return {
+      headers: {
+        'x-auth-token': token,
+      },
+    }
+  }
+
   useEffect(() => {
     const fetchQuestions = async () => {
+      setLoading(true)
+      setError(null)
       try {
-        const response = await axios.get('http://localhost:5000/api/questions')
-        setQuestions(response.data)
+        const response = await axios.get('http://localhost:5000/api/questions', getAuthHeaders())
+        const sortedQuestions = response.data.sort((a, b) =>
+          a.question_text.localeCompare(b.question_text),
+        )
+        setQuestions(sortedQuestions)
       } catch (error) {
+        if (error.message === 'No authentication token found' || error.response?.status === 401) {
+          navigate('/login')
+          toast.error('Please login to continue')
+          return
+        }
         setError('Error fetching questions')
+        console.error('Error:', error)
       } finally {
         setLoading(false)
       }
     }
 
     fetchQuestions()
-  }, [])
+  }, [navigate])
 
   const handleCreateQuestion = async (e) => {
     e.preventDefault()
+    if (!newQuestion.trim()) {
+      toast.error('Question text cannot be empty')
+      return
+    }
+
     setIsSubmitting(true)
     try {
-      const response = await axios.post('http://localhost:5000/api/questions', {
-        question_text: newQuestion,
-      })
-      setQuestions([...questions, response.data])
+      const headers = getAuthHeaders()
+      const response = await axios.post(
+        'http://localhost:5000/api/questions',
+        {
+          question_text: newQuestion.trim(),
+          adminId: localStorage.getItem('adminId'),
+        },
+        headers,
+      )
+
+      const updatedQuestions = [...questions, response.data].sort((a, b) =>
+        a.question_text.localeCompare(b.question_text),
+      )
+      setQuestions(updatedQuestions)
       setNewQuestion('')
       toast.success('Question created successfully')
     } catch (error) {
-      toast.error('Error creating question')
+      const errorMsg =
+        error.response?.data?.message ||
+        (error.message === 'No authentication token found'
+          ? 'Please login again'
+          : 'Error creating question')
+      toast.error(errorMsg)
+      if (error.response?.status === 401) {
+        navigate('/login')
+      }
     } finally {
       setIsSubmitting(false)
     }
@@ -70,25 +119,39 @@ const CreateQuestion = () => {
     try {
       const response = await axios.put(
         `http://localhost:5000/api/questions/${editModal.question._id}`,
-        {
-          question_text: editQuestionText,
-        },
+        { question_text: editQuestionText },
+        getAuthHeaders(),
       )
-      setQuestions(questions.map((q) => (q._id === editModal.question._id ? response.data : q)))
+      // Update and sort questions
+      const updatedQuestions = questions
+        .map((q) => (q._id === editModal.question._id ? response.data : q))
+        .sort((a, b) => a.question_text.localeCompare(b.question_text))
+      setQuestions(updatedQuestions)
       setEditModal({ show: false, question: null })
       toast.success('Question updated successfully')
     } catch (error) {
+      if (error.response?.status === 401) {
+        navigate('/login')
+        return
+      }
       toast.error('Error updating question')
     }
   }
 
   const handleDelete = async () => {
     try {
-      await axios.delete(`http://localhost:5000/api/questions/${deleteModal.question._id}`)
+      await axios.delete(
+        `http://localhost:5000/api/questions/${deleteModal.question._id}`,
+        getAuthHeaders(),
+      )
       setQuestions(questions.filter((q) => q._id !== deleteModal.question._id))
       setDeleteModal({ show: false, question: null })
       toast.success('Question deleted successfully')
     } catch (error) {
+      if (error.response?.status === 401) {
+        navigate('/login')
+        return
+      }
       toast.error('Error deleting question')
     }
   }
@@ -96,7 +159,9 @@ const CreateQuestion = () => {
   return (
     <div className="p-4">
       <CCard>
-        <CCardHeader>Create Question</CCardHeader>
+        <CCardHeader>
+          <strong>Create Question</strong>
+        </CCardHeader>
         <CCardBody>
           <CForm onSubmit={handleCreateQuestion}>
             <div className="mb-3">
@@ -112,15 +177,20 @@ const CreateQuestion = () => {
               {isSubmitting ? <CSpinner size="sm" /> : 'Create Question'}
             </CButton>
           </CForm>
+        </CCardBody>
+      </CCard>
 
+      <CCard className="mt-4">
+        <CCardHeader>
+          <strong>Questions</strong>
+        </CCardHeader>
+        <CCardBody>
           {loading ? (
-            <CSpinner className="mt-3" />
+            <CSpinner />
           ) : error ? (
-            <CAlert color="danger" className="mt-3">
-              {error}
-            </CAlert>
+            <CAlert color="danger">{error}</CAlert>
           ) : (
-            <CTable align="middle" className="mt-4" hover responsive>
+            <CTable align="middle" hover responsive>
               <CTableHead>
                 <CTableRow>
                   <CTableHeaderCell>Question</CTableHeaderCell>
