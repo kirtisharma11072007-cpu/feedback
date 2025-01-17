@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   CCard,
   CCardBody,
@@ -14,6 +15,7 @@ import { toast } from 'react-toastify'
 import ExportButtons from './ExportButtons'
 
 const FacultyFeedbackView = () => {
+  const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [filterData, setFilterData] = useState({
@@ -44,18 +46,39 @@ const FacultyFeedbackView = () => {
     batches: [],
   })
 
+  const getAuthHeaders = () => {
+    try {
+      const token = localStorage.getItem('token')
+      if (!token) {
+        throw new Error('Authentication token not found')
+      }
+      return {
+        headers: {
+          'x-auth-token': token,
+          'Content-Type': 'application/json',
+        },
+      }
+    } catch (error) {
+      toast.error('Please login to continue')
+      navigate('/login')
+      throw error
+    }
+  }
+
   useEffect(() => {
     const fetchFilterData = async () => {
       try {
         setLoading(true)
+        const headers = getAuthHeaders()
+
         const [facultyRes, branchRes, subjectRes, divisionRes, yearRes, batchRes] =
           await Promise.all([
-            axios.get('http://localhost:5000/api/registers/teachers'),
-            axios.get('http://localhost:5000/api/branches'),
-            axios.get('http://localhost:5000/api/subjects'),
-            axios.get('http://localhost:5000/api/divisions'),
-            axios.get('http://localhost:5000/api/years'),
-            axios.get('http://localhost:5000/api/batches'),
+            axios.get('http://localhost:5000/api/registers/teachers', headers),
+            axios.get('http://localhost:5000/api/branches', headers),
+            axios.get('http://localhost:5000/api/subjects', headers),
+            axios.get('http://localhost:5000/api/divisions', headers),
+            axios.get('http://localhost:5000/api/years', headers),
+            axios.get('http://localhost:5000/api/batches', headers),
           ])
 
         setOptions({
@@ -68,27 +91,37 @@ const FacultyFeedbackView = () => {
         })
       } catch (error) {
         console.error('Error fetching filter data:', error)
-        setError('Failed to load filter options')
-        toast.error('Error loading filter options')
+        if (error.response?.status === 401 || error.message.includes('token')) {
+          toast.error('Please login to continue')
+          navigate('/login')
+        } else {
+          setError('Failed to load filter options')
+          toast.error('Error loading filter options')
+        }
       } finally {
         setLoading(false)
       }
     }
 
     fetchFilterData()
-  }, [])
+  }, [navigate])
 
   useEffect(() => {
     const fetchInstitution = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/institution')
+        const headers = getAuthHeaders()
+        const response = await axios.get('http://localhost:5000/api/institution', headers)
         setInstitution(response.data)
       } catch (error) {
         console.error('Error fetching institution:', error)
+        if (error.response?.status === 401 || error.message.includes('token')) {
+          toast.error('Please login to continue')
+          navigate('/login')
+        }
       }
     }
     fetchInstitution()
-  }, [])
+  }, [navigate])
 
   useEffect(() => {
     if (feedbackData && feedbackData.ratings) {
@@ -134,8 +167,10 @@ const FacultyFeedbackView = () => {
 
     try {
       setLoading(true)
+      const headers = getAuthHeaders()
 
       const response = await axios.get('http://localhost:5000/api/feedbacks/justified', {
+        ...headers,
         params: {
           facultyId: filterData.facultyName,
           branchId: filterData.branch,
@@ -166,7 +201,12 @@ const FacultyFeedbackView = () => {
       setShowResults(true)
     } catch (error) {
       console.error('Error fetching feedback:', error)
-      toast.error('Failed to fetch feedback data')
+      if (error.response?.status === 401 || error.message.includes('token')) {
+        toast.error('Please login to continue')
+        navigate('/login')
+      } else {
+        toast.error('Failed to fetch feedback data')
+      }
     } finally {
       setLoading(false)
     }

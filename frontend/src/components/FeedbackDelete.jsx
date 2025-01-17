@@ -36,14 +36,26 @@ const FeedbackDelete = () => {
   })
   const [showResults, setShowResults] = useState(false)
 
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem('token')
+    if (!token) {
+      throw new Error('No authentication token found')
+    }
+    return {
+      headers: {
+        'x-auth-token': token,
+      },
+    }
+  }
+
   useEffect(() => {
     const fetchOptions = async () => {
       try {
         setLoading(true)
         const [branchRes, yearRes, divisionRes] = await Promise.all([
-          axios.get('http://localhost:5000/api/branches'),
-          axios.get('http://localhost:5000/api/years'),
-          axios.get('http://localhost:5000/api/divisions'),
+          axios.get('http://localhost:5000/api/branches', getAuthHeaders()),
+          axios.get('http://localhost:5000/api/years', getAuthHeaders()),
+          axios.get('http://localhost:5000/api/divisions', getAuthHeaders()),
         ])
 
         setOptions({
@@ -53,7 +65,12 @@ const FeedbackDelete = () => {
         })
       } catch (error) {
         console.error('Error fetching options:', error)
-        toast.error('Failed to load form options')
+        if (error.response?.status === 401) {
+          toast.error('Please login to continue')
+          // Optionally redirect to login page here
+        } else {
+          toast.error('Failed to load form options')
+        }
       } finally {
         setLoading(false)
       }
@@ -79,6 +96,7 @@ const FeedbackDelete = () => {
     try {
       setLoading(true)
       const response = await axios.get('http://localhost:5000/api/feedbacks', {
+        ...getAuthHeaders(),
         params: {
           branch_id: filters.branch,
           year_id: filters.year,
@@ -105,7 +123,11 @@ const FeedbackDelete = () => {
       setShowResults(true)
     } catch (error) {
       console.error('Error fetching feedbacks:', error)
-      toast.error('Failed to fetch feedback data')
+      if (error.response?.status === 401) {
+        toast.error('Please login to continue')
+      } else {
+        toast.error('Failed to fetch feedback data')
+      }
       setFeedbackGroups([])
     } finally {
       setLoading(false)
@@ -115,7 +137,9 @@ const FeedbackDelete = () => {
   const handleDelete = async (group) => {
     try {
       await Promise.all(
-        group.feedbacks.map((id) => axios.delete(`http://localhost:5000/api/feedbacks/${id}`)),
+        group.feedbacks.map((id) =>
+          axios.delete(`http://localhost:5000/api/feedbacks/${id}`, getAuthHeaders())
+        ),
       )
 
       await fetchData()
@@ -124,7 +148,11 @@ const FeedbackDelete = () => {
       setDeleteModal({ show: false, group: null })
     } catch (error) {
       console.error('Error disabling feedbacks:', error)
-      toast.error('Failed to disable feedback records')
+      if (error.response?.status === 401) {
+        toast.error('Please login to continue')
+      } else {
+        toast.error('Failed to disable feedback records')
+      }
     }
   }
 

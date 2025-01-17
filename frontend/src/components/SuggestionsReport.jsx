@@ -21,11 +21,26 @@ const SuggestionsReport = () => {
   const [institution, setInstitution] = useState(null)
   const [showTable, setShowTable] = useState(false)
 
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem('token')
+    if (!token) {
+      throw new Error('No authentication token found')
+    }
+    return {
+      headers: {
+        'x-auth-token': token,
+      },
+    }
+  }
+
   useEffect(() => {
     const fetchSuggestions = async () => {
       try {
         setLoading(true)
-        const response = await axios.get('http://localhost:5000/api/feedbacks/suggestions')
+        const response = await axios.get(
+          'http://localhost:5000/api/feedbacks/suggestions',
+          getAuthHeaders()
+        )
         // Sort suggestions by roll number
         const sortedSuggestions = response.data.sort(
           (a, b) => parseInt(a.rollNo) - parseInt(b.rollNo),
@@ -33,7 +48,11 @@ const SuggestionsReport = () => {
         setSuggestions(sortedSuggestions)
       } catch (error) {
         console.error('Error fetching suggestions:', error)
-        toast.error('Failed to fetch suggestions data')
+        if (error.response?.status === 401) {
+          toast.error('Please login to continue')
+        } else {
+          toast.error('Failed to fetch suggestions data')
+        }
       } finally {
         setLoading(false)
       }
@@ -41,10 +60,18 @@ const SuggestionsReport = () => {
 
     const fetchInstitution = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/institution')
+        const response = await axios.get(
+          'http://localhost:5000/api/institution',
+          getAuthHeaders()
+        )
         setInstitution(response.data)
       } catch (error) {
         console.error('Error fetching institution:', error)
+        if (error.response?.status === 401) {
+          toast.error('Please login to continue')
+        } else {
+          toast.error('Failed to fetch institution data')
+        }
       }
     }
 

@@ -294,6 +294,7 @@ const CreateSubject = () => {
                   <CTableHeaderCell>Abbreviation</CTableHeaderCell>
                   <CTableHeaderCell>Type</CTableHeaderCell>
                   <CTableHeaderCell>Category</CTableHeaderCell>
+                  <CTableHeaderCell>Part</CTableHeaderCell>
                   <CTableHeaderCell>Actions</CTableHeaderCell>
                 </CTableRow>
               </CTableHead>
@@ -314,6 +315,9 @@ const CreateSubject = () => {
                       <CBadge color={subject.category === 'theory' ? 'info' : 'warning'}>
                         {subject.category?.charAt(0).toUpperCase() + subject.category?.slice(1)}
                       </CBadge>
+                    </CTableDataCell>
+                    <CTableDataCell>
+                      <CBadge color="secondary">{subject.part || 'N/A'}</CBadge>
                     </CTableDataCell>
                     <CTableDataCell>
                       <CButton

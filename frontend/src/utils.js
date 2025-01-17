@@ -13,6 +13,7 @@ instance.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token')
     if (token) {
+      // Change to match backend expectation
       config.headers['x-auth-token'] = token
     }
     return config

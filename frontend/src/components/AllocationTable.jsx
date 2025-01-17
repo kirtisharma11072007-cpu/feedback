@@ -25,11 +25,23 @@ const AllocationTable = () => {
   const [deleteModal, setDeleteModal] = useState({ show: false, id: null })
   const navigate = useNavigate()
 
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem('token')
+    if (!token) {
+      throw new Error('No authentication token found')
+    }
+    return {
+      headers: {
+        'x-auth-token': token,
+      },
+    }
+  }
+
   const fetchAllocations = async () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await axios.get('http://localhost:5000/api/allocations')
+      const response = await axios.get('http://localhost:5000/api/allocations', getAuthHeaders())
       if (!response.data) {
         throw new Error('No data received from server')
       }
@@ -37,8 +49,13 @@ const AllocationTable = () => {
       setAllocations(Array.isArray(response.data) ? response.data : [])
     } catch (error) {
       console.error('Error fetching allocations:', error)
-      setError(error.response?.data?.message || error.message || 'Failed to load allocations.')
-      toast.error('Error loading allocations')
+      if (error.response?.status === 401) {
+        toast.error('Please login to continue')
+        navigate('/login')
+      } else {
+        setError(error.response?.data?.message || error.message || 'Failed to load allocations.')
+        toast.error('Error loading allocations')
+      }
     } finally {
       setLoading(false)
     }
@@ -54,13 +71,18 @@ const AllocationTable = () => {
 
   const handleDelete = async (id) => {
     try {
-      await axios.delete(`http://localhost:5000/api/allocations/${id}`)
+      await axios.delete(`http://localhost:5000/api/allocations/${id}`, getAuthHeaders())
       toast.success('Allocation deleted successfully')
       setDeleteModal({ show: false, id: null })
       fetchAllocations()
     } catch (error) {
       console.error('Error deleting allocation:', error)
-      toast.error(error.response?.data?.message || 'Failed to delete allocation')
+      if (error.response?.status === 401) {
+        toast.error('Please login to continue')
+        navigate('/login')
+      } else {
+        toast.error(error.response?.data?.message || 'Failed to delete allocation')
+      }
     }
   }
 
@@ -110,7 +132,11 @@ const AllocationTable = () => {
               <CTableRow key={allocation._id}>
                 <CTableDataCell>{renderCell(allocation.branch_id)}</CTableDataCell>
                 <CTableDataCell>{renderCell(allocation.subject_name)}</CTableDataCell>
-                <CTableDataCell>{renderCell(allocation.register_id)}</CTableDataCell>
+                <CTableDataCell>
+                  {Array.isArray(allocation.register_ids)
+                    ? allocation.register_ids.map(teacher => teacher.name).join(', ')
+                    : 'No teachers assigned'}
+                </CTableDataCell>
                 <CTableDataCell>{renderCell(allocation.batch_id)}</CTableDataCell>
                 <CTableDataCell>{renderCell(allocation.division_id)}</CTableDataCell>
                 <CTableDataCell>{renderCell(allocation.year_id)}</CTableDataCell>

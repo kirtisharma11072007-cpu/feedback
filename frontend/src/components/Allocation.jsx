@@ -24,7 +24,7 @@ const AllocationForm = () => {
   const [formData, setFormData] = useState({
     branch: '',
     subject: '',
-    register: '',
+    registers: [], // Changed to array
     batch: '',
     division: '',
     year: '',
@@ -43,6 +43,18 @@ const AllocationForm = () => {
   const [error, setError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem('token')
+    if (!token) {
+      throw new Error('No authentication token found')
+    }
+    return {
+      headers: {
+        'x-auth-token': token,
+      },
+    }
+  }
+
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -50,12 +62,12 @@ const AllocationForm = () => {
         setError(null)
         const [branchRes, subjectRes, teacherRes, batchRes, divisionRes, yearRes] =
           await Promise.all([
-            axios.get('http://localhost:5000/api/branches'),
-            axios.get('http://localhost:5000/api/subjects'),
-            axios.get('http://localhost:5000/api/registers/teachers'),
-            axios.get('http://localhost:5000/api/batches'),
-            axios.get('http://localhost:5000/api/divisions'),
-            axios.get('http://localhost:5000/api/years'),
+            axios.get('http://localhost:5000/api/branches', getAuthHeaders()),
+            axios.get('http://localhost:5000/api/subjects', getAuthHeaders()),
+            axios.get('http://localhost:5000/api/registers/teachers', getAuthHeaders()),
+            axios.get('http://localhost:5000/api/batches', getAuthHeaders()),
+            axios.get('http://localhost:5000/api/divisions', getAuthHeaders()),
+            axios.get('http://localhost:5000/api/years', getAuthHeaders()),
           ])
 
         if (
@@ -79,7 +91,7 @@ const AllocationForm = () => {
         })
 
         if (editMode) {
-          const allocationRes = await axios.get(`http://localhost:5000/api/allocations/${id}`)
+          const allocationRes = await axios.get(`http://localhost:5000/api/allocations/${id}`, getAuthHeaders())
           if (!allocationRes.data) {
             throw new Error('Failed to fetch allocation data')
           }
@@ -88,7 +100,7 @@ const AllocationForm = () => {
           setFormData({
             branch: data.branch_id?._id || '',
             subject: data.subject_id?._id || '',
-            register: data.register_id?._id || '',
+            registers: data.register_ids || [], // Changed to array
             batch: data.batch_id?._id || '',
             division: data.division_id?._id || '',
             year: data.year_id?._id || '',
@@ -96,15 +108,20 @@ const AllocationForm = () => {
         }
       } catch (error) {
         console.error('Error fetching data:', error)
-        setError(error.response?.data?.message || 'Failed to load necessary data')
-        toast.error('Error loading form data: ' + (error.response?.data?.message || error.message))
+        if (error.response?.status === 401) {
+          toast.error('Please login to continue')
+          navigate('/login') // Redirect to login page
+        } else {
+          setError(error.response?.data?.message || 'Failed to load necessary data')
+          toast.error('Error loading form data: ' + (error.response?.data?.message || error.message))
+        }
       } finally {
         setLoading(false)
       }
     }
 
     fetchData()
-  }, [editMode, id])
+  }, [editMode, id, navigate])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -116,10 +133,15 @@ const AllocationForm = () => {
         throw new Error('Please select a subject')
       }
 
+      // Validate registers array
+      if (!formData.registers || !formData.registers.length) {
+        throw new Error('Please select at least one faculty member')
+      }
+
       const payload = {
         branch_id: formData.branch,
         subject_id: formData.subject,
-        register_id: formData.register,
+        register_ids: formData.registers, // This will now be an array of selected values
         subject_name: selectedSubject.label,
         batch_id: formData.batch,
         division_id: formData.division,
@@ -134,13 +156,19 @@ const AllocationForm = () => {
         method: editMode ? 'put' : 'post',
         url,
         data: payload,
+        ...getAuthHeaders()
       })
 
       toast.success(`Allocation ${editMode ? 'updated' : 'created'} successfully!`)
       navigate('/view-allocation')
     } catch (error) {
       console.error('Error saving allocation:', error)
-      toast.error(error.response?.data?.message || 'Failed to save allocation')
+      if (error.response?.status === 401) {
+        toast.error('Please login to continue')
+        navigate('/login')
+      } else {
+        toast.error(error.response?.data?.message || 'Failed to save allocation')
+      }
     } finally {
       setIsSubmitting(false)
     }
@@ -149,7 +177,7 @@ const AllocationForm = () => {
   const handleSelectChange = (field, selectedOption) => {
     setFormData((prev) => ({
       ...prev,
-      [field]: selectedOption ? selectedOption.value : '',
+      [field]: field === 'registers' ? selectedOption : selectedOption.value,
     }))
   }
 
@@ -209,11 +237,14 @@ const AllocationForm = () => {
             <CCol md={6}>
               <CFormLabel>Faculty *</CFormLabel>
               <CFormSelect
-                name="register"
-                value={formData.register}
-                onChange={(e) => handleSelectChange('register', { value: e.target.value })}
+                name="registers"
+                value={formData.registers || []}
+                onChange={(e) => {
+                  const selectedValues = Array.from(e.target.selectedOptions, option => option.value)
+                  handleSelectChange('registers', selectedValues)
+                }}
+                multiple
               >
-                <option value="">Select Faculty</option>
                 {options.faculties.map((faculty) => (
                   <option key={faculty.value} value={faculty.value}>
                     {faculty.label}

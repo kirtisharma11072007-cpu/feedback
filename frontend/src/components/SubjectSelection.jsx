@@ -237,6 +237,32 @@ const SubjectSelection = () => {
               </div>
             )}
 
+            {subjects.filter((subject) => subject.type === 'bcoa').length > 0 && (
+              <div className="mb-4">
+                <h5 className="mb-3">BCOA Subjects</h5>
+                <div className="row g-3">
+                  {subjects
+                    .filter((subject) => subject.type === 'bcoa')
+                    .map((subject) => (
+                      <div key={subject._id} className="col-md-4">
+                        <div className="card h-100">
+                          <div className="card-body">
+                            <CFormCheck
+                              id={`bcoa-${subject._id}`}
+                              label={subject.name}
+                              checked={selectedSubjects.elective.some(
+                                (item) => item.subject_id === subject._id,
+                              )}
+                              onChange={() => handleSubjectChange('elective', subject._id)}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
+
             {errorMessage && <div className="alert alert-danger">{errorMessage}</div>}
 
             <div className="d-flex justify-content-between mt-4">

@@ -43,17 +43,31 @@ const CreateTeacher = () => {
     subject_ids: [],
   })
 
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem('token')
+    if (!token) {
+      throw new Error('No authentication token found')
+    }
+    return {
+      headers: {
+        'x-auth-token': token,
+      },
+    }
+  }
+
   useEffect(() => {
     const fetchData = async () => {
       try {
         const [teachersRes, subjectsRes] = await Promise.all([
-          axios.get('http://localhost:5000/api/registers/teachers'),
-          axios.get('http://localhost:5000/api/subjects'),
+          axios.get('http://localhost:5000/api/registers/teachers', getAuthHeaders()),
+          axios.get('http://localhost:5000/api/subjects', getAuthHeaders()),
         ])
         setTeachers(teachersRes.data)
         setSubjects(subjectsRes.data)
       } catch (error) {
-        setError('Error fetching data')
+        console.error('Error:', error)
+        setError('Error fetching data. Please ensure you are logged in.')
+        toast.error('Please login to continue')
       } finally {
         setLoading(false)
       }
@@ -73,24 +87,20 @@ const CreateTeacher = () => {
         throw new Error('Please select at least one subject')
       }
 
-      // Update the API call to use the configured axios instance
-      const response = await axios.post('http://localhost:5000/api/registers/teachers', {
-        name: newTeacher.name.trim(),
-        subject_ids: newTeacher.subject_ids,
-      })
-
-      // Update the teachers list with the populated response
-      const updatedTeachers = [...teachers, response.data].sort((a, b) =>
-        a.name.localeCompare(b.name),
+      const response = await axios.post(
+        'http://localhost:5000/api/registers/teachers',
+        {
+          name: newTeacher.name.trim(),
+          subject_ids: newTeacher.subject_ids,
+        },
+        getAuthHeaders(),
       )
-      setTeachers(updatedTeachers)
+
+      setTeachers((prev) => [...prev, response.data].sort((a, b) => a.name.localeCompare(b.name)))
       setNewTeacher({ name: '', subject_ids: [] })
       toast.success('Teacher created successfully')
     } catch (error) {
-      const errorMessage =
-        error.response?.data?.message || error.message || 'Error creating teacher'
-      toast.error(errorMessage)
-      console.error('Error details:', error)
+      toast.error(error.message || 'Error creating teacher')
     } finally {
       setIsSubmitting(false)
     }
@@ -101,6 +111,7 @@ const CreateTeacher = () => {
       const response = await axios.put(
         `http://localhost:5000/api/registers/teachers/${editModal.teacher._id}`,
         editTeacherData,
+        getAuthHeaders(),
       )
       const updatedTeachers = teachers
         .map((t) => (t._id === editModal.teacher._id ? response.data : t))
@@ -115,7 +126,10 @@ const CreateTeacher = () => {
 
   const handleDelete = async () => {
     try {
-      await axios.delete(`http://localhost:5000/api/registers/teachers/${deleteModal.teacher._id}`)
+      await axios.delete(
+        `http://localhost:5000/api/registers/teachers/${deleteModal.teacher._id}`,
+        getAuthHeaders(),
+      )
       setTeachers(teachers.filter((t) => t._id !== deleteModal.teacher._id))
       setDeleteModal({ show: false, teacher: null })
       toast.success('Teacher deleted successfully')
@@ -124,10 +138,31 @@ const CreateTeacher = () => {
     }
   }
 
+  const SubjectsSelect = ({ value, onChange, isMulti = true }) => (
+    <CFormSelect
+      multiple={isMulti}
+      value={value}
+      onChange={(e) => {
+        const values = isMulti
+          ? Array.from(e.target.selectedOptions, (option) => option.value)
+          : e.target.value
+        onChange(values)
+      }}
+    >
+      {subjects.map((subject) => (
+        <option key={subject._id} value={subject._id}>
+          {`${subject.name} (${subject.subjects_abbr || 'No abbr'})`}
+        </option>
+      ))}
+    </CFormSelect>
+  )
+
   return (
     <div className="p-4">
       <CCard>
-        <CCardHeader>Create Teacher</CCardHeader>
+        <CCardHeader>
+          <strong>Create Teacher</strong>
+        </CCardHeader>
         <CCardBody>
           <CForm onSubmit={handleCreateTeacher}>
             <div className="row mb-3">
@@ -141,37 +176,35 @@ const CreateTeacher = () => {
                 />
               </div>
               <div className="col-md-6">
-                <CFormSelect
-                  multiple
+                <SubjectsSelect
                   value={newTeacher.subject_ids}
-                  onChange={(e) =>
+                  onChange={(subject_ids) =>
                     setNewTeacher({
                       ...newTeacher,
-                      subject_ids: Array.from(e.target.selectedOptions, (option) => option.value),
+                      subject_ids,
                     })
                   }
-                >
-                  {subjects.map((subject) => (
-                    <option key={subject._id} value={subject._id}>
-                      {subject.name}
-                    </option>
-                  ))}
-                </CFormSelect>
+                />
               </div>
             </div>
             <CButton type="submit" color="primary" disabled={isSubmitting}>
               {isSubmitting ? <CSpinner size="sm" /> : 'Create Teacher'}
             </CButton>
           </CForm>
+        </CCardBody>
+      </CCard>
 
+      <CCard className="mt-4">
+        <CCardHeader>
+          <strong>Teachers</strong>
+        </CCardHeader>
+        <CCardBody>
           {loading ? (
-            <CSpinner className="mt-3" />
+            <CSpinner />
           ) : error ? (
-            <CAlert color="danger" className="mt-3">
-              {error}
-            </CAlert>
+            <CAlert color="danger">{error}</CAlert>
           ) : (
-            <CTable align="middle" className="mt-4" hover responsive>
+            <CTable align="middle" hover responsive>
               <CTableHead>
                 <CTableRow>
                   <CTableHeaderCell>Name</CTableHeaderCell>
@@ -183,13 +216,13 @@ const CreateTeacher = () => {
                 {teachers.map((teacher) => (
                   <CTableRow key={teacher._id}>
                     <CTableDataCell>
-                      <div className="fw-bold">{teacher.name}</div>
+                      <div className="fw">{teacher.name}</div>
                     </CTableDataCell>
                     <CTableDataCell>
                       <div className="d-flex gap-1 flex-wrap">
                         {teacher.subject_ids?.map((subject) => (
                           <CBadge key={subject._id} color="info" className="me-1">
-                            {subject.name}
+                            {subject.subjects_abbr || subject.name}
                           </CBadge>
                         ))}
                       </div>
@@ -235,22 +268,15 @@ const CreateTeacher = () => {
             onChange={(e) => setEditTeacherData({ ...editTeacherData, name: e.target.value })}
             className="mb-3"
           />
-          <CFormSelect
-            multiple
+          <SubjectsSelect
             value={editTeacherData.subject_ids}
-            onChange={(e) =>
+            onChange={(subject_ids) =>
               setEditTeacherData({
                 ...editTeacherData,
-                subject_ids: Array.from(e.target.selectedOptions, (option) => option.value),
+                subject_ids,
               })
             }
-          >
-            {subjects.map((subject) => (
-              <option key={subject._id} value={subject._id}>
-                {subject.name}
-              </option>
-            ))}
-          </CFormSelect>
+          />
         </CModalBody>
         <CModalFooter>
           <CButton color="secondary" onClick={() => setEditModal({ show: false, teacher: null })}>
@@ -281,4 +307,5 @@ const CreateTeacher = () => {
     </div>
   )
 }
+
 export default CreateTeacher
