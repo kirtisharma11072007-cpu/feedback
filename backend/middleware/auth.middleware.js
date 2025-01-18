@@ -33,3 +33,6 @@ export const authenticateAdmin = async (req, res, next) => {
         res.status(401).json({ message: 'Authentication failed', error: error.message });
     }
 };
+
+export default authenticateAdmin;
+

@@ -21,6 +21,13 @@ const StudentForm = React.lazy(() => import('./components/StudentDetails'))
 const SubjectSelection = React.lazy(() => import('./components/SubjectSelection'))
 const ThankYouPage = React.lazy(() => import('./components/Thankyou'))
 
+// Add a loading component
+const loading = (
+  <div className="pt-3 text-center">
+    <div className="sk-spinner sk-spinner-pulse"></div>
+  </div>
+)
+
 const App = () => {
   const { isColorModeSet, setColorMode } = useColorModes('coreui-free-react-admin-template-theme')
   const storedTheme = useSelector((state) => state.theme)
@@ -47,13 +54,7 @@ const App = () => {
   return (
     <BrowserRouter>
       <StudentProvider>
-        <Suspense
-          fallback={
-            <div className="pt-3 text-center">
-              <CSpinner color="primary" variant="grow" />
-            </div>
-          }
-        >
+        <Suspense fallback={loading}>
           <Routes>
             <Route path="/" element={<Navigate to="/select-login" />} />
             <Route path="/select-login" element={<LoginSelection />} />

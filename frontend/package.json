@@ -32,9 +32,12 @@
     "chart.js": "^4.4.6",
     "classnames": "^2.5.1",
     "core-js": "^3.39.0",
+    "exceljs": "^4.4.0",
     "file-saver": "^2.0.5",
     "html2canvas": "^1.4.1",
     "jspdf": "^2.5.2",
+    "lodash": "^4.17.21",
+    "lodash.debounce": "^4.0.8",
     "prop-types": "^15.8.1",
     "react": "^18.3.1",
     "react-bootstrap": "^2.10.7",
@@ -44,8 +47,7 @@
     "react-select": "^5.9.0",
     "react-toastify": "^11.0.2",
     "redux": "5.0.1",
-    "simplebar-react": "^3.3.0",
-    "xlsx": "^0.18.5"
+    "simplebar-react": "^3.3.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.3",
