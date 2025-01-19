@@ -164,7 +164,7 @@ const CreateStudent = () => {
 
   // Update the getAuthHeaders function to handle missing tokens
   const getAuthHeaders = () => {
-    const token = localStorage.getItem('token')
+    const token = localStorage.getItem('token')?.trim() // Add trim() to remove any whitespace
     if (!token) {
       toast.error('Authentication token missing. Please login again.')
       // You might want to redirect to login page here
@@ -172,7 +172,7 @@ const CreateStudent = () => {
     }
     return {
       headers: {
-        'x-auth-token': token,
+        'x-auth-token': token.replace(/[\r\n]+/g, ''), // Remove any line breaks
         'Content-Type': 'application/json'
       }
     }
@@ -313,66 +313,78 @@ const CreateStudent = () => {
     return /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(pan)
   }
 
-  // Add form validation
+  // Simplify form validation to only check required fields
   const validateForm = () => {
-    const errors = {}
+    const requiredFields = ['firstName', 'lastName', 'fatherName', 'email', 'mobileNumber', 'rollNumber', 'username', 'password'];
+    const errors = {};
 
-    // Required fields validation
-    const requiredFields = ['firstName', 'lastName', 'email', 'mobileNumber', 'rollNumber']
     requiredFields.forEach(field => {
       if (!formData[field]?.trim()) {
-        errors[field] = 'This field is required'
+        errors[field] = 'This field is required';
       }
-    })
+    });
 
-    // Email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (formData.email && !emailRegex.test(formData.email)) {
-      errors.email = 'Invalid email format'
-    }
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
 
-    // Phone number validation
-    const phoneRegex = /^91[0-9]{10}$/
-    if (formData.mobileNumber && !phoneRegex.test(formData.mobileNumber)) {
-      errors.mobileNumber = 'Phone number must start with 91 followed by 10 digits'
-    }
-
-    // Password strength validation
-    const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/
-    if (formData.password && !passwordRegex.test(formData.password)) {
-      errors.password = 'Password must be at least 8 characters with letters and numbers'
-    }
-
-    setFormErrors(errors)
-    return Object.keys(errors).length === 0
-  }
-
-  // Optimized form submission
   const handleCreateStudent = async (e) => {
     e.preventDefault();
 
-    // Validate form data before submission
     if (!validateForm()) {
-      toast.error("Please fix the form errors");
+      toast.error("Please fill in all required fields");
       return;
     }
 
-    setIsLoading(true); // Indicate loading state
+    setIsLoading(true);
     try {
-      const headers = getAuthHeaders(); // Authentication headers
+      const headers = getAuthHeaders();
       if (!headers) {
         throw new Error("Authentication failed");
       }
 
-      // POST request to the backend
+      // Simplify the student data structure to match backend expectations
+      const studentData = {
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        fullName: formData.fullName || `${formData.firstName} ${formData.lastName}`,
+        fatherName: formData.fatherName,
+        motherName: formData.motherName,
+        dob: formData.dob,
+        gender: formData.gender,
+        placeOfBirth: formData.placeOfBirth,
+        motherTongue: formData.motherTongue,
+        bloodGroup: formData.bloodGroup,
+        nationality: formData.nationality,
+        religion: formData.religion,
+        caste: formData.caste,
+        category: formData.category,
+        mobileNumber: formData.mobileNumber,
+        email: formData.email,
+        mentor_id: formData.mentor_id,
+        universityRollNumber: formData.universityRollNumber,
+        rollNumber: formData.rollNumber,
+        branch_id: formData.branch,
+        year_id: formData.year,
+        batch_id: formData.batch,
+        division_id: formData.division,
+        username: formData.username,
+        password: formData.password,
+        designation_id: formData.designation_id || "6774dee57bac06f6a97757ff", // Default student designation
+        subjects: {
+          main: formData.subjects.main,
+          elective: formData.subjects.elective
+        }
+      };
+
       const response = await axios.post(
-        "http://localhost:5000/api/registers/students",
-        formData,
+        "http://localhost:5000/api/student-registration/register",
+        studentData,
         headers
       );
 
       toast.success("Student created successfully");
-
+      // Reset form after successful submission
       setFormData({
         firstName: "",
         surname: "",
@@ -427,8 +439,8 @@ const CreateStudent = () => {
         documentsComplete: "",
         remarks: "",
         subjects: {
-          main: [], // Array for selected main subjects
-          elective: [], // Array for elective subjects
+          main: [],
+          elective: [],
         },
       });
     } catch (error) {
@@ -437,10 +449,9 @@ const CreateStudent = () => {
       toast.error(errorMessage);
       console.error("Error creating student:", error);
     } finally {
-      setIsLoading(false); // Reset loading state
+      setIsLoading(false);
     }
   };
-
 
   // Optimized input handlers with validation
   const handleInputChange = useCallback((field, value) => {
@@ -570,24 +581,26 @@ const CreateStudent = () => {
 
     setUsernameStatus(prev => ({ ...prev, isChecking: true }));
     try {
+      // Update to use the correct endpoint
       const response = await axios.get(
-        `http://localhost:5000/api/registers/students/check-username/${username}`,
+        `http://localhost:5000/api/student-registration/check-username/${username}`,
         getAuthHeaders()
       );
+
       setUsernameStatus({
         isChecking: false,
         isAvailable: response.data.isAvailable,
-        message: response.data.isAvailable ? 'Username is available' : 'Username is already taken'
+        message: response.data.message
       });
     } catch (error) {
       console.error('Error checking username:', error);
       setUsernameStatus({
         isChecking: false,
         isAvailable: null,
-        message: 'Error checking username'
+        message: 'Error checking username availability'
       });
     }
-  }
+  };
 
   // Add debounced version of the check
   const debouncedCheckUsername = React.useCallback(
@@ -602,8 +615,24 @@ const CreateStudent = () => {
     debouncedCheckUsername(value)
   }
 
-  // Add this state at the beginning of the component with other state declarations
   const [showCustomUsername, setShowCustomUsername] = useState(false)
+
+  const FathersNameInput = () => (
+    <div style={{ flex: 1 }}>
+      <CFormLabel>Father&apos;s Name *</CFormLabel>
+      <CFormInput
+        type="text"
+        value={formData.fatherName}
+        onChange={(e) => handleInputChange('fatherName', e.target.value)}
+        placeholder="Enter Father's name"
+        required
+        invalid={!!formErrors.fatherName}
+      />
+      {formErrors.fatherName && (
+        <div className="text-danger">{formErrors.fatherName}</div>
+      )}
+    </div>
+  );
 
   return (
     <div className="p-4">
@@ -647,15 +676,7 @@ const CreateStudent = () => {
 
             {/* Father's and Mother's name side by side */}
             <div className="d-flex gap-3 mb-3">
-              <div style={{ flex: 1 }}>
-                <CFormLabel>Father&apos;s Name</CFormLabel>
-                <CFormInput
-                  type="text"
-                  value={formData.middleName}
-                  onChange={(e) => handleInputChange('middleName', e.target.value)}
-                  placeholder="Enter Father's name"
-                />
-              </div>
+              <FathersNameInput />
               <div style={{ flex: 1 }}>
                 <CFormLabel>Mother&apos;s Name</CFormLabel>
                 <CFormInput
@@ -1253,5 +1274,4 @@ const CreateStudent = () => {
     </div>
   )
 }
-
 export default CreateStudent
