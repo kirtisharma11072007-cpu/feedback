@@ -6,7 +6,7 @@ const studentRegistrationSchema = new Schema({
     // Personal Details
     firstName: { type: String, required: true },
     lastName: { type: String, required: true },
-    fatherName: String,
+    fatherName: { type: String, required: true },
     motherName: String,
     fullName: { type: String, required: true },
     dob: { type: Date, required: true },

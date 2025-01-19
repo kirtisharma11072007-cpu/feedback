@@ -65,6 +65,35 @@ export const checkUsernameAvailability = async (req, res) => {
   }
 };
 
+export const checkUsername = async (req, res) => {
+  try {
+    const { username } = req.params;
+    
+    if (!username) {
+      return res.status(400).json({
+        isAvailable: false,
+        message: 'Username is required'
+      });
+    }
+
+    const existingStudent = await StudentRegistration.findOne({ 
+      username,
+      is_deleted: false 
+    });
+
+    res.json({
+      isAvailable: !existingStudent,
+      message: existingStudent ? 'Username is already taken' : 'Username is available'
+    });
+  } catch (error) {
+    console.error('Error checking username:', error);
+    res.status(500).json({
+      message: 'Error checking username availability',
+      error: error.message
+    });
+  }
+};
+
 export const getStudentByRollNumber = async (req, res) => {
   try {
     const student = await StudentRegistration.findOne({ rollNumber: req.params.rollNumber })
@@ -147,3 +176,4 @@ export const deleteStudentRegistration = async (req, res) => {
     });
   }
 };
+  

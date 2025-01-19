@@ -16,6 +16,7 @@ import questionRoutes from './routes/question.routes.js';
 import institution from './routes/institution.routes.js';
 import studentRegistrationRoutes from './routes/studentRegistration.routes.js';
 
+
 import connectDB from "./config/db.js";
 
 dotenv.config();
