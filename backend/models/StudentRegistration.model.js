@@ -3,16 +3,14 @@ import { commonOptionsSchema } from './Metadata.model.js';
 const Schema = mongoose.Schema;
 
 const studentRegistrationSchema = new Schema({
-    // Personal Details
     firstName: { type: String, required: true },
-    lastName: { type: String, required: true },
+    surName: { type: String, required: true }, // Changed from SurName to surName
     fatherName: { type: String, required: true },
     motherName: String,
     fullName: { type: String, required: true },
     dob: { type: Date, required: true },
     gender: {
         type: String,
-        enum: ['male', 'female', 'transgender', 'prefer_not_to_say'],
         required: true
     },
     age: Number,
@@ -21,13 +19,11 @@ const studentRegistrationSchema = new Schema({
     bloodGroup: String,
     nationality: {
         type: String,
-        default: 'indian'
     },
     religion: String,
     caste: String,
     category: String,
 
-    // Identity Details
     aadharNumber: {
         type: String,
         validate: {
@@ -45,7 +41,6 @@ const studentRegistrationSchema = new Schema({
         }
     },
 
-    // Contact Details
     mobileNumber: {
         type: String,
         required: true,
@@ -69,7 +64,6 @@ const studentRegistrationSchema = new Schema({
         }
     },
 
-    // Family Details
     fatherOccupation: String,
     motherOccupation: String,
     familyAnnualIncome: Number,
@@ -118,15 +112,8 @@ const studentRegistrationSchema = new Schema({
     designation_id: { type: Schema.Types.ObjectId, ref: 'Designation', required: true },
     documentsComplete: {
         type: String,
-        enum: ['completed', 'pending'],
-        default: 'pending'
     },
     remarks: String,
-    status: {
-        type: String,
-        enum: ['active', 'inactive', 'pending'],
-        default: 'pending'
-    }
 });
 
 // Add commonOptionsSchema

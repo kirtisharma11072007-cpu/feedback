@@ -3,7 +3,7 @@ import Joi from 'joi';
 export const validateStudentRegistration = (req, res, next) => {
   const schema = Joi.object({
     firstName: Joi.string().required(),
-    lastName: Joi.string().required(),
+    surName: Joi.string().required(),
     fatherName: Joi.string(),
     motherName: Joi.string(),
     fullName: Joi.string().required(),
@@ -20,7 +20,7 @@ export const validateStudentRegistration = (req, res, next) => {
     aadharNumber: Joi.string().pattern(/^\d{12}$/),
     panNumber: Joi.string().pattern(/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/),
     mobileNumber: Joi.string().pattern(/^91[0-9]{10}$/).required(),
-    alternateNumbers: Joi.array().items(Joi.string()),
+    alternateNumbers: Joi.array().items(Joi.string().pattern(/^[0-9]+$/)).required(),
     fatherNumbers: Joi.array().items(Joi.string()),
     motherNumbers: Joi.array().items(Joi.string()),
     email: Joi.string().email().required(),
