@@ -43,6 +43,10 @@ const debounce = (func, wait) => {
 }
 
 const CreateStudent = () => {
+  // Add these new state variables
+  const [editModal, setEditModal] = useState({ show: false, student: null })
+  const [deleteModal, setDeleteModal] = useState({ show: false, student: null })
+
   const [students, setStudents] = useState([])
   const [mentors, setMentors] = useState([])
   const [subjects, setSubjects] = useState({ main: [], elective: [] })
@@ -53,7 +57,6 @@ const CreateStudent = () => {
   const [formData, setFormData] = useState({
     firstName: "",
     surname: "",
-    lastName: "",
     fatherName: "",
     motherName: "",
     fullName: "",
@@ -70,9 +73,9 @@ const CreateStudent = () => {
     aadharNumber: "",
     panNumber: "",
     mobileNumber: "",
-    alternateNumbers: "",
-    fatherNumbers: "",
-    motherNumbers: "",
+    alternateNumbers: [], // Initialize as empty array instead of empty string
+    fatherNumbers: [],   // Also make this an array
+    motherNumbers: [],   // And this
     fatherOccupation: "",
     motherOccupation: "",
     familyAnnualIncome: "",
@@ -297,12 +300,21 @@ const CreateStudent = () => {
   }
 
   const handlePhoneNumberChange = (e, field) => {
-    const value = e.target.value
-    setFormData((prev) => ({
-      ...prev,
-      [field]: value,
-    }))
-  }
+    const value = e.target.value;
+    if (field === 'mobileNumber') {
+      setFormData(prev => ({
+        ...prev,
+        [field]: value
+      }));
+    } else {
+      // For alternateNumbers, fatherNumbers, and motherNumbers, split by comma and trim
+      const numbersArray = value.split(',').map(num => num.trim()).filter(num => num);
+      setFormData(prev => ({
+        ...prev,
+        [field]: numbersArray
+      }));
+    }
+  };
 
   // Add validation functions for Aadhar and PAN
   const validateAadhar = (aadhar) => {
@@ -315,7 +327,7 @@ const CreateStudent = () => {
 
   // Simplify form validation to only check required fields
   const validateForm = () => {
-    const requiredFields = ['firstName', 'lastName', 'fatherName', 'email', 'mobileNumber', 'rollNumber', 'username', 'password'];
+    const requiredFields = ['firstName', 'surName', 'fatherName', 'email', 'mobileNumber', 'rollNumber', 'username', 'password'];
     const errors = {};
 
     requiredFields.forEach(field => {
@@ -328,7 +340,7 @@ const CreateStudent = () => {
     return Object.keys(errors).length === 0;
   };
 
-  const handleCreateStudent = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!validateForm()) {
@@ -338,114 +350,104 @@ const CreateStudent = () => {
 
     setIsLoading(true);
     try {
-      const headers = getAuthHeaders();
-      if (!headers) {
-        throw new Error("Authentication failed");
-      }
+      // Format subjects data with proper structure
+      const formattedSubjects = {
+        main: selectedMainSubjects.map(subject => ({
+          subject_id: subject.value,
+          subject_name: subject.label
+        })),
+        elective: selectedElectiveSubjects.map(subject => ({
+          subject_id: subject.value,
+          subject_name: subject.label
+        }))
+      };
 
-      // Simplify the student data structure to match backend expectations
+      // Prepare student data with all required fields
       const studentData = {
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        fullName: formData.fullName || `${formData.firstName} ${formData.lastName}`,
-        fatherName: formData.fatherName,
-        motherName: formData.motherName,
-        dob: formData.dob,
-        gender: formData.gender,
-        placeOfBirth: formData.placeOfBirth,
-        motherTongue: formData.motherTongue,
-        bloodGroup: formData.bloodGroup,
-        nationality: formData.nationality,
-        religion: formData.religion,
-        caste: formData.caste,
-        category: formData.category,
-        mobileNumber: formData.mobileNumber,
-        email: formData.email,
-        mentor_id: formData.mentor_id,
-        universityRollNumber: formData.universityRollNumber,
-        rollNumber: formData.rollNumber,
+        ...formData,
+        subjects: formattedSubjects,
         branch_id: formData.branch,
         year_id: formData.year,
         batch_id: formData.batch,
         division_id: formData.division,
-        username: formData.username,
-        password: formData.password,
-        designation_id: formData.designation_id || "6774dee57bac06f6a97757ff", // Default student designation
-        subjects: {
-          main: formData.subjects.main,
-          elective: formData.subjects.elective
-        }
+        designation_id: formData.designation === 'student' ?
+          'YOUR_DEFAULT_STUDENT_DESIGNATION_ID' :
+          'YOUR_DEFAULT_OTHER_DESIGNATION_ID'
       };
+
+      console.log('Submitting student data:', studentData);
 
       const response = await axios.post(
         "http://localhost:5000/api/student-registration/register",
         studentData,
-        headers
+        getAuthHeaders()
       );
 
-      toast.success("Student created successfully");
-      // Reset form after successful submission
-      setFormData({
-        firstName: "",
-        surname: "",
-        lastName: "",
-        fatherName: "",
-        motherName: "",
-        fullName: "",
-        dob: "",
-        gender: "",
-        age: "",
-        placeOfBirth: "",
-        motherTongue: "",
-        bloodGroup: "",
-        nationality: "indian",
-        religion: "",
-        caste: "",
-        category: "",
-        aadharNumber: "",
-        panNumber: "",
-        mobileNumber: "",
-        alternateNumbers: "",
-        fatherNumbers: "",
-        motherNumbers: "",
-        fatherOccupation: "",
-        motherOccupation: "",
-        familyAnnualIncome: "",
-        email: "",
-        permanentAddress: {
-          line1: "",
-          line2: "",
-          line3: "",
-          line4: "",
-        },
-        temporaryAddress: {
-          line1: "",
-          line2: "",
-          line3: "",
-          line4: "",
-        },
-        mentor_id: "",
-        universityRollNumber: "",
-        universityAdditionalNumber: "",
-        rollNumber: "",
-        branch: "",
-        year: "",
-        batch: "",
-        division: "",
-        username: "",
-        password: "",
-        suggestedUsernames: [],
-        designation: "student", // Default value
-        documentsComplete: "",
-        remarks: "",
-        subjects: {
-          main: [],
-          elective: [],
-        },
-      });
+      if (response.data) {
+        toast.success("Student registered successfully with subject enrollments");
+        // Reset form and selected subjects
+        setFormData({
+          firstName: "",
+          surname: "",
+          fatherName: "",
+          motherName: "",
+          fullName: "",
+          dob: "",
+          gender: "",
+          age: "",
+          placeOfBirth: "",
+          motherTongue: "",
+          bloodGroup: "",
+          nationality: "indian",
+          religion: "",
+          caste: "",
+          category: "",
+          aadharNumber: "",
+          panNumber: "",
+          mobileNumber: "",
+          alternateNumbers: [],
+          fatherNumbers: [],
+          motherNumbers: "",
+          fatherOccupation: "",
+          motherOccupation: "",
+          familyAnnualIncome: "",
+          email: "",
+          permanentAddress: {
+            line1: "",
+            line2: "",
+            line3: "",
+            line4: "",
+          },
+          temporaryAddress: {
+            line1: "",
+            line2: "",
+            line3: "",
+            line4: "",
+          },
+          mentor_id: "",
+          universityRollNumber: "",
+          universityAdditionalNumber: "",
+          rollNumber: "",
+          branch: "",
+          year: "",
+          batch: "",
+          division: "",
+          username: "",
+          password: "",
+          suggestedUsernames: [],
+          designation: "student", // Default value
+          documentsComplete: "",
+          remarks: "",
+          subjects: {
+            main: [],
+            elective: [],
+          },
+        });
+        setSelectedMainSubjects([]);
+        setSelectedElectiveSubjects([]);
+      }
     } catch (error) {
-      const errorMessage =
-        error.response?.data?.message || "Error creating student";
+      const errorMessage = error.response?.data?.message || "Error creating student";
       toast.error(errorMessage);
       console.error("Error creating student:", error);
     } finally {
@@ -517,15 +519,15 @@ const CreateStudent = () => {
   }
 
   // Add function to generate username suggestions
-  const generateUsernameSuggestions = (firstName, lastName, rollNumber) => {
-    if (!firstName || !lastName || !rollNumber) return []
+  const generateUsernameSuggestions = (firstName, surName, rollNumber) => {
+    if (!firstName || !surName || !rollNumber) return []
 
     const suggestions = [
       `${firstName.toLowerCase()}_${rollNumber}`,
-      `${firstName.toLowerCase()}${lastName.toLowerCase()}`,
-      `${firstName.charAt(0).toLowerCase()}${lastName.toLowerCase()}${rollNumber}`,
+      `${firstName.toLowerCase()}${surName.toLowerCase()}`,
+      `${firstName.charAt(0).toLowerCase()}${surName.toLowerCase()}${rollNumber}`,
       `${rollNumber}_${firstName.toLowerCase()}`,
-      `${firstName.toLowerCase()}${lastName.charAt(0).toLowerCase()}${rollNumber}`,
+      `${firstName.toLowerCase()}${surName.charAt(0).toLowerCase()}${rollNumber}`,
     ]
 
     return suggestions.map((s) => s.replace(/\s+/g, ''))
@@ -536,7 +538,7 @@ const CreateStudent = () => {
     const rollNumber = e.target.value
     const suggestions = generateUsernameSuggestions(
       formData.firstName,
-      formData.lastName,
+      formData.surName,
       rollNumber,
     )
 
@@ -617,22 +619,66 @@ const CreateStudent = () => {
 
   const [showCustomUsername, setShowCustomUsername] = useState(false)
 
-  const FathersNameInput = () => (
-    <div style={{ flex: 1 }}>
-      <CFormLabel>Father&apos;s Name *</CFormLabel>
-      <CFormInput
-        type="text"
-        value={formData.fatherName}
-        onChange={(e) => handleInputChange('fatherName', e.target.value)}
-        placeholder="Enter Father's name"
-        required
-        invalid={!!formErrors.fatherName}
-      />
-      {formErrors.fatherName && (
-        <div className="text-danger">{formErrors.fatherName}</div>
-      )}
-    </div>
-  );
+  // Add this useEffect to fetch students
+  useEffect(() => {
+    const fetchStudents = async () => {
+      setLoading(true)
+      try {
+        const response = await axios.get(
+          'http://localhost:5000/api/student-registration',
+          getAuthHeaders()
+        )
+        const sortedStudents = response.data.sort((a, b) =>
+          a.firstName.localeCompare(b.firstName)
+        )
+        setStudents(sortedStudents)
+      } catch (error) {
+        console.error('Error fetching students:', error)
+        if (error.response?.status === 401) {
+          window.location.href = '/login'
+        }
+        setError('Error fetching students: ' + (error.response?.data?.message || error.message))
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchStudents()
+  }, [])
+
+  // Add these new handler functions
+  const handleEdit = async () => {
+    try {
+      const response = await axios.put(
+        `http://localhost:5000/api/students/${editModal.student._id}`,
+        editModal.student,
+        getAuthHeaders()
+      )
+      // Update students list and sort
+      const updatedStudents = students
+        .map((s) => (s._id === editModal.student._id ? response.data : s))
+        .sort((a, b) => a.firstName.localeCompare(b.firstName))
+      setStudents(updatedStudents)
+      setEditModal({ show: false, student: null })
+      toast.success('Student updated successfully')
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Error updating student')
+    }
+  }
+
+  const handleDelete = async () => {
+    try {
+      await axios.delete(
+        `http://localhost:5000/api/students/${deleteModal.student._id}`,
+        getAuthHeaders()
+      )
+      setStudents(students.filter((s) => s._id !== deleteModal.student._id))
+      setDeleteModal({ show: false, student: null })
+      toast.success('Student deleted successfully')
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Error deleting student')
+    }
+  }
 
   return (
     <div className="p-4">
@@ -641,7 +687,7 @@ const CreateStudent = () => {
           <strong>Create Student</strong>
         </CCardHeader>
         <CCardBody>
-          <CForm onSubmit={handleCreateStudent}>
+          <CForm onSubmit={handleSubmit}>
             {/* First Name and Surname side by side */}
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
@@ -662,21 +708,28 @@ const CreateStudent = () => {
                 <CFormLabel>Surname</CFormLabel>
                 <CFormInput
                   type="text"
-                  value={formData.lastName}
-                  onChange={(e) => handleInputChange('lastName', e.target.value)}
+                  value={formData.surName}
+                  onChange={(e) => handleInputChange('surName', e.target.value)}
                   placeholder="Enter Surname name"
                   required
-                  invalid={!!formErrors.lastName}
+                  invalid={!!formErrors.surName}
                 />
-                {formErrors.lastName && (
-                  <div className="text-danger">{formErrors.lastName}</div>
+                {formErrors.surName && (
+                  <div className="text-danger">{formErrors.surName}</div>
                 )}
               </div>
             </div>
 
-            {/* Father's and Mother's name side by side */}
             <div className="d-flex gap-3 mb-3">
-              <FathersNameInput />
+              <div style={{ flex: 1 }}>
+                <CFormLabel>Father&apos;s Name</CFormLabel>
+                <CFormInput
+                  type="text"
+                  value={formData.fatherName}
+                  onChange={(e) => handleInputChange('fatherName', e.target.value)}
+                  placeholder="Enter Father's name"
+                />
+              </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>Mother&apos;s Name</CFormLabel>
                 <CFormInput
@@ -878,7 +931,7 @@ const CreateStudent = () => {
               <CFormLabel>Student Alternate Mobile Numbers</CFormLabel>
               <CFormInput
                 type="text"
-                value={formData.alternateNumbers}
+                value={formData.alternateNumbers.join(', ')} // Join array with commas for display
                 onChange={(e) => handlePhoneNumberChange(e, 'alternateNumbers')}
                 placeholder="91XXXXXXXXXX, 91XXXXXXXXXX"
               />
@@ -898,7 +951,7 @@ const CreateStudent = () => {
               <CFormLabel>Father&apos;s Mobile Numbers</CFormLabel>
               <CFormInput
                 type="text"
-                value={formData.fatherNumbers}
+                value={formData.fatherNumbers.join(', ')}
                 onChange={(e) => handlePhoneNumberChange(e, 'fatherNumbers')}
                 placeholder="91XXXXXXXXXX, 91XXXXXXXXXX"
               />
@@ -908,7 +961,7 @@ const CreateStudent = () => {
               <CFormLabel>Mother&apos;s Mobile Numbers</CFormLabel>
               <CFormInput
                 type="text"
-                value={formData.motherNumbers}
+                value={formData.motherNumbers.join(', ')}
                 onChange={(e) => handlePhoneNumberChange(e, 'motherNumbers')}
                 placeholder="91XXXXXXXXXX, 91XXXXXXXXXX"
               />
@@ -1271,6 +1324,115 @@ const CreateStudent = () => {
           </CForm>
         </CCardBody>
       </CCard>
+
+      {/* Add this new section to display students list */}
+      <CCard className="mt-4">
+        <CCardHeader><strong>Students List</strong></CCardHeader>
+        <CCardBody>
+          {loading ? (
+            <CSpinner />
+          ) : error ? (
+            <CAlert color="danger">{error}</CAlert>
+          ) : (
+            <CTable>
+              <CTableHead>
+                <CTableRow>
+                  <CTableHeaderCell>Name</CTableHeaderCell>
+                  <CTableHeaderCell>Roll Number</CTableHeaderCell>
+                  <CTableHeaderCell>Branch</CTableHeaderCell>
+                  <CTableHeaderCell>Actions</CTableHeaderCell>
+                </CTableRow>
+              </CTableHead>
+              <CTableBody>
+                {students.map((student) => (
+                  <CTableRow key={student._id}>
+                    <CTableDataCell>
+                      {`${student.firstName} ${student.surName}`}
+                    </CTableDataCell>
+                    <CTableDataCell>{student.rollNumber}</CTableDataCell>
+                    <CTableDataCell>{student.branch}</CTableDataCell>
+                    <CTableDataCell>
+                      <div className="d-flex gap-2">
+                        <CButton
+                          color="info"
+                          size="sm"
+                          onClick={() => setEditModal({ show: true, student })}
+                        >
+                          Edit
+                        </CButton>
+                        <CButton
+                          color="danger"
+                          size="sm"
+                          onClick={() => setDeleteModal({ show: true, student })}
+                        >
+                          Delete
+                        </CButton>
+                      </div>
+                    </CTableDataCell>
+                  </CTableRow>
+                ))}
+              </CTableBody>
+            </CTable>
+          )}
+        </CCardBody>
+      </CCard>
+
+      <CModal
+        visible={editModal.show}
+        onClose={() => setEditModal({ show: false, student: null })}
+        size="lg"
+      >
+        <CModalHeader closeButton>Edit Student</CModalHeader>
+        <CModalBody>
+          {editModal.student && (
+            <CForm>
+              {/* Add form fields similar to create form but populated with editModal.student data */}
+              <div className="d-flex gap-3 mb-3">
+                <div style={{ flex: 1 }}>
+                  <CFormLabel>First Name</CFormLabel>
+                  <CFormInput
+                    type="text"
+                    value={editModal.student.firstName}
+                    onChange={(e) => setEditModal(prev => ({
+                      ...prev,
+                      student: { ...prev.student, firstName: e.target.value }
+                    }))}
+                  />
+                </div>
+                {/* Add other fields as needed */}
+              </div>
+            </CForm>
+          )}
+        </CModalBody>
+        <CModalFooter></CModalFooter>
+          <CButton color="secondary" onClick={() => setEditModal({ show: false, student: null })}>
+            Cancel
+          </CButton>
+          <CButton color="primary" onClick={handleEdit}>
+            Save Changes
+          </CButton>
+      </CModal>
+
+      {/* Delete Modal */}
+      <CModal
+        visible={deleteModal.show}
+        onClose={() => setDeleteModal({ show: false, student: null })}
+      >
+        <CModalHeader closeButton>Confirm Delete</CModalHeader>
+        <CModalBody>
+          Are you sure you want to delete the student &quot;
+          {`${deleteModal.student?.firstName} ${deleteModal.student?.surName}`}
+          &quot;?
+        </CModalBody>
+        <CModalFooter>
+          <CButton color="secondary" onClick={() => setDeleteModal({ show: false, student: null })}>
+            Cancel
+          </CButton>
+          <CButton color="danger" onClick={handleDelete}>
+            Delete
+          </CButton>
+        </CModalFooter>
+      </CModal>
     </div>
   )
 }
