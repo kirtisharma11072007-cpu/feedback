@@ -27,18 +27,8 @@ export const validateStudentRegistration = (req, res, next) => {
     fatherOccupation: Joi.string(),
     motherOccupation: Joi.string(),
     familyAnnualIncome: Joi.number(),
-    permanentAddress: Joi.object({
-      line1: Joi.string(),
-      line2: Joi.string(),
-      line3: Joi.string(),
-      line4: Joi.string()
-    }),
-    temporaryAddress: Joi.object({
-      line1: Joi.string(),
-      line2: Joi.string(),
-      line3: Joi.string(),
-      line4: Joi.string()
-    }),
+    permanentAddress: Joi.string().required(),
+    temporaryAddress: Joi.string().required(),
     mentor_id: Joi.string().required(),
     universityRollNumber: Joi.string().required(),
     universityAdditionalNumber: Joi.string(),

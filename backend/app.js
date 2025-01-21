@@ -15,6 +15,7 @@ import allocationRoutes from './routes/allocation.routes.js';
 import questionRoutes from './routes/question.routes.js';
 import institution from './routes/institution.routes.js';
 import studentRegistrationRoutes from './routes/studentRegistration.routes.js';
+import designationRoutes from './routes/designation.routes.js';
 
 import connectDB from "./config/db.js";
 
@@ -50,6 +51,7 @@ app.use('/api/divisions', divisionRoutes);
 app.use('/api/questions', questionRoutes);
 app.use('/api/institution', institution);
 app.use('/api/student-registration', studentRegistrationRoutes);
+app.use('/api/designations', designationRoutes);
 
 connectDB();
 

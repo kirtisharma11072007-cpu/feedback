@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { Student, Teacher } from "../models/Registers.model.js";
 import { initializeMetadata, updateDocumentMetadata } from "./metadata.controller.js";
-import Designation from "../models/Designation.model..js"
+import Designation from "../models/Designation.model.js"
 export const createRegister = async (req, res) => {
     try {
         const {

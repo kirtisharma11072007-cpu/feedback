@@ -4,7 +4,7 @@ const Schema = mongoose.Schema;
 
 const studentRegistrationSchema = new Schema({
     firstName: { type: String, required: true },
-    surName: { type: String, required: true }, // Changed from SurName to surName
+    surName: { type: String, required: true },
     fatherName: { type: String, required: true },
     motherName: String,
     fullName: { type: String, required: true },
@@ -68,21 +68,9 @@ const studentRegistrationSchema = new Schema({
     motherOccupation: String,
     familyAnnualIncome: Number,
 
-    // Address
-    permanentAddress: {
-        line1: String,
-        line2: String,
-        line3: String,
-        line4: String
-    },
-    temporaryAddress: {
-        line1: String,
-        line2: String,
-        line3: String,
-        line4: String
-    },
+    permanentAddress:  String ,
+    temporaryAddress:  String ,
 
-    // Academic Details
     mentor_id: { type: Schema.Types.ObjectId, ref: 'Teacher', required: true },
     universityRollNumber: { type: String, required: true, unique: true },
     universityAdditionalNumber: String,
@@ -91,12 +79,9 @@ const studentRegistrationSchema = new Schema({
     year_id: { type: Schema.Types.ObjectId, ref: 'Year', required: true },
     batch_id: { type: Schema.Types.ObjectId, ref: 'Batch', required: true },
     division_id: { type: Schema.Types.ObjectId, ref: 'Division', required: true },
-
-    // Login Details
     username: { type: String, required: true, unique: true },
     password: { type: String, required: true },
 
-    // Subjects
     subjects: {
         main: [{
             subject_id: { type: Schema.Types.ObjectId, ref: 'Subject', required: true },
@@ -108,7 +93,6 @@ const studentRegistrationSchema = new Schema({
         }]
     },
 
-    // Status and Metadata
     designation_id: { type: Schema.Types.ObjectId, ref: 'Designation', required: true },
     documentsComplete: {
         type: String,
@@ -116,14 +100,7 @@ const studentRegistrationSchema = new Schema({
     remarks: String,
 });
 
-// Add commonOptionsSchema
 studentRegistrationSchema.add(commonOptionsSchema);
-
-// Add indexes for frequently queried fields
-studentRegistrationSchema.index({ username: 1 }, { unique: true });
-studentRegistrationSchema.index({ universityRollNumber: 1 }, { unique: true });
-studentRegistrationSchema.index({ rollNumber: 1 }, { unique: true });
-studentRegistrationSchema.index({ email: 1 }, { unique: true });
 
 const StudentRegistration = mongoose.model('StudentRegistration', studentRegistrationSchema);
 export default StudentRegistration;

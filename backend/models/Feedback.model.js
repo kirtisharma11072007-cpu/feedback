@@ -63,7 +63,6 @@ const FeedbackSchema = new mongoose.Schema({
   deletion_reason: String
 });
 
-// Add an index for efficient querying by subject and teacher combination
 FeedbackSchema.index({ 'feedback.subject_id': 1, 'feedback.teacher_id': 1 });
 
 const Feedback = mongoose.model("Feedback", FeedbackSchema);

@@ -165,30 +165,6 @@ export const checkUsername = async (req, res) => {
   }
 };
 
-// export const getStudentByRollNumber = async (req, res) => {
-//   try {
-//     const student = await StudentRegistration.findOne({ rollNumber: req.params.rollNumber })
-//       .select('-password')
-//       .populate('mentor_id', 'name')
-//       .populate('branch_id', 'name')
-//       .populate('year_id', 'name')
-//       .populate('batch_id', 'name')
-//       .populate('division_id', 'name')
-//       .populate('designation_id', 'name');
-
-//     if (!student) {
-//       return res.status(404).json({ message: 'Student not found' });
-//     }
-
-//     res.json(student);
-//   } catch (error) {
-//     res.status(500).json({
-//       message: 'Error fetching student details',
-//       error: error.message
-//     });
-//   }
-// };
-
 export const getAllStudents = async (req, res) => {
   try {
     const students = await StudentRegistration.find({ is_deleted: false })
@@ -251,20 +227,37 @@ export const deleteStudentRegistration = async (req, res) => {
 
     const updateData = {
       is_deleted: true,
+      is_disabled: true,
       deletion_date: new Date(),
       metadata: updateDocumentMetadata(req, student.metadata)
     };
 
-    const deletedStudent = await StudentRegistration.findByIdAndUpdate(
+    // Update student record
+    await StudentRegistration.findByIdAndUpdate(
+      id,
+      updateData,
+      { new: true }
+    );
+    await StudentRegistration.findByIdAndUpdate(
       id,
       updateData,
       { new: true }
     );
 
-    res.json({ message: 'Student registration deleted successfully' });
+    // Update associated subject enrollments
+    await SubjectEnrollment.updateMany(
+      { student_id: id },      {         is_deleted: true,        is_disabled: true,
+        deletion_date: new Date(),
+        metadata: updateDocumentMetadata(req, student.metadata)
+      }
+    );
+
+    res.json({ message: 'Student registration and enrollments deleted successfully' });
   } catch (error) {
+    console.error('Error in deleteStudentRegistration:', error);
     res.status(500).json({
       message: 'Error deleting student registration',
       error: error.message
     });
-  }};
+  }
+};
