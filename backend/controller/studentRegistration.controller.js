@@ -261,3 +261,100 @@ export const deleteStudentRegistration = async (req, res) => {
     });
   }
 };
+
+export const getStudentById = async (req, res) => {
+  try {
+    const student = await StudentRegistration.findById(req.params.id)
+      .populate('branch_id', 'name')
+      .populate('year_id', 'name')
+      .populate('division_id', 'name')
+      .populate('batch_id', 'name')
+      .populate({
+        path: 'mentor_id',
+        select: 'name designation_id',
+        populate: { path: 'designation_id', select: 'name' }
+      })
+      .populate('designation_id', 'name')
+      .select('-password');
+
+    if (!student) {
+      return res.status(404).json({ message: 'Student not found' });
+    }
+
+    res.json(student);
+  } catch (error) {
+    console.error('Error fetching student:', error);
+    res.status(500).json({ 
+      message: 'Error fetching student details',
+      error: error.message 
+    });
+  }
+};
+
+export const updateStudent = async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    // Validate student exists
+    const student = await StudentRegistration.findById(id);
+    if (!student) {
+      return res.status(404).json({ message: 'Student not found' });
+    }
+
+    // Handle password update if provided
+    const updateData = { ...req.body };
+    if (updateData.password) {
+      if (updateData.password.length < 6 || updateData.password.length > 12) {
+        return res.status(400).json({ 
+          message: 'Validation error', 
+          details: ['Password must be between 6 and 12 characters'] 
+        });
+      }
+      const salt = await bcrypt.genSalt(10);
+      updateData.password = await bcrypt.hash(updateData.password, salt);
+    } else {
+      delete updateData.password; // Don't update password if not provided
+    }
+
+    // Update metadata
+    updateData.metadata = updateDocumentMetadata(req, student.metadata);
+
+    // Update student
+    const updatedStudent = await StudentRegistration.findByIdAndUpdate(
+      id,
+      updateData,
+      { new: true }
+    )
+    .populate('branch_id', 'name')
+    .populate('year_id', 'name')
+    .populate('division_id', 'name')
+    .populate('batch_id', 'name')
+    .populate('mentor_id', 'name')
+    .select('-password');
+
+    if (req.body.subjects) {
+      // Update subject enrollments
+      await SubjectEnrollment.updateMany(
+        { student_id: id },
+        { is_deleted: true }
+      );
+
+      const academicDetails = {
+        branch_id: updateData.branch_id,
+        year_id: updateData.year_id,
+        batch_id: updateData.batch_id,
+        division_id: updateData.division_id
+      };
+
+      await createEnrollments(id, req.body.subjects, academicDetails, req);
+    }
+
+    res.json(updatedStudent);
+  } catch (error) {
+    console.error('Update error:', error);
+    res.status(500).json({
+      message: 'Error updating student',
+      error: error.message
+    });
+  }
+};

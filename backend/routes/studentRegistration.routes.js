@@ -2,10 +2,11 @@ import express from 'express';
 import { validateStudentRegistration } from '../middleware/validateStudent.js';
 import {
     registerStudent,
-    updateStudentRegistration,
     deleteStudentRegistration,
     checkUsername,
-    getAllStudents
+    getAllStudents,
+    getStudentById,
+    updateStudent
 } from '../controller/studentRegistration.controller.js';
 import authenticate from '../middleware/adminOnly.js';
 import StudentRegistration from '../models/StudentRegistration.model.js';
@@ -13,12 +14,6 @@ import StudentRegistration from '../models/StudentRegistration.model.js';
 const router = express.Router();
 
 router.get('/check-username/:username', checkUsername);
-
-router.get('/', authenticate, getAllStudents);
-router.post('/register', authenticate, validateStudentRegistration, registerStudent);
-router.delete('/:id', authenticate, deleteStudentRegistration);
-router.put('/:id', authenticate, validateStudentRegistration, updateStudentRegistration);
-router.delete('/:id', authenticate, deleteStudentRegistration);
 
 router.get('/search', authenticate, async (req, res) => {
   try {
@@ -41,19 +36,24 @@ router.get('/search', authenticate, async (req, res) => {
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
-    const [students, total] = await Promise.all([
-      StudentRegistration
-        .find(query)
-        .populate('branch_id', 'name')
-        .populate('year_id', 'name')
-        .populate('division_id', 'name')
-        .populate('batch_id', 'name')
-        .select('-password')
-        .skip(skip)
-        .limit(parseInt(limit))
-        .sort({ firstName: 1, surName: 1 }),
-      StudentRegistration.countDocuments(query)
-    ]);
+    const students = await StudentRegistration
+      .find(query)
+      .populate('branch_id', 'name')
+      .populate('year_id', 'name')
+      .populate('division_id', 'name')
+      .populate('batch_id', 'name')
+      .populate({
+        path: 'mentor_id',
+        select: 'name designation_id',
+        populate: { path: 'designation_id', select: 'name' }
+      })
+      .populate('designation_id', 'name')
+      .select('-password')
+      .skip(skip)
+      .limit(parseInt(limit))
+      .sort({ firstName: 1, surName: 1 });
+
+    const total = await StudentRegistration.countDocuments(query);
 
     res.json({
       students,
@@ -63,10 +63,17 @@ router.get('/search', authenticate, async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Error searching students:', error);    res.status(500).json({      message: 'Error searching students',      error: error.message
+    console.error('Error searching students:', error);    
+    res.status(500).json({      
+      message: 'Error searching students',      
+      error: error.message
     });
   }
 });
-
+router.get('/', authenticate, getAllStudents);
+router.get('/:id', authenticate, getStudentById);
+router.post('/register', authenticate, validateStudentRegistration, registerStudent);
+router.put('/update/:id', authenticate, validateStudentRegistration, updateStudent);
+router.delete('/:id', authenticate, deleteStudentRegistration);
 
 export default router;

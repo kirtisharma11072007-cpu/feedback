@@ -96,6 +96,8 @@ const studentRegistrationSchema = new Schema({
     designation_id: { type: Schema.Types.ObjectId, ref: 'Designation', required: true },
     documentsComplete: {
         type: String,
+        enum: ['completed', 'pending'], // Only allow these two values
+        required: true
     },
     remarks: String,
 });
