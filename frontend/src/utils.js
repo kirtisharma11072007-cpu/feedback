@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios from 'axios'
 
 const instance = axios.create({
   baseURL: 'http://localhost:5000',
@@ -6,8 +6,8 @@ const instance = axios.create({
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
-  }
-});
+  },
+})
 
 instance.interceptors.request.use(
   (config) => {
@@ -21,23 +21,29 @@ instance.interceptors.request.use(
   (error) => {
     return Promise.reject(error)
   },
-);
+)
 
-// Add interceptor for error handling
+// Update the response interceptor to handle token expiration
 instance.interceptors.response.use(
   (response) => response,
   (error) => {
-    console.error('API Error:', error);
-    if (!error.response) {
-      // Network or server error
-      console.error('Network Error - Please check if the backend server is running');
+    if (error.response?.status === 401 && error.response?.data?.message === 'Token expired') {
+      // Clear stored credentials
+      localStorage.removeItem('token')
+      localStorage.removeItem('user')
+      // Redirect to login with error message
+      window.location.href = '/login?error=Session expired. Please login again.'
+      return Promise.reject(error)
     }
-    return Promise.reject(error);
-  }
-);
+
+    // Handle other errors
+    console.error('API Error:', error)
+    return Promise.reject(error)
+  },
+)
 
 export const isFormValid = (subjects, selectedTeacher) => {
   return subjects.every((subject) => selectedTeacher[subject.subject_id])
 }
 
-export default instance;
+export default instance

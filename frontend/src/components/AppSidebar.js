@@ -8,6 +8,7 @@ import {
   CSidebarFooter,
   CSidebarHeader,
   CSidebarToggler,
+  CSpinner,
 } from '@coreui/react'
 import CIcon from '@coreui/icons-react'
 
@@ -47,9 +48,30 @@ const AppSidebar = () => {
       }}
     >
       <CSidebarHeader className="border-bottom">
-        <CSidebarBrand to="/">
-          <h3 className="m-0">{institution?.college_abbr || 'Loading...'}</h3>
-          <CIcon customClassName="sidebar-brand-narrow" icon={sygnet} height={32} />
+        <CSidebarBrand className="d-flex align-items-center justify-content-center" to="/">
+          {institution ? (
+            <div className="sidebar-brand-full text-center" style={{ minWidth: '180px' }}>
+              <h3
+                className="m-0 text-white fw-bold"
+                style={{ fontSize: '1.5rem', letterSpacing: '0.5px' }}
+              >
+                {institution.college_abbr}
+              </h3>
+              {institution.college_name && (
+                <small className="text-light opacity-75 d-block" style={{ fontSize: '0.7rem' }}>
+                  {institution.college_name}
+                </small>
+              )}
+            </div>
+          ) : (
+            <div
+              className="d-flex align-items-center justify-content-center"
+              style={{ minHeight: '60px' }}
+            >
+              <CSpinner color="light" size="sm" />
+            </div>
+          )}
+          <CIcon customClassName="sidebar-brand-narrow d-none" icon={sygnet} height={32} />
         </CSidebarBrand>
         <CCloseButton
           className="d-lg-none"

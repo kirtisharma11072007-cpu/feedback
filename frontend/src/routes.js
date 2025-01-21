@@ -17,6 +17,7 @@ const Subject = React.lazy(() => import('./components/CreateSubject'))
 const Teacher = React.lazy(() => import('./components/CreateTeacher'))
 const Question = React.lazy(() => import('./components/CreateQuestion'))
 const Student = React.lazy(() => import('./components/CreateStudent'))
+const StudentSearch = React.lazy(() => import('./components/StudentSearch'))
 
 // Base
 const Accordion = React.lazy(() => import('./views/base/accordion/Accordion'))
@@ -86,6 +87,7 @@ const routes = [
   { path: '/teacher', name: ' Teacher', element: Teacher },
   { path: '/question', name: ' Question', element: Question },
   { path: '/student', name: 'Student', element: Student },
+  { path: '/student-search', name: 'Student Search', element: StudentSearch },
   { path: '/base/accordion', name: 'Accordion', element: Accordion },
   { path: '/base/breadcrumbs', name: 'Breadcrumbs', element: Breadcrumbs },
   { path: '/base/cards', name: 'Cards', element: Cards },

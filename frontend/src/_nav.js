@@ -1,6 +1,24 @@
 import React from 'react'
 import CIcon from '@coreui/icons-react'
-import { cilDrop, cilPencil, cilSpeedometer } from '@coreui/icons'
+import {
+  cilSpeedometer,
+  cilEducation,
+  cilList,
+  cilPeople,
+  cilNotes,
+  cilBriefcase,
+  cilLibrary,
+  cilPencil,
+  cilGroup,
+  cilUser,
+  cilCalendar,
+  cilBuilding,
+  cilRoom,
+  cilSearch,
+  cilTrash,
+  cilChart,
+  cilLightbulb,
+} from '@coreui/icons'
 import { CNavItem } from '@coreui/react'
 
 const _nav = [
@@ -18,91 +36,97 @@ const _nav = [
     component: CNavItem,
     name: 'Allocation',
     to: '/allocation',
-    icon: <CIcon icon={cilDrop} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilBriefcase} customClassName="nav-icon" />,
   },
   {
     component: CNavItem,
     name: 'View Allocations',
     to: '/view-allocation',
-    icon: <CIcon icon={cilDrop} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilList} customClassName="nav-icon" />,
   },
   {
     component: CNavItem,
     name: 'Faculty Feedback',
     to: '/faculty-feedback',
-    icon: <CIcon icon={cilDrop} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilNotes} customClassName="nav-icon" />,
   },
   {
     component: CNavItem,
     name: 'Justified Report',
     to: '/justified-report',
-    icon: <CIcon icon={cilDrop} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilChart} customClassName="nav-icon" />,
   },
   {
     component: CNavItem,
     name: 'Suggestions Report',
     to: '/suggestions-report',
-    icon: <CIcon icon={cilDrop} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilLightbulb} customClassName="nav-icon" />,
   },
   {
     component: CNavItem,
     name: 'Feedback Delete',
     to: '/feedback-delete',
-    icon: <CIcon icon={cilDrop} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilTrash} customClassName="nav-icon" />,
   },
   {
     component: CNavItem,
     name: 'Student Feedback List',
     to: '/student-feedback-list',
-    icon: <CIcon icon={cilDrop} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilList} customClassName="nav-icon" />,
   },
   {
     component: CNavItem,
     name: ' Branch',
     to: '/branch',
-    icon: <CIcon icon={cilDrop} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilBuilding} customClassName="nav-icon" />,
   },
   {
     component: CNavItem,
     name: 'Batch',
     to: '/batch',
-    icon: <CIcon icon={cilDrop} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilGroup} customClassName="nav-icon" />,
   },
   {
     component: CNavItem,
     name: ' Year',
     to: '/year',
-    icon: <CIcon icon={cilDrop} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilCalendar} customClassName="nav-icon" />,
   },
   {
     component: CNavItem,
     name: ' Division',
     to: '/division',
-    icon: <CIcon icon={cilDrop} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilRoom} customClassName="nav-icon" />,
   },
   {
     component: CNavItem,
     name: ' Teacher',
     to: '/teacher',
-    icon: <CIcon icon={cilDrop} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilPeople} customClassName="nav-icon" />,
   },
   {
     component: CNavItem,
     name: ' Subject',
     to: '/subject',
-    icon: <CIcon icon={cilDrop} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilLibrary} customClassName="nav-icon" />,
   },
   {
     component: CNavItem,
     name: ' Question',
     to: '/question',
-    icon: <CIcon icon={cilDrop} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilPencil} customClassName="nav-icon" />,
   },
   {
     component: CNavItem,
     name: ' Student',
     to: '/student',
-    icon: <CIcon icon={cilDrop} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilEducation} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
+    name: ' Search',
+    to: '/student-search',
+    icon: <CIcon icon={cilSearch} customClassName="nav-icon" />,
   },
 ]
 

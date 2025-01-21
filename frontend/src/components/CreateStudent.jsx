@@ -43,11 +43,6 @@ const debounce = (func, wait) => {
 }
 
 const CreateStudent = () => {
-  // Add these new state variables
-  const [editModal, setEditModal] = useState({ show: false, student: null })
-  const [deleteModal, setDeleteModal] = useState({ show: false, student: null })
-
-  const [students, setStudents] = useState([])
   const [mentors, setMentors] = useState([])
   const [subjects, setSubjects] = useState({ main: [], elective: [] })
   const [selectedMainSubjects, setSelectedMainSubjects] = useState([])
@@ -56,7 +51,7 @@ const CreateStudent = () => {
   const [isLoading, setIsLoading] = useState(false)
   const [formData, setFormData] = useState({
     firstName: "",
-    surname: "",
+    surName: "", // Changed from surname to surName to match backend
     fatherName: "",
     motherName: "",
     fullName: "",
@@ -73,43 +68,33 @@ const CreateStudent = () => {
     aadharNumber: "",
     panNumber: "",
     mobileNumber: "",
-    alternateNumbers: [], // Initialize as empty array instead of empty string
-    fatherNumbers: [],   // Also make this an array
-    motherNumbers: [],   // And this
+    alternateNumbers: [],
+    fatherNumbers: [],
+    motherNumbers: [],
     fatherOccupation: "",
     motherOccupation: "",
     familyAnnualIncome: "",
     email: "",
-    permanentAddress: {
-      line1: "",
-      line2: "",
-      line3: "",
-      line4: "",
-    },
-    temporaryAddress: {
-      line1: "",
-      line2: "",
-      line3: "",
-      line4: "",
-    },
+    permanentAddress: "",  // Changed to match backend model
+    temporaryAddress: "",  // Changed to match backend model
     mentor_id: "",
     universityRollNumber: "",
     universityAdditionalNumber: "",
     rollNumber: "",
-    branch: "",
-    year: "",
-    batch: "",
-    division: "",
+    branch_id: "", // Changed from branch to branch_id
+    year_id: "",   // Changed from year to year_id
+    batch_id: "",  // Changed from batch to batch_id
+    division_id: "", // Changed from division to division_id
     username: "",
     password: "",
-    suggestedUsernames: [],
-    designation: "student",
-    documentsComplete: "",
+    designation_id: "", // Changed from designation to designation_id
+    documentsComplete: "pending", // Set default value
     remarks: "",
     subjects: {
       main: [],
-      elective: [],
+      elective: []
     },
+    suggestedUsernames: [], // Add this line to initialize the array
   })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -121,7 +106,6 @@ const CreateStudent = () => {
   })
   const [isEditingUsername, setIsEditingUsername] = useState(false)
 
-  // Add category options
   const categories = [
     { value: 'general', label: 'General' },
     { value: 'obc', label: 'OBC' },
@@ -164,6 +148,7 @@ const CreateStudent = () => {
   const [divisionOptions, setDivisionOptions] = useState([])
   const [batchOptions, setBatchOptions] = useState([])
   const [yearOptions, setYearOptions] = useState([])
+  const [designationOptions, setDesignationOptions] = useState([])
 
   // Update the getAuthHeaders function to handle missing tokens
   const getAuthHeaders = () => {
@@ -181,7 +166,6 @@ const CreateStudent = () => {
     }
   }
 
-  // Add this helper function to handle API calls
   const makeAuthenticatedRequest = async (url) => {
     const headers = getAuthHeaders()
     if (!headers) return null
@@ -193,7 +177,6 @@ const CreateStudent = () => {
       console.error(`Error fetching from ${url}:`, error)
       if (error.response?.status === 400) {
         toast.error('Authentication failed. Please login again.')
-        // You might want to redirect to login page here
       } else {
         toast.error(`Failed to fetch data: ${error.message}`)
       }
@@ -293,65 +276,49 @@ const CreateStudent = () => {
     fetchYears()
   }, [])
 
-  // Add phone number validation function
-  const validatePhoneNumbers = (numbers) => {
-    const phoneArray = numbers.split(',').map((num) => num.trim())
-    return phoneArray.every((num) => /^91[0-9]{10}$/.test(num))
-  }
+  useEffect(() => {
+    const fetchDesignations = async () => {
+      try {
+        console.log('Starting to fetch designations...');
+        const response = await axios.get(
+          'http://localhost:5000/api/designations',
+          getAuthHeaders()
+        );
+        console.log('Raw designation data:', response.data);
+
+        if (response.data && Array.isArray(response.data)) {
+          const formattedDesignations = response.data.map(designation => ({
+            value: designation._id,
+            label: designation.name.charAt(0).toUpperCase() + designation.name.slice(1).toLowerCase()
+          }));
+          setDesignationOptions(formattedDesignations);
+        } else {
+          toast.error('Failed to load designations properly');
+        }
+      } catch (error) {
+        toast.error('Failed to fetch designations');
+      }
+    };
+    fetchDesignations();
+  }, [])
 
   const handlePhoneNumberChange = (e, field) => {
     const value = e.target.value;
-    if (field === 'mobileNumber') {
-      setFormData(prev => ({
-        ...prev,
-        [field]: value
-      }));
-    } else {
-      // For alternateNumbers, fatherNumbers, and motherNumbers, split by comma and trim
-      const numbersArray = value.split(',').map(num => num.trim()).filter(num => num);
-      setFormData(prev => ({
-        ...prev,
-        [field]: numbersArray
-      }));
-    }
-  };
-
-  // Add validation functions for Aadhar and PAN
-  const validateAadhar = (aadhar) => {
-    return /^\d{12}$/.test(aadhar)
-  }
-
-  const validatePAN = (pan) => {
-    return /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(pan)
-  }
-
-  // Simplify form validation to only check required fields
-  const validateForm = () => {
-    const requiredFields = ['firstName', 'surName', 'fatherName', 'email', 'mobileNumber', 'rollNumber', 'username', 'password'];
-    const errors = {};
-
-    requiredFields.forEach(field => {
-      if (!formData[field]?.trim()) {
-        errors[field] = 'This field is required';
-      }
-    });
-
-    setFormErrors(errors);
-    return Object.keys(errors).length === 0;
+    setFormData(prev => ({
+      ...prev,
+      [field]: field === 'mobileNumber' ? value : value.split(',').map(num => num.trim()).filter(num => num)
+    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (!validateForm()) {
-      toast.error("Please fill in all required fields");
-      return;
-    }
-
     setIsLoading(true);
     try {
-      // Format subjects data with proper structure
-      const formattedSubjects = {
+      // Create a copy of formData without suggestedUsernames
+      const { suggestedUsernames, ...studentData } = formData;
+
+      // Add subjects to the cleaned data
+      studentData.subjects = {
         main: selectedMainSubjects.map(subject => ({
           subject_id: subject.value,
           subject_name: subject.label
@@ -362,21 +329,6 @@ const CreateStudent = () => {
         }))
       };
 
-      // Prepare student data with all required fields
-      const studentData = {
-        ...formData,
-        subjects: formattedSubjects,
-        branch_id: formData.branch,
-        year_id: formData.year,
-        batch_id: formData.batch,
-        division_id: formData.division,
-        designation_id: formData.designation === 'student' ?
-          'YOUR_DEFAULT_STUDENT_DESIGNATION_ID' :
-          'YOUR_DEFAULT_OTHER_DESIGNATION_ID'
-      };
-
-      console.log('Submitting student data:', studentData);
-
       const response = await axios.post(
         "http://localhost:5000/api/student-registration/register",
         studentData,
@@ -384,11 +336,11 @@ const CreateStudent = () => {
       );
 
       if (response.data) {
-        toast.success("Student registered successfully with subject enrollments");
-        // Reset form and selected subjects
+        toast.success("Student registered successfully");
+        // Reset form (keep the suggestedUsernames array in the reset)
         setFormData({
           firstName: "",
-          surname: "",
+          surName: "", // Changed from surname to surName to match backend
           fatherName: "",
           motherName: "",
           fullName: "",
@@ -407,49 +359,40 @@ const CreateStudent = () => {
           mobileNumber: "",
           alternateNumbers: [],
           fatherNumbers: [],
-          motherNumbers: "",
+          motherNumbers: [],
           fatherOccupation: "",
           motherOccupation: "",
           familyAnnualIncome: "",
           email: "",
-          permanentAddress: {
-            line1: "",
-            line2: "",
-            line3: "",
-            line4: "",
-          },
-          temporaryAddress: {
-            line1: "",
-            line2: "",
-            line3: "",
-            line4: "",
-          },
+          permanentAddress: "",  // Changed to match backend model
+          temporaryAddress: "",  // Changed to match backend model
           mentor_id: "",
           universityRollNumber: "",
           universityAdditionalNumber: "",
           rollNumber: "",
-          branch: "",
-          year: "",
-          batch: "",
-          division: "",
+          branch_id: "", // Changed from branch to branch_id
+          year_id: "",   // Changed from year to year_id
+          batch_id: "",  // Changed from batch to batch_id
+          division_id: "", // Changed from division to division_id
           username: "",
           password: "",
-          suggestedUsernames: [],
-          designation: "student", // Default value
-          documentsComplete: "",
+          designation: "",
+          documentsComplete: "pending", // Set default value
           remarks: "",
           subjects: {
             main: [],
-            elective: [],
+            elective: []
           },
+          suggestedUsernames: [], // Keep this in the local state
         });
         setSelectedMainSubjects([]);
         setSelectedElectiveSubjects([]);
       }
     } catch (error) {
-      const errorMessage = error.response?.data?.message || "Error creating student";
+      const errorMessage = error.response?.data?.details?.join(', ') ||
+        error.response?.data?.message ||
+        "Error creating student";
       toast.error(errorMessage);
-      console.error("Error creating student:", error);
     } finally {
       setIsLoading(false);
     }
@@ -457,7 +400,19 @@ const CreateStudent = () => {
 
   // Optimized input handlers with validation
   const handleInputChange = useCallback((field, value) => {
-    setFormData(prev => ({ ...prev, [field]: value }))
+    setFormData(prev => {
+      if (field.includes('.')) {
+        const [parent, child] = field.split('.');
+        return {
+          ...prev,
+          [parent]: {
+            ...prev[parent],
+            [child]: value
+          }
+        };
+      }
+      return { ...prev, [field]: value };
+    });
     // Clear error when user starts typing
     if (formErrors[field]) {
       setFormErrors(prev => ({ ...prev, [field]: null }))
@@ -533,7 +488,6 @@ const CreateStudent = () => {
     return suggestions.map((s) => s.replace(/\s+/g, ''))
   }
 
-  // Modify existing handler for roll number change
   const handleRollNumberChange = (e) => {
     const rollNumber = e.target.value
     const suggestions = generateUsernameSuggestions(
@@ -549,7 +503,6 @@ const CreateStudent = () => {
     }))
   }
 
-  // Custom styles for Select components
   const customStyles = {
     control: (base) => ({
       ...base,
@@ -561,7 +514,6 @@ const CreateStudent = () => {
     }),
   }
 
-  // Custom NoOptionsMessage component
   const NoOptionsMessage = (props) => {
     return (
       <components.NoOptionsMessage {...props}>
@@ -604,13 +556,11 @@ const CreateStudent = () => {
     }
   };
 
-  // Add debounced version of the check
   const debouncedCheckUsername = React.useCallback(
     debounce((username) => checkUsernameAvailability(username), 500),
     []
   )
 
-  // Modify the username handling
   const handleUsernameChange = (e) => {
     const value = e.target.value
     setFormData(prev => ({ ...prev, username: value }))
@@ -618,67 +568,6 @@ const CreateStudent = () => {
   }
 
   const [showCustomUsername, setShowCustomUsername] = useState(false)
-
-  // Add this useEffect to fetch students
-  useEffect(() => {
-    const fetchStudents = async () => {
-      setLoading(true)
-      try {
-        const response = await axios.get(
-          'http://localhost:5000/api/student-registration',
-          getAuthHeaders()
-        )
-        const sortedStudents = response.data.sort((a, b) =>
-          a.firstName.localeCompare(b.firstName)
-        )
-        setStudents(sortedStudents)
-      } catch (error) {
-        console.error('Error fetching students:', error)
-        if (error.response?.status === 401) {
-          window.location.href = '/login'
-        }
-        setError('Error fetching students: ' + (error.response?.data?.message || error.message))
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchStudents()
-  }, [])
-
-  // Add these new handler functions
-  const handleEdit = async () => {
-    try {
-      const response = await axios.put(
-        `http://localhost:5000/api/students/${editModal.student._id}`,
-        editModal.student,
-        getAuthHeaders()
-      )
-      // Update students list and sort
-      const updatedStudents = students
-        .map((s) => (s._id === editModal.student._id ? response.data : s))
-        .sort((a, b) => a.firstName.localeCompare(b.firstName))
-      setStudents(updatedStudents)
-      setEditModal({ show: false, student: null })
-      toast.success('Student updated successfully')
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Error updating student')
-    }
-  }
-
-  const handleDelete = async () => {
-    try {
-      await axios.delete(
-        `http://localhost:5000/api/students/${deleteModal.student._id}`,
-        getAuthHeaders()
-      )
-      setStudents(students.filter((s) => s._id !== deleteModal.student._id))
-      setDeleteModal({ show: false, student: null })
-      toast.success('Student deleted successfully')
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Error deleting student')
-    }
-  }
 
   return (
     <div className="p-4">
@@ -697,12 +586,7 @@ const CreateStudent = () => {
                   value={formData.firstName}
                   onChange={(e) => handleInputChange('firstName', e.target.value)}
                   placeholder="Enter first name"
-                  required
-                  invalid={!!formErrors.firstName}
-                />
-                {formErrors.firstName && (
-                  <div className="text-danger">{formErrors.firstName}</div>
-                )}
+                  required />
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>Surname</CFormLabel>
@@ -711,12 +595,7 @@ const CreateStudent = () => {
                   value={formData.surName}
                   onChange={(e) => handleInputChange('surName', e.target.value)}
                   placeholder="Enter Surname name"
-                  required
-                  invalid={!!formErrors.surName}
-                />
-                {formErrors.surName && (
-                  <div className="text-danger">{formErrors.surName}</div>
-                )}
+                  required />
               </div>
             </div>
 
@@ -727,8 +606,7 @@ const CreateStudent = () => {
                   type="text"
                   value={formData.fatherName}
                   onChange={(e) => handleInputChange('fatherName', e.target.value)}
-                  placeholder="Enter Father's name"
-                />
+                  placeholder="Enter Father's name" />
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>Mother&apos;s Name</CFormLabel>
@@ -736,8 +614,7 @@ const CreateStudent = () => {
                   type="text"
                   value={formData.motherName}
                   onChange={(e) => handleInputChange('motherName', e.target.value)}
-                  placeholder="Enter Mother's name"
-                />
+                  placeholder="Enter Mother's name" />
               </div>
             </div>
 
@@ -748,8 +625,7 @@ const CreateStudent = () => {
                 value={formData.fullName}
                 onChange={(e) => handleInputChange('fullName', e.target.value)}
                 placeholder="Enter full name"
-                required
-              />
+                required />
             </div>
 
             {/* Stack DOB, Gender, Age, Religion, Caste, Category in one line */}
@@ -761,8 +637,7 @@ const CreateStudent = () => {
                     type="date"
                     value={formData.dob}
                     onChange={handleDOBChange}
-                    required
-                  />
+                    required />
                 </div>
                 <div style={{ flex: 1 }}>
                   <CFormLabel>Gender</CFormLabel>
@@ -784,8 +659,7 @@ const CreateStudent = () => {
                     type="text"
                     value={formData.age}
                     readOnly
-                    placeholder="Auto calculated"
-                  />
+                    placeholder="Auto calculated" />
                 </div>
               </div>
               <div className="d-flex gap-3 mb-3">
@@ -796,8 +670,7 @@ const CreateStudent = () => {
                     value={formData.placeOfBirth}
                     onChange={(e) => handleInputChange('placeOfBirth', e.target.value)}
                     placeholder="Enter place of birth"
-                    required
-                  />
+                    required />
                 </div>
                 <div style={{ flex: 1 }}>
                   <CFormLabel>Mother Tongue</CFormLabel>
@@ -805,8 +678,7 @@ const CreateStudent = () => {
                     type="text"
                     value={formData.motherTongue}
                     onChange={(e) => handleInputChange('motherTongue', e.target.value)}
-                    placeholder="Enter mother tongue"
-                  />
+                    placeholder="Enter mother tongue" />
                 </div>
               </div>
 
@@ -861,8 +733,7 @@ const CreateStudent = () => {
                     type="text"
                     value={formData.caste}
                     onChange={(e) => handleInputChange('caste', e.target.value)}
-                    placeholder="Enter caste"
-                  />
+                    placeholder="Enter caste" />
                 </div>
                 <div style={{ flex: 1 }}>
                   <CFormLabel>Category</CFormLabel>
@@ -894,8 +765,7 @@ const CreateStudent = () => {
                     handleInputChange('aadharNumber', value)
                   }}
                   placeholder="Enter 12-digit Aadhar number"
-                  maxLength={12}
-                />
+                  maxLength={12} />
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>PAN Number</CFormLabel>
@@ -907,8 +777,7 @@ const CreateStudent = () => {
                     handleInputChange('panNumber', value)
                   }}
                   placeholder="Enter PAN number"
-                  maxLength={10}
-                />
+                  maxLength={10} />
               </div>
             </div>
 
@@ -919,12 +788,7 @@ const CreateStudent = () => {
                 value={formData.mobileNumber}
                 onChange={(e) => handlePhoneNumberChange(e, 'mobileNumber')}
                 placeholder="91XXXXXXXXXX"
-                required
-                invalid={!!formErrors.mobileNumber}
-              />
-              {formErrors.mobileNumber && (
-                <div className="text-danger">{formErrors.mobileNumber}</div>
-              )}
+                required />
             </div>
 
             <div className="mb-3">
@@ -933,8 +797,7 @@ const CreateStudent = () => {
                 type="text"
                 value={formData.alternateNumbers.join(', ')} // Join array with commas for display
                 onChange={(e) => handlePhoneNumberChange(e, 'alternateNumbers')}
-                placeholder="91XXXXXXXXXX, 91XXXXXXXXXX"
-              />
+                placeholder="91XXXXXXXXXX, 91XXXXXXXXXX" />
             </div>
             <div className="mb-3">
               <CFormLabel> SMS Number</CFormLabel>
@@ -943,8 +806,7 @@ const CreateStudent = () => {
                 value={formData.mobileNumber}
                 onChange={(e) => handlePhoneNumberChange(e, 'mobileNumber')}
                 placeholder="91XXXXXXXXXX, 91XXXXXXXXXX"
-                required
-              />
+                required />
             </div>
 
             <div className="mb-3">
@@ -953,8 +815,7 @@ const CreateStudent = () => {
                 type="text"
                 value={formData.fatherNumbers.join(', ')}
                 onChange={(e) => handlePhoneNumberChange(e, 'fatherNumbers')}
-                placeholder="91XXXXXXXXXX, 91XXXXXXXXXX"
-              />
+                placeholder="91XXXXXXXXXX, 91XXXXXXXXXX" />
             </div>
 
             <div className="mb-3">
@@ -963,8 +824,7 @@ const CreateStudent = () => {
                 type="text"
                 value={formData.motherNumbers.join(', ')}
                 onChange={(e) => handlePhoneNumberChange(e, 'motherNumbers')}
-                placeholder="91XXXXXXXXXX, 91XXXXXXXXXX"
-              />
+                placeholder="91XXXXXXXXXX, 91XXXXXXXXXX" />
             </div>
 
             {/* Replace the separate occupation and income fields with this single row */}
@@ -975,8 +835,7 @@ const CreateStudent = () => {
                   type="text"
                   value={formData.fatherOccupation}
                   onChange={(e) => handleInputChange('fatherOccupation', e.target.value)}
-                  placeholder="Enter father's occupation"
-                />
+                  placeholder="Enter father's occupation" />
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>Mother&apos;s Occupation</CFormLabel>
@@ -984,8 +843,7 @@ const CreateStudent = () => {
                   type="text"
                   value={formData.motherOccupation}
                   onChange={(e) => handleInputChange('motherOccupation', e.target.value)}
-                  placeholder="Enter mother's occupation"
-                />
+                  placeholder="Enter mother's occupation" />
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>Family Annual Income</CFormLabel>
@@ -994,8 +852,7 @@ const CreateStudent = () => {
                   value={formData.familyAnnualIncome}
                   onChange={(e) => handleInputChange('familyAnnualIncome', e.target.value)}
                   placeholder="Enter family annual income"
-                  min="0"
-                />
+                  min="0" />
               </div>
             </div>
 
@@ -1006,65 +863,24 @@ const CreateStudent = () => {
                 value={formData.email}
                 onChange={(e) => handleInputChange('email', e.target.value)}
                 placeholder="Enter email address"
-                required
-                invalid={!!formErrors.email}
-              />
-              {formErrors.email && (
-                <div className="text-danger">{formErrors.email}</div>
-              )}
+                required />
             </div>
 
             {/* Replace existing address section with this enhanced version */}
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>Permanent Address</CFormLabel>
-                <div className="d-flex flex-column gap-2">
-                  <CFormInput
-                    value={formData.permanentAddress.line1}
-                    onChange={(e) => handleInputChange('permanentAddress.line1', e.target.value)}
-                    placeholder="House/Flat No., Building Name"
-                  />
-                  <CFormInput
-                    value={formData.permanentAddress.line2}
-                    onChange={(e) => handleInputChange('permanentAddress.line2', e.target.value)}
-                    placeholder="Street/Area/Locality"
-                  />
-                  <CFormInput
-                    value={formData.permanentAddress.line3}
-                    onChange={(e) => handleInputChange('permanentAddress.line3', e.target.value)}
-                    placeholder="City, State"
-                  />
-                  <CFormInput
-                    value={formData.permanentAddress.line4}
-                    onChange={(e) => handleInputChange('permanentAddress.line4', e.target.value)}
-                    placeholder="PIN Code"
-                  />
-                </div>
+                <CFormTextarea
+                  value={formData.permanentAddress}
+                  onChange={(e) => handleInputChange('permanentAddress', e.target.value)}
+                  rows={3} />
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>Temporary Address</CFormLabel>
-                <div className="d-flex flex-column gap-2">
-                  <CFormInput
-                    value={formData.temporaryAddress.line1}
-                    onChange={(e) => handleInputChange('temporaryAddress.line1', e.target.value)}
-                    placeholder="House/Flat No., Building Name"
-                  />
-                  <CFormInput
-                    value={formData.temporaryAddress.line2}
-                    onChange={(e) => handleInputChange('temporaryAddress.line2', e.target.value)}
-                    placeholder="Street/Area/Locality"
-                  />
-                  <CFormInput
-                    value={formData.temporaryAddress.line3}
-                    onChange={(e) => handleInputChange('temporaryAddress.line3', e.target.value)}
-                    placeholder="City, State"
-                  />
-                  <CFormInput
-                    value={formData.temporaryAddress.line4}
-                    onChange={(e) => handleInputChange('temporaryAddress.line4', e.target.value)}
-                    placeholder="PIN Code"
-                  />
-                </div>
+                <CFormTextarea
+                  value={formData.temporaryAddress}
+                  onChange={(e) => handleInputChange('temporaryAddress', e.target.value)}
+                  rows={3} />
               </div>
             </div>
 
@@ -1082,8 +898,7 @@ const CreateStudent = () => {
                 placeholder="Search and select mentor..."
                 noOptionsMessage={() => 'No matching mentors found'}
                 styles={customStyles}
-                components={{ NoOptionsMessage }}
-              />
+                components={{ NoOptionsMessage }} />
             </div>
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
@@ -1091,23 +906,17 @@ const CreateStudent = () => {
                 <CFormInput
                   type="text"
                   value={formData.universityRollNumber}
-                  onChange={(e) =>
-                    handleInputChange('universityRollNumber', e.target.value)
-                  }
+                  onChange={(e) => handleInputChange('universityRollNumber', e.target.value)}
                   placeholder="Enter university roll number"
-                  required
-                />
+                  required />
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>University Additional Number</CFormLabel>
                 <CFormInput
                   type="text"
                   value={formData.universityAdditionalNumber}
-                  onChange={(e) =>
-                    handleInputChange('universityAdditionalNumber', e.target.value)
-                  }
-                  placeholder="Enter additional university number"
-                />
+                  onChange={(e) => handleInputChange('universityAdditionalNumber', e.target.value)}
+                  placeholder="Enter additional university number" />
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>Roll Number</CFormLabel>
@@ -1116,12 +925,7 @@ const CreateStudent = () => {
                   value={formData.rollNumber}
                   onChange={handleRollNumberChange}
                   placeholder="Enter roll number"
-                  required
-                  invalid={!!formErrors.rollNumber}
-                />
-                {formErrors.rollNumber && (
-                  <div className="text-danger">{formErrors.rollNumber}</div>
-                )}
+                  required />
               </div>
             </div>
 
@@ -1136,8 +940,7 @@ const CreateStudent = () => {
                       value={formData.username}
                       onChange={handleUsernameChange}
                       placeholder="Enter custom username"
-                      required
-                    />
+                      required />
                   ) : (
                     <CFormSelect
                       value={formData.username}
@@ -1149,7 +952,7 @@ const CreateStudent = () => {
                       required
                     >
                       <option value="">Select a suggested username</option>
-                      {formData.suggestedUsernames.map((username, index) => (
+                      {(formData.suggestedUsernames || []).map((username, index) => (
                         <option key={index} value={username}>
                           {username}
                         </option>
@@ -1183,12 +986,7 @@ const CreateStudent = () => {
                   value={formData.password}
                   onChange={(e) => handleInputChange('password', e.target.value)}
                   placeholder="Enter password"
-                  required
-                  invalid={!!formErrors.password}
-                />
-                {formErrors.password && (
-                  <div className="text-danger">{formErrors.password}</div>
-                )}
+                  required />
               </div>
             </div>
 
@@ -1197,30 +995,26 @@ const CreateStudent = () => {
               <div style={{ flex: 1 }}>
                 <CFormLabel>Branch</CFormLabel>
                 <Select
-                  value={branchOptions.find((option) => option.value === formData.branch)}
-                  onChange={(selected) =>
-                    handleInputChange('branch', selected?.value || '')
-                  }
+                  value={branchOptions.find((option) => option.value === formData.branch_id)}
+                  onChange={(selected) => handleInputChange('branch_id', selected?.value || '')}
                   options={branchOptions}
                   isClearable
                   isSearchable
                   placeholder="Search branch..."
                   styles={customStyles}
-                  components={{ NoOptionsMessage }}
-                />
+                  components={{ NoOptionsMessage }} />
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>Year</CFormLabel>
                 <Select
-                  value={yearOptions.find((option) => option.value === formData.year)}
-                  onChange={(selected) => handleInputChange('year', selected?.value || '')}
+                  value={yearOptions.find((option) => option.value === formData.year_id)}
+                  onChange={(selected) => handleInputChange('year_id', selected?.value || '')}
                   options={yearOptions}
                   isClearable
                   isSearchable
                   placeholder="Search year..."
                   styles={customStyles}
-                  components={{ NoOptionsMessage }}
-                />
+                  components={{ NoOptionsMessage }} />
               </div>
             </div>
 
@@ -1229,45 +1023,59 @@ const CreateStudent = () => {
               <div style={{ flex: 1 }}>
                 <CFormLabel>Batch</CFormLabel>
                 <Select
-                  value={batchOptions.find((option) => option.value === formData.batch)}
-                  onChange={(selected) => handleInputChange('batch', selected?.value || '')}
+                  value={batchOptions.find((option) => option.value === formData.batch_id)}
+                  onChange={(selected) => handleInputChange('batch_id', selected?.value || '')}
                   options={batchOptions}
                   isClearable
                   isSearchable
                   placeholder="Search batch..."
                   styles={customStyles}
-                  components={{ NoOptionsMessage }}
-                />
+                  components={{ NoOptionsMessage }} />
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>Division</CFormLabel>
                 <Select
-                  value={divisionOptions.find((option) => option.value === formData.division)}
-                  onChange={(selected) => handleInputChange('division', selected?.value || '')}
+                  value={divisionOptions.find((option) => option.value === formData.division_id)}
+                  onChange={(selected) => handleInputChange('division_id', selected?.value || '')}
                   options={divisionOptions}
                   isClearable
                   isSearchable
                   placeholder="Search division..."
                   styles={customStyles}
-                  components={{ NoOptionsMessage }}
-                />
+                  components={{ NoOptionsMessage }} />
               </div>
             </div>
 
             {/* Designation and Documents Status in one line */}
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
-                <CFormLabel>Designation</CFormLabel>
-                <CFormSelect
-                  value={formData.designation}
-                  onChange={(e) => handleInputChange('designation', e.target.value)}
+                <CFormLabel>Designation *</CFormLabel>
+                <Select
+                  value={designationOptions.find(option => option.value === formData.designation_id)}
+                  onChange={(selected) => {
+                    console.log('Selected designation:', selected);
+                    handleInputChange('designation_id', selected?.value || '');
+                  }}
+                  options={designationOptions}
+                  isSearchable
                   required
-                >
-                  <option value="">Select Designation</option>
-                  <option value="student">Student</option>
-                  <option value="faculty">Faculty</option>
-                  <option value="admin">Admin</option>
-                </CFormSelect>
+                  placeholder="Select designation..."
+                  noOptionsMessage={() => 'No designations found'}
+                  styles={{
+                    ...customStyles,
+                    control: (base) => ({
+                      ...base,
+                      minHeight: '38px',
+                      border: formErrors.designation_id ? '1px solid red' : base.border
+                    })
+                  }}
+                />
+                {designationOptions.length === 0 && (
+                  <div className="text-muted small mt-1">Loading designations...</div>
+                )}
+                {formErrors.designation_id && (
+                  <div className="text-danger small mt-1">{formErrors.designation_id}</div>
+                )}
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>Documents Status</CFormLabel>
@@ -1276,7 +1084,6 @@ const CreateStudent = () => {
                   onChange={(e) => handleInputChange('documentsComplete', e.target.value)}
                   required
                 >
-                  <option value="">Select Status</option>
                   <option value="completed">Completed</option>
                   <option value="pending">Pending</option>
                 </CFormSelect>
@@ -1291,8 +1098,7 @@ const CreateStudent = () => {
                 onChange={(e) => handleInputChange('remarks', e.target.value)}
                 placeholder="Enter any remarks or comments"
                 rows={3}
-                style={{ resize: 'none' }}
-              />
+                style={{ resize: 'none' }} />
             </div>
 
             {/* Main and Elective Subjects */}
@@ -1310,130 +1116,34 @@ const CreateStudent = () => {
                 isSearchable
                 placeholder="Search and select main subjects..."
                 styles={customStyles}
-                components={{ NoOptionsMessage }}
-              />
+                components={{ NoOptionsMessage }} />
             </div>
 
             <div className="mb-3">
               <CFormLabel>Elective Subjects</CFormLabel>
-              <Select isMulti value={selectedElectiveSubjects} onChange={handleElectiveSubjectChange} options={subjects.elective?.map((subject) => ({ value: subject._id, label: subject.name, })) || []} isClearable isSearchable placeholder="Search and select elective subjects..." styles={customStyles} components={{ NoOptionsMessage }} />
+              <Select
+                isMulti
+                value={selectedElectiveSubjects}
+                onChange={handleElectiveSubjectChange}
+                options={subjects.elective?.map((subject) => ({
+                  value: subject._id,
+                  label: subject.name,
+                })) || []}
+                isClearable
+                isSearchable
+                placeholder="Search and select elective subjects..."
+                styles={customStyles}
+                components={{ NoOptionsMessage }}
+              />
             </div>
-            <CButton type="submit" color="primary" disabled={isLoading || Object.keys(formErrors).length > 0}>
-              {isLoading ? <CSpinner size="sm" /> : 'Create Student'}
-            </CButton>
+
+            <CButton type="submit" color="primary" disabled={isLoading || Object.keys(formErrors).length > 0}></CButton>            {isLoading ? <CSpinner size="sm" /> : 'Create Student'}
           </CForm>
         </CCardBody>
       </CCard>
-
-      {/* Add this new section to display students list */}
-      <CCard className="mt-4">
-        <CCardHeader><strong>Students List</strong></CCardHeader>
-        <CCardBody>
-          {loading ? (
-            <CSpinner />
-          ) : error ? (
-            <CAlert color="danger">{error}</CAlert>
-          ) : (
-            <CTable>
-              <CTableHead>
-                <CTableRow>
-                  <CTableHeaderCell>Name</CTableHeaderCell>
-                  <CTableHeaderCell>Roll Number</CTableHeaderCell>
-                  <CTableHeaderCell>Branch</CTableHeaderCell>
-                  <CTableHeaderCell>Actions</CTableHeaderCell>
-                </CTableRow>
-              </CTableHead>
-              <CTableBody>
-                {students.map((student) => (
-                  <CTableRow key={student._id}>
-                    <CTableDataCell>
-                      {`${student.firstName} ${student.surName}`}
-                    </CTableDataCell>
-                    <CTableDataCell>{student.rollNumber}</CTableDataCell>
-                    <CTableDataCell>{student.branch}</CTableDataCell>
-                    <CTableDataCell>
-                      <div className="d-flex gap-2">
-                        <CButton
-                          color="info"
-                          size="sm"
-                          onClick={() => setEditModal({ show: true, student })}
-                        >
-                          Edit
-                        </CButton>
-                        <CButton
-                          color="danger"
-                          size="sm"
-                          onClick={() => setDeleteModal({ show: true, student })}
-                        >
-                          Delete
-                        </CButton>
-                      </div>
-                    </CTableDataCell>
-                  </CTableRow>
-                ))}
-              </CTableBody>
-            </CTable>
-          )}
-        </CCardBody>
-      </CCard>
-
-      <CModal
-        visible={editModal.show}
-        onClose={() => setEditModal({ show: false, student: null })}
-        size="lg"
-      >
-        <CModalHeader closeButton>Edit Student</CModalHeader>
-        <CModalBody>
-          {editModal.student && (
-            <CForm>
-              {/* Add form fields similar to create form but populated with editModal.student data */}
-              <div className="d-flex gap-3 mb-3">
-                <div style={{ flex: 1 }}>
-                  <CFormLabel>First Name</CFormLabel>
-                  <CFormInput
-                    type="text"
-                    value={editModal.student.firstName}
-                    onChange={(e) => setEditModal(prev => ({
-                      ...prev,
-                      student: { ...prev.student, firstName: e.target.value }
-                    }))}
-                  />
-                </div>
-                {/* Add other fields as needed */}
-              </div>
-            </CForm>
-          )}
-        </CModalBody>
-        <CModalFooter></CModalFooter>
-          <CButton color="secondary" onClick={() => setEditModal({ show: false, student: null })}>
-            Cancel
-          </CButton>
-          <CButton color="primary" onClick={handleEdit}>
-            Save Changes
-          </CButton>
-      </CModal>
-
-      {/* Delete Modal */}
-      <CModal
-        visible={deleteModal.show}
-        onClose={() => setDeleteModal({ show: false, student: null })}
-      >
-        <CModalHeader closeButton>Confirm Delete</CModalHeader>
-        <CModalBody>
-          Are you sure you want to delete the student &quot;
-          {`${deleteModal.student?.firstName} ${deleteModal.student?.surName}`}
-          &quot;?
-        </CModalBody>
-        <CModalFooter>
-          <CButton color="secondary" onClick={() => setDeleteModal({ show: false, student: null })}>
-            Cancel
-          </CButton>
-          <CButton color="danger" onClick={handleDelete}>
-            Delete
-          </CButton>
-        </CModalFooter>
-      </CModal>
     </div>
+
   )
 }
+
 export default CreateStudent
