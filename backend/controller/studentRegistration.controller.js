@@ -3,7 +3,6 @@ import SubjectEnrollment from '../models/SubjectEnrollment.model.js';
 import bcrypt from 'bcryptjs';
 import { initializeMetadata, updateDocumentMetadata } from './metadata.controller.js';
 
-// Add this new function for creating enrollments
 const createEnrollments = async (studentId, subjects, academicDetails, req) => {
   try {
     const enrollments = [];
@@ -11,6 +10,21 @@ const createEnrollments = async (studentId, subjects, academicDetails, req) => {
     // Helper function to create enrollment documents
     const createEnrollmentDocs = async (subjectsList, type) => {
       for (const subject of subjectsList) {
+        // First mark any existing enrollment as deleted
+        await SubjectEnrollment.updateMany(
+          { 
+            student_id: studentId, 
+            subject_id: subject.subject_id,
+            is_deleted: false 
+          },
+          { 
+            is_deleted: true,
+            deletion_date: new Date(),
+            metadata: updateDocumentMetadata(req)
+          }
+        );
+
+        // Then create new enrollment
         const enrollmentData = {
           student_id: studentId,
           subject_id: subject.subject_id,
@@ -23,22 +37,88 @@ const createEnrollments = async (studentId, subjects, academicDetails, req) => {
           is_deleted: false,
           ...academicDetails
         };
+
         const enrollment = new SubjectEnrollment(enrollmentData);
         enrollments.push(await enrollment.save());
       }
     };
 
-    if (subjects.main && subjects.main.length > 0) {
+    if (subjects.main?.length > 0) {
       await createEnrollmentDocs(subjects.main, 'main');
     }
 
-    if (subjects.elective && subjects.elective.length > 0) {
+    if (subjects.elective?.length > 0) {
       await createEnrollmentDocs(subjects.elective, 'elective');
     }
 
     return enrollments;
   } catch (error) {
     console.error('Error creating enrollments:', error);
+    throw error; 
+  }
+};
+
+const updateEnrollments = async (studentId, subjects, academicDetails, req) => {
+  try {
+    // First, mark all existing enrollments as inactive
+    await SubjectEnrollment.updateMany(
+      { student_id: studentId },
+      { 
+        is_deleted: true,
+        is_disabled: true,
+        deletion_date: new Date(),
+        metadata: updateDocumentMetadata(req)
+      }
+    );
+
+    // Then create or reactivate enrollments for current subjects
+    const updateEnrollmentDocs = async (subjectsList, type) => {
+      for (const subject of subjectsList) {
+        // Find any existing enrollment
+        const existing = await SubjectEnrollment.findOne({
+          student_id: studentId,
+          subject_id: subject.subject_id
+        });
+
+        if (existing) {
+          // If enrollment exists, reactivate it
+          await SubjectEnrollment.findByIdAndUpdate(existing._id, {
+            ...academicDetails,
+            subject_name: subject.subject_name,
+            is_deleted: false,
+            is_disabled: false,
+            deletion_date: null,
+            metadata: updateDocumentMetadata(req, existing.metadata)
+          });
+        } else {
+          // Create new enrollment
+          const enrollmentData = {
+            student_id: studentId,
+            subject_id: subject.subject_id,
+            subject_name: subject.subject_name,
+            subject_type: type,
+            compulsion: type === 'main' ? 'required' : 'optional',
+            category: type === 'main' ? 'theory' : 'practical',
+            metadata: initializeMetadata(req),
+            is_disabled: false,
+            is_deleted: false,
+            ...academicDetails
+          };
+          await SubjectEnrollment.create(enrollmentData);
+        }
+      }
+    };
+
+    // Process main and elective subjects
+    if (subjects.main?.length > 0) {
+      await updateEnrollmentDocs(subjects.main, 'main');
+    }
+    if (subjects.elective?.length > 0) {
+      await updateEnrollmentDocs(subjects.elective, 'elective');
+    }
+
+  } catch (error) {
+    console.error('Error updating enrollments:', error);
     throw error;
   }
 };
@@ -46,7 +126,7 @@ const createEnrollments = async (studentId, subjects, academicDetails, req) => {
 export const registerStudent = async (req, res) => {
   try {
     const requiredFields = [
-      'firstName', 'surName', 'email', 'mobileNumber', 
+      'firstName', 'surName', 'email', 'mobileNumber',
       'rollNumber', 'universityRollNumber', 'branch_id',
       'year_id', 'batch_id', 'division_id', 'username',
       'password', 'designation_id'
@@ -75,7 +155,6 @@ export const registerStudent = async (req, res) => {
       });
     }
 
-    // Hash password and prepare student data
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(req.body.password, salt);
 
@@ -98,13 +177,12 @@ export const registerStudent = async (req, res) => {
     };
 
     const enrollments = await createEnrollments(
-      newStudent._id, 
+      newStudent._id,
       req.body.subjects,
       academicDetails,
       req  // Pass the req object to createEnrollments
     );
 
-    // Return response without password
     const { password, ...studentResponse } = newStudent.toObject();
     res.status(201).json({
       student: studentResponse,
@@ -139,7 +217,7 @@ export const checkUsernameAvailability = async (req, res) => {
 export const checkUsername = async (req, res) => {
   try {
     const { username } = req.params;
-    
+
     if (!username) {
       return res.status(400).json({
         isAvailable: false,
@@ -147,9 +225,9 @@ export const checkUsername = async (req, res) => {
       });
     }
 
-    const existingStudent = await StudentRegistration.findOne({ 
+    const existingStudent = await StudentRegistration.findOne({
       username,
-      is_deleted: false 
+      is_deleted: false
     });
 
     res.json({
@@ -159,6 +237,7 @@ export const checkUsername = async (req, res) => {
   } catch (error) {
     console.error('Error checking username:', error);
     res.status(500).json({
+      message: 'Error checking username availability',
       message: 'Error checking username availability',
       error: error.message
     });
@@ -190,7 +269,7 @@ export const updateStudentRegistration = async (req, res) => {
   try {
     const { id } = req.params;
     const student = await StudentRegistration.findById(id);
-    
+
     if (!student) {
       return res.status(404).json({ message: 'Student not found' });
     }
@@ -220,7 +299,7 @@ export const deleteStudentRegistration = async (req, res) => {
   try {
     const { id } = req.params;
     const student = await StudentRegistration.findById(id);
-    
+
     if (!student) {
       return res.status(404).json({ message: 'Student not found' });
     }
@@ -244,9 +323,11 @@ export const deleteStudentRegistration = async (req, res) => {
       { new: true }
     );
 
-    // Update associated subject enrollments
     await SubjectEnrollment.updateMany(
-      { student_id: id },      {         is_deleted: true,        is_disabled: true,
+      { student_id: id }, 
+      {
+        is_deleted: true, 
+        is_disabled: true,
         deletion_date: new Date(),
         metadata: updateDocumentMetadata(req, student.metadata)
       }
@@ -284,9 +365,9 @@ export const getStudentById = async (req, res) => {
     res.json(student);
   } catch (error) {
     console.error('Error fetching student:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       message: 'Error fetching student details',
-      error: error.message 
+      error: error.message
     });
   }
 };
@@ -294,32 +375,57 @@ export const getStudentById = async (req, res) => {
 export const updateStudent = async (req, res) => {
   try {
     const { id } = req.params;
-    
-    // Validate student exists
     const student = await StudentRegistration.findById(id);
+
     if (!student) {
       return res.status(404).json({ message: 'Student not found' });
     }
 
-    // Handle password update if provided
+    if (!req.admin?.adminId) {
+      return res.status(401).json({ message: 'User ID is required for metadata' });
+    }
+
     const updateData = { ...req.body };
+    
+    // Initialize metadata
+    try {
+      const metadata = student.metadata ? 
+        updateDocumentMetadata(req, student.metadata) : 
+        initializeMetadata(req);
+      updateData.metadata = metadata;
+    } catch (metadataError) {
+      console.error('Metadata error:', metadataError);
+      return res.status(400).json({
+        message: 'Error handling metadata',
+        error: metadataError.message
+      });
+    }
+
+    // Handle password if present
     if (updateData.password) {
       if (updateData.password.length < 6 || updateData.password.length > 12) {
-        return res.status(400).json({ 
-          message: 'Validation error', 
-          details: ['Password must be between 6 and 12 characters'] 
+        return res.status(400).json({
+          message: 'Password must be between 6 and 12 characters'
         });
       }
       const salt = await bcrypt.genSalt(10);
       updateData.password = await bcrypt.hash(updateData.password, salt);
     } else {
-      delete updateData.password; // Don't update password if not provided
+      delete updateData.password;
     }
 
-    // Update metadata
-    updateData.metadata = updateDocumentMetadata(req, student.metadata);
+    // Handle subject enrollments if present
+    if (updateData.subjects) {
+      const academicDetails = {
+        branch_id: updateData.branch_id || student.branch_id,
+        year_id: updateData.year_id || student.year_id,
+        batch_id: updateData.batch_id || student.batch_id,
+        division_id: updateData.division_id || student.division_id
+      };
 
-    // Update student
+      await updateEnrollments(id, updateData.subjects, academicDetails, req);
+    }
+
     const updatedStudent = await StudentRegistration.findByIdAndUpdate(
       id,
       updateData,
@@ -332,26 +438,12 @@ export const updateStudent = async (req, res) => {
     .populate('mentor_id', 'name')
     .select('-password');
 
-    if (req.body.subjects) {
-      // Update subject enrollments
-      await SubjectEnrollment.updateMany(
-        { student_id: id },
-        { is_deleted: true }
-      );
-
-      const academicDetails = {
-        branch_id: updateData.branch_id,
-        year_id: updateData.year_id,
-        batch_id: updateData.batch_id,
-        division_id: updateData.division_id
-      };
-
-      await createEnrollments(id, req.body.subjects, academicDetails, req);
-    }
-
     res.json(updatedStudent);
   } catch (error) {
     console.error('Update error:', error);
+    if (error.code === 11000) {
+      return res.status(400).json({
+        message: 'Error updating student',        error: 'Student is already enrolled in one or more subjects'      });    }
     res.status(500).json({
       message: 'Error updating student',
       error: error.message

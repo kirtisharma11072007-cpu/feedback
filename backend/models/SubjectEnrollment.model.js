@@ -53,14 +53,40 @@ const subjectEnrollmentSchema = new Schema({
     }
 });
 
-// Add commonOptionsSchema for metadata tracking
 subjectEnrollmentSchema.add(commonOptionsSchema);
 
-// Add compound index to prevent duplicate enrollments
 subjectEnrollmentSchema.index(
-    { student_id: 1, subject_id: 1 },
-    { unique: true }
+    { 
+      student_id: 1, 
+      subject_id: 1,
+      branch_id: 1,
+      year_id: 1,
+      division_id: 1,
+      batch_id: 1,
+      is_deleted: 1 
+    },
+    { unique: true, partialFilterExpression: { is_deleted: false } }
 );
+
+subjectEnrollmentSchema.pre('save', async function(next) {
+    try {
+        const existing = await this.constructor.findOne({
+            student_id: this.student_id,
+            subject_id: this.subject_id
+        });
+
+        if (existing) {
+            if (existing.is_deleted) {
+                next();
+            } else if (!this._id || !existing._id.equals(this._id)) {
+                throw new Error('Student is already enrolled in this subject');
+            }
+        }
+        next();
+    } catch (error) {
+        next(error);
+    }
+});
 
 const SubjectEnrollment = mongoose.model('SubjectEnrollment', subjectEnrollmentSchema);
 export default SubjectEnrollment;

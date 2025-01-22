@@ -8,7 +8,7 @@ export const validateStudentRegistration = (req, res, next) => {
     motherName: Joi.string(),
     fullName: Joi.string().required(),
     dob: Joi.date().required(),
-    gender: Joi.string().valid('male', 'female', 'transgender', 'prefer_not_to_say').required(),
+    gender: Joi.string().valid('Male', 'Female', 'Transgender', 'Prefer_Not_To_Say').required(),
     age: Joi.number(),
     placeOfBirth: Joi.string(),
     motherTongue: Joi.string(),
@@ -38,7 +38,7 @@ export const validateStudentRegistration = (req, res, next) => {
     batch_id: Joi.string().required(),
     division_id: Joi.string().required(),
     username: Joi.string().required(),
-    password: Joi.string().required(),
+    password: Joi.string(),
     subjects: Joi.object({
       main: Joi.array().items(
         Joi.object({

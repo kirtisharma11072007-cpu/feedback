@@ -11,16 +11,11 @@ export const createMetadataObject = (userId, ip, browserName) => {
 };
 
 export const updateMetadata = (existingMetadata, userId, ip, browserName) => {
-  if (!existingMetadata?.created) {
-    return {
-      created: createMetadataObject(userId, ip, browserName)
-    };
-  }
-  
-  return {
-    created: existingMetadata.created,
+  const newMetadata = {
+    created: existingMetadata?.created || createMetadataObject(userId, ip, browserName),
     last_updated: createMetadataObject(userId, ip, browserName)
   };
+  return newMetadata;
 };
 
 export const extractRequestMetadata = (req) => {
@@ -30,7 +25,7 @@ export const extractRequestMetadata = (req) => {
   }
   
   return {
-    ip: req.ip || req.connection.remoteAddress,
+    ip: req.ip || req.connection.remoteAddress || 'unknown',
     browser_name: req.headers['user-agent'] || 'unknown',
     user_id: userId
   };
