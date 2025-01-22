@@ -10,18 +10,7 @@ import {
   CFormLabel,
   CButton,
   CSpinner,
-  CAlert,
-  CModal,
-  CModalHeader,
-  CModalBody,
   CFormTextarea,
-  CModalFooter,
-  CTable,
-  CTableHead,
-  CTableRow,
-  CTableHeaderCell,
-  CTableBody,
-  CTableDataCell,
   CFormSelect,
 } from '@coreui/react'
 import { toast } from 'react-toastify'
@@ -29,7 +18,6 @@ import Select, { components } from 'react-select'
 import { cilPencil } from '@coreui/icons'
 import CIcon from '@coreui/icons-react'
 
-// Define debounce utility function before the component
 const debounce = (func, wait) => {
   let timeout
   return function executedFunction(...args) {
@@ -51,7 +39,7 @@ const CreateStudent = () => {
   const [isLoading, setIsLoading] = useState(false)
   const [formData, setFormData] = useState({
     firstName: "",
-    surName: "", // Changed from surname to surName to match backend
+    surName: "",
     fatherName: "",
     motherName: "",
     fullName: "",
@@ -75,60 +63,57 @@ const CreateStudent = () => {
     motherOccupation: "",
     familyAnnualIncome: "",
     email: "",
-    permanentAddress: "",  // Changed to match backend model
-    temporaryAddress: "",  // Changed to match backend model
+    permanentAddress: "",
+    temporaryAddress: "",
     mentor_id: "",
     universityRollNumber: "",
     universityAdditionalNumber: "",
     rollNumber: "",
-    branch_id: "", // Changed from branch to branch_id
-    year_id: "",   // Changed from year to year_id
-    batch_id: "",  // Changed from batch to batch_id
-    division_id: "", // Changed from division to division_id
+    branch_id: "",
+    year_id: "",
+    batch_id: "",
+    division_id: "",
     username: "",
     password: "",
-    designation_id: "", // Changed from designation to designation_id
-    documentsComplete: "pending", // Set default value
+    designation_id: "",
+    documentsComplete: "",
     remarks: "",
     subjects: {
       main: [],
       elective: []
     },
-    suggestedUsernames: [], // Add this line to initialize the array
+    suggestedUsernames: [],
   })
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
+
   const [usernameStatus, setUsernameStatus] = useState({
     isChecking: false,
     isAvailable: null,
     message: ''
   })
-  const [isEditingUsername, setIsEditingUsername] = useState(false)
 
   const categories = [
-    { value: 'general', label: 'General' },
-    { value: 'obc', label: 'OBC' },
-    { value: 'sc', label: 'SC' },
-    { value: 'st', label: 'ST' },
+    { value: 'General', label: 'General' },
+    { value: 'OBC', label: 'OBC' },
+    { value: 'SC', label: 'SC' },
+    { value: 'ST', label: 'ST' },
     { value: 'I A', label: 'I A' },
     { value: 'I B', label: 'I B' },
     { value: 'II A', label: 'II A' },
     { value: 'II B', label: 'II B' },
     { value: 'III A', label: 'III A' },
     { value: 'III B', label: 'III B' },
-    { value: 'other', label: 'Other' },
+    { value: 'Other', label: 'Other' },
   ]
 
   // Add religion options
   const religions = [
-    { value: 'hinduism', label: 'Hinduism' },
-    { value: 'islam', label: 'Islam' },
-    { value: 'christianity', label: 'Christianity' },
-    { value: 'sikhism', label: 'Sikhism' },
-    { value: 'buddhism', label: 'Buddhism' },
-    { value: 'jainism', label: 'Jainism' },
-    { value: 'other', label: 'Other' },
+    { value: 'Hinduism', label: 'Hinduism' },
+    { value: 'Islam', label: 'Islam' },
+    { value: 'Christianity', label: 'Christianity' },
+    { value: 'Sikhism', label: 'Sikhism' },
+    { value: 'Buddhism', label: 'Buddhism' },
+    { value: 'Jainism', label: 'Jainism' },
+    { value: 'Other', label: 'Other' },
   ]
 
   // Add blood group options
@@ -350,7 +335,7 @@ const CreateStudent = () => {
           placeOfBirth: "",
           motherTongue: "",
           bloodGroup: "",
-          nationality: "indian",
+          nationality: "Indian",
           religion: "",
           caste: "",
           category: "",
@@ -647,10 +632,10 @@ const CreateStudent = () => {
                     required
                   >
                     <option value="">Select Gender</option>
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
-                    <option value="transgender">Transgender</option>
-                    <option value="prefer_not_to_say">Prefer not to say</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Transgender">Transgender</option>
+                    <option value="Prefer_Not_To_Say">Prefer not to say</option>
                   </CFormSelect>
                 </div>
                 <div style={{ flex: 1 }}>
@@ -706,8 +691,8 @@ const CreateStudent = () => {
                     required
                   >
                     <option value="">Select Nationality</option>
-                    <option value="indian">Indian</option>
-                    <option value="foreigner">Foreigner</option>
+                    <option value="Indian">Indian</option>
+                    <option value="Foreigner">Foreigner</option>
                   </CFormSelect>
                 </div>
               </div>
@@ -827,7 +812,6 @@ const CreateStudent = () => {
                 placeholder="91XXXXXXXXXX, 91XXXXXXXXXX" />
             </div>
 
-            {/* Replace the separate occupation and income fields with this single row */}
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>Father&apos;s Occupation</CFormLabel>
@@ -866,7 +850,6 @@ const CreateStudent = () => {
                 required />
             </div>
 
-            {/* Replace existing address section with this enhanced version */}
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>Permanent Address</CFormLabel>
@@ -885,10 +868,15 @@ const CreateStudent = () => {
             </div>
 
             <div className="mb-3">
-              <CFormLabel>Mentor Faculty *</CFormLabel>
+              <CFormLabel>Mentor Faculty </CFormLabel>
               <Select
-                value={mentors.find((mentor) => mentor._id === formData.mentor_id)}
-                onChange={(selected) => handleInputChange('mentor_id', selected.value)}
+                value={mentors
+                  .filter((mentor) => mentor._id === formData.mentor_id)
+                  .map((mentor) => ({
+                    value: mentor._id,
+                    label: mentor.name,
+                  }))[0]}
+                onChange={(selected) => handleInputChange('mentor_id', selected ? selected.value : '')}
                 options={mentors.map((mentor) => ({
                   value: mentor._id,
                   label: mentor.name,
@@ -898,8 +886,10 @@ const CreateStudent = () => {
                 placeholder="Search and select mentor..."
                 noOptionsMessage={() => 'No matching mentors found'}
                 styles={customStyles}
-                components={{ NoOptionsMessage }} />
+                components={{ NoOptionsMessage }}
+              />
             </div>
+
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>University Roll Number</CFormLabel>
@@ -1137,8 +1127,13 @@ const CreateStudent = () => {
               />
             </div>
 
-            <CButton type="submit" color="primary" disabled={isLoading || Object.keys(formErrors).length > 0}></CButton>            {isLoading ? <CSpinner size="sm" /> : 'Create Student'}
+            <CButton
+              type="submit" color="primary"
+              disabled={isLoading || Object.keys(formErrors).length > 0}>
+            </CButton>
+            {isLoading ? <CSpinner size="sm" /> : 'Create Student'}
           </CForm>
+
         </CCardBody>
       </CCard>
     </div>

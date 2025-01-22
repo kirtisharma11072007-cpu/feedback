@@ -18,7 +18,14 @@ const PDF_CONFIG = {
   },
 }
 
-const ExportButtons = ({ elementId, filename, reportTitle, excelData, institution }) => {
+const ExportButtons = ({
+  elementId,
+  filename,
+  reportTitle,
+  excelData,
+  institution,
+  exportPdf = true,
+}) => {
   const standardizeExcelData = (data) => {
     const maxCols = Math.max(...data.map((row) => row.length))
 
@@ -135,19 +142,23 @@ const ExportButtons = ({ elementId, filename, reportTitle, excelData, institutio
         <i className="fas fa-file-excel me-2"></i>
         Export to Excel
       </CButton>
-      <CButton color="primary" onClick={exportToPDF}>
-        <i className="fas fa-file-pdf me-2"></i>
-        Export to PDF
-      </CButton>
+      {exportPdf && (
+        <CButton color="primary" onClick={exportToPDF}>
+          <i className="fas fa-file-pdf me-2"></i>
+          Export to PDF
+        </CButton>
+      )}
     </div>
   )
 }
+
 ExportButtons.propTypes = {
   elementId: PropTypes.string.isRequired,
   filename: PropTypes.string.isRequired,
   reportTitle: PropTypes.string.isRequired,
   excelData: PropTypes.array.isRequired,
   institution: PropTypes.object,
+  exportPdf: PropTypes.bool,
 }
 
 export default ExportButtons
