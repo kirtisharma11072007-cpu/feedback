@@ -410,12 +410,11 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
       onUpdate(response.data)
       onClose()
     } catch (error) {
-      console.error('Error updating student:', error)
-      if (error.response?.data?.error?.includes('duplicate key error')) {
-        toast.error('Subject enrollment already exists for this student')
-      } else {
-        toast.error(error.response?.data?.message || 'Failed to update student')
-      }
+      const errorMessage =
+        error.response?.data?.details?.map((err) => err.message).join(', ') ||
+        error.response?.data?.message ||
+        'Failed to update student'
+      toast.error(errorMessage)
     } finally {
       setLoading(false)
     }
