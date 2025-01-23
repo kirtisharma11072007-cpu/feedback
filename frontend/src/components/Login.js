@@ -41,7 +41,7 @@ const Login = () => {
     }
 
     try {
-      const response = await axios.post('/auth/login', {
+      const response = await axios.post('/admin/login', {
         email: email,
         password: password,
       })

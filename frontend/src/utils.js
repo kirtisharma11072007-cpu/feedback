@@ -23,21 +23,27 @@ instance.interceptors.request.use(
   },
 )
 
-// Update the response interceptor to handle token expiration
 instance.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && error.response?.data?.message === 'Token expired') {
+    if (error.response?.status === 401) {
       // Clear stored credentials
       localStorage.removeItem('token')
       localStorage.removeItem('user')
-      // Redirect to login with error message
-      window.location.href = '/login?error=Session expired. Please login again.'
-      return Promise.reject(error)
-    }
 
-    // Handle other errors
-    console.error('API Error:', error)
+      // Get current path
+      const currentPath = window.location.pathname
+
+      // Only redirect if not already on login page
+      if (currentPath !== '/login') {
+        // Check for expired token
+        if (error.response.data?.message === 'Token expired' || error.response.data?.isExpired) {
+          window.location.replace('/login?error=Session expired. Please login again.')
+        } else {
+          window.location.replace('/login?error=Authentication failed. Please login again.')
+        }
+      }
+    }
     return Promise.reject(error)
   },
 )
