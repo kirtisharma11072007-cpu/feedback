@@ -7,10 +7,8 @@ const createEnrollments = async (studentId, subjects, academicDetails, req) => {
   try {
     const enrollments = [];
 
-    // Helper function to create enrollment documents
     const createEnrollmentDocs = async (subjectsList, type) => {
       for (const subject of subjectsList) {
-        // First mark any existing enrollment as deleted
         await SubjectEnrollment.updateMany(
           { 
             student_id: studentId, 
@@ -125,20 +123,7 @@ const updateEnrollments = async (studentId, subjects, academicDetails, req) => {
 
 export const registerStudent = async (req, res) => {
   try {
-    const requiredFields = [
-      'firstName', 'surName', 'email', 'mobileNumber',
-      'rollNumber', 'universityRollNumber', 'branch_id',
-      'year_id', 'batch_id', 'division_id', 'username',
-      'password', 'designation_id'
-    ];
-
-    const missingFields = requiredFields.filter(field => !req.body[field]);
-    if (missingFields.length > 0) {
-      return res.status(400).json({
-        message: `Missing required fields: ${missingFields.join(', ')}`
-      });
-    }
-
+    // Check for existing student (this is a business rule, not validation)
     const existingStudent = await StudentRegistration.findOne({
       $or: [
         { username: req.body.username },
@@ -155,9 +140,11 @@ export const registerStudent = async (req, res) => {
       });
     }
 
+    // Hash password
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(req.body.password, salt);
 
+    // Create student
     const studentData = {
       ...req.body,
       password: hashedPassword,

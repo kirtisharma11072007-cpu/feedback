@@ -15,7 +15,6 @@ export const authenticateAdmin = async (req, res, next) => {
             return res.status(401).json({ message: 'Authentication failed' });
         }
 
-        // Add admin info for metadata tracking
         req.admin = {
             ...admin.toObject(),
             adminId: admin._id // Ensure adminId is available for metadata

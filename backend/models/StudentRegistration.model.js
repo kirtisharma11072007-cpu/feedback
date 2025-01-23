@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { commonOptionsSchema } from './Metadata.model.js';
 const Schema = mongoose.Schema;
 
+// Simplified schema with only essential database-level validations
 const studentRegistrationSchema = new Schema({
     firstName: { type: String, required: true },
     surName: { type: String, required: true },
@@ -9,68 +10,27 @@ const studentRegistrationSchema = new Schema({
     motherName: String,
     fullName: { type: String, required: true },
     dob: { type: Date, required: true },
-    gender: {
-        type: String,
-        required: true
-    },
+    gender: { type: String, required: true },
     age: Number,
     placeOfBirth: String,
     motherTongue: String,
     bloodGroup: String,
-    nationality: {
-        type: String,
-    },
+    nationality: String,
     religion: String,
     caste: String,
     category: String,
-
-    aadharNumber: {
-        type: String,
-        validate: {
-            validator: function (v) {
-                return /^\d{12}$/.test(v);
-            }
-        }
-    },
-    panNumber: {
-        type: String,
-        validate: {
-            validator: function (v) {
-                return /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(v);
-            }
-        }
-    },
-
-    mobileNumber: {
-        type: String,
-        required: true,
-        validate: {
-            validator: function (v) {
-                return /^91[0-9]{10}$/.test(v);
-            }
-        }
-    },
+    aadharNumber: String,
+    panNumber: String,
+    mobileNumber: { type: String, required: true },
     alternateNumbers: [String],
     fatherNumbers: [String],
     motherNumbers: [String],
-    email: {
-        type: String,
-        required: true,
-        unique: true,
-        validate: {
-            validator: function (v) {
-                return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-            }
-        }
-    },
-
+    email: { type: String, required: true, unique: true },
     fatherOccupation: String,
     motherOccupation: String,
     familyAnnualIncome: Number,
-
-    permanentAddress:  String ,
-    temporaryAddress:  String ,
-
+    permanentAddress: String,
+    temporaryAddress: String,
     mentor_id: { type: Schema.Types.ObjectId, ref: 'Teacher', required: false },
     universityRollNumber: { type: String, required: true, unique: true },
     universityAdditionalNumber: String,
@@ -81,7 +41,6 @@ const studentRegistrationSchema = new Schema({
     division_id: { type: Schema.Types.ObjectId, ref: 'Division', required: true },
     username: { type: String, required: true, unique: true },
     password: { type: String, required: true },
-
     subjects: {
         main: [{
             subject_id: { type: Schema.Types.ObjectId, ref: 'Subject', required: true },
@@ -92,13 +51,8 @@ const studentRegistrationSchema = new Schema({
             subject_name: String
         }]
     },
-
     designation_id: { type: Schema.Types.ObjectId, ref: 'Designation', required: true },
-    documentsComplete: {
-        type: String,
-        enum: ['completed', 'pending'], // Only allow these two values
-        required: true
-    },
+    documentsComplete: { type: String, enum: ['completed', 'pending'], required: true },
     remarks: String,
 });
 

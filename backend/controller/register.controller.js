@@ -168,3 +168,25 @@ export const deleteRegister = async (req, res) => {
     }
 };
 
+export const updateStudentSubjects = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { subjects } = req.body;
+    
+    const updatedStudent = await Student.findByIdAndUpdate(
+      id,
+      { subjects },
+      { new: true }
+    );
+    
+    if (!updatedStudent) {
+      return res.status(404).json({ message: 'Student not found' });
+    }
+    
+    res.json(updatedStudent);
+  } catch (error) {
+    console.error('Error updating student subjects:', error);
+    res.status(500).json({ message: 'Error updating student subjects' });
+  }
+};
+

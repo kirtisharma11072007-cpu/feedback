@@ -10,7 +10,6 @@ import {
 
 const router = express.Router();
 
-// Remove authentication for GET requests that students need
 router.post("/", authenticate, createQuestion);
 router.get("/", getQuestions); // Removed authenticate
 router.get("/:id", authenticate, getQuestionById);

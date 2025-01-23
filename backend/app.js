@@ -6,7 +6,6 @@ import registerRoutes from './routes/register.routes.js';
 import subjectRoutes from './routes/subject.routes.js';
 import feedbackRoutes from './routes/feedback.routes.js';
 import branchRoutes from './routes/branch.routes.js';
-import authRoutes from './routes/auth.routes.js';
 import batchRoutes from './routes/batch.routes.js';
 import yearsRoutes from './routes/year.routes.js';
 import divisionRoutes from './routes/division.routes.js';
@@ -39,7 +38,6 @@ app.use(cors({
 }));
 
 app.use('/api/allocations', allocationRoutes);
-app.use("/auth", authRoutes);
 app.use("/admin", adminRoutes);
 app.use('/api/registers', registerRoutes);
 app.use('/api/subjects', subjectRoutes);

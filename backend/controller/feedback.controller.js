@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import Feedback from "../models/Feedback.model.js";
 import { Student } from "../models/Registers.model.js";
 import Question from "../models/Question.model.js";
+import { initializeMetadata, updateDocumentMetadata } from './metadata.controller.js';
 
 export const getFeedbacks = async (req, res) => {
     try {
@@ -197,7 +198,8 @@ export const createFeedback = async (req, res) => {
                 teacher_id: new mongoose.Types.ObjectId(fb.teacher_id),
                 ratings: fb.ratings
             })),
-            additional_feedback
+            additional_feedback,
+            ...initializeMetadata(req)
         });
 
         await newFeedback.save();
@@ -227,20 +229,23 @@ export const createFeedback = async (req, res) => {
 
 export const deleteFeedback = async (req, res) => {
     try {
+        const feedback = await Feedback.findById(req.params.id);
+        if (!feedback) {
+            return res.status(404).json({ message: "Feedback not found" });
+        }
+
+        const updatedMetadata = updateDocumentMetadata(req, feedback.metadata);
+        
         const updatedFeedback = await Feedback.findByIdAndUpdate(
             req.params.id,
             {
                 is_deleted: true,
                 is_disabled: true,
                 deletion_date: new Date(),
-                // Add any other fields you want to track
+                metadata: updatedMetadata
             },
             { new: true }
         );
-
-        if (!updatedFeedback) {
-            return res.status(404).json({ message: "Feedback not found" });
-        }
 
         res.status(200).json({ message: "Feedback disabled successfully" });
     } catch (error) {

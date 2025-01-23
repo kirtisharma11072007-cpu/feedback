@@ -10,7 +10,6 @@ import {
 
 const router = express.Router();
 
-// Protect all allocation routes with authentication
 router.post('/', authenticate, createAllocation);
 router.get('/', authenticate, getAllocations);
 router.get('/:id', authenticate, getAllocationById);
