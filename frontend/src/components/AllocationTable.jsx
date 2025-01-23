@@ -124,6 +124,7 @@ const AllocationTable = () => {
               <CTableHeaderCell>Batch</CTableHeaderCell>
               <CTableHeaderCell>Division</CTableHeaderCell>
               <CTableHeaderCell>Year</CTableHeaderCell>
+              <CTableHeaderCell>Hall</CTableHeaderCell>
               <CTableHeaderCell>Actions</CTableHeaderCell>
             </CTableRow>
           </CTableHead>
@@ -134,12 +135,13 @@ const AllocationTable = () => {
                 <CTableDataCell>{renderCell(allocation.subject_name)}</CTableDataCell>
                 <CTableDataCell>
                   {Array.isArray(allocation.register_ids)
-                    ? allocation.register_ids.map(teacher => teacher.name).join(', ')
+                    ? allocation.register_ids.map((teacher) => teacher.name).join(', ')
                     : 'No teachers assigned'}
                 </CTableDataCell>
                 <CTableDataCell>{renderCell(allocation.batch_id)}</CTableDataCell>
                 <CTableDataCell>{renderCell(allocation.division_id)}</CTableDataCell>
                 <CTableDataCell>{renderCell(allocation.year_id)}</CTableDataCell>
+                <CTableDataCell>{renderCell(allocation.hall)}</CTableDataCell>
                 <CTableDataCell>
                   <div className="d-flex gap-2">
                     <CButton color="primary" size="sm" onClick={() => handleEdit(allocation._id)}>
