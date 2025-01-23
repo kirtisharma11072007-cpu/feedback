@@ -71,7 +71,7 @@ const studentRegistrationSchema = new Schema({
     permanentAddress:  String ,
     temporaryAddress:  String ,
 
-    mentor_id: { type: Schema.Types.ObjectId, ref: 'Teacher', required: true },
+    mentor_id: { type: Schema.Types.ObjectId, ref: 'Teacher', required: false },
     universityRollNumber: { type: String, required: true, unique: true },
     universityAdditionalNumber: String,
     rollNumber: { type: String, required: true, unique: true },
