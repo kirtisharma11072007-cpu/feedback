@@ -15,8 +15,15 @@ import {
 } from '@coreui/react'
 import { toast } from 'react-toastify'
 import Select, { components } from 'react-select'
-import { cilPencil } from '@coreui/icons'
+import {
+  cilPencil,
+  cilCloudUpload,
+  cilArrowCircleBottom,
+  cilArrowCircleTop
+} from '@coreui/icons'
 import CIcon from '@coreui/icons-react'
+import { useDropzone } from 'react-dropzone'
+import * as XLSX from 'xlsx'
 
 const debounce = (func, wait) => {
   let timeout
@@ -76,7 +83,7 @@ const CreateStudent = () => {
     username: "",
     password: "",
     designation_id: "",
-    documentsComplete: "",
+    documentsComplete: "pending", // Changed from empty string to 'pending' as default
     remarks: "",
     subjects: {
       main: [],
@@ -299,10 +306,13 @@ const CreateStudent = () => {
     e.preventDefault();
     setIsLoading(true);
     try {
-      // Create a copy of formData without suggestedUsernames
       const { suggestedUsernames, ...studentData } = formData;
 
-      // Add subjects to the cleaned data
+      if (!studentData.documentsComplete) {
+        studentData.documentsComplete = "pending";
+      }
+
+      // Format subjects
       studentData.subjects = {
         main: selectedMainSubjects.map(subject => ({
           subject_id: subject.value,
@@ -349,8 +359,8 @@ const CreateStudent = () => {
           motherOccupation: "",
           familyAnnualIncome: "",
           email: "",
-          permanentAddress: "",  // Changed to match backend model
-          temporaryAddress: "",  // Changed to match backend model
+          permanentAddress: "",
+          temporaryAddress: "",
           mentor_id: "",
           universityRollNumber: "",
           universityAdditionalNumber: "",
@@ -362,7 +372,7 @@ const CreateStudent = () => {
           username: "",
           password: "",
           designation: "",
-          documentsComplete: "pending", // Set default value
+          documentsComplete: "", // Set default value
           remarks: "",
           subjects: {
             main: [],
@@ -404,6 +414,13 @@ const CreateStudent = () => {
     }
   }, [formErrors])
 
+  const handleFormChange = (changes) => {
+    setFormData(prev => ({
+      ...prev,
+      ...changes
+    }));
+  };
+
   // Calculate age from DOB
   const calculateAge = (dob) => {
     const today = new Date()
@@ -427,7 +444,6 @@ const CreateStudent = () => {
     })
   }
 
-  // Add subject selection handlers
   const handleMainSubjectChange = (selectedOptions) => {
     const mainSubjects = selectedOptions.map((option) => ({
       subject_id: option.value,
@@ -458,7 +474,6 @@ const CreateStudent = () => {
     }))
   }
 
-  // Add function to generate username suggestions
   const generateUsernameSuggestions = (firstName, surName, rollNumber) => {
     if (!firstName || !surName || !rollNumber) return []
 
@@ -554,8 +569,232 @@ const CreateStudent = () => {
 
   const [showCustomUsername, setShowCustomUsername] = useState(false)
 
+  const [isImporting, setIsImporting] = useState(false)
+  const [isDropActive, setIsDropActive] = useState(false)
+  const [selectedFile, setSelectedFile] = useState(null)
+
+  const onDrop = useCallback((acceptedFiles) => {
+    const file = acceptedFiles[0]
+    setSelectedFile(file)
+    toast.success(`File "${file.name}" selected successfully`)
+  }, [])
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    accept: {
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+      'application/vnd.ms-excel': ['.xls']
+    },
+    multiple: false,
+    onDragEnter: () => setIsDropActive(true),
+    onDragLeave: () => setIsDropActive(false)
+  })
+
+  const handleImportSubmit = async () => {
+    if (!selectedFile) {
+      toast.error('Please select a file first');
+      return;
+    }
+
+    setIsImporting(true);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+
+      const response = await axios.post(
+        'http://localhost:5000/api/student-registration/import',
+        formData,
+        {
+          headers: {
+            ...getAuthHeaders().headers,
+            'Content-Type': 'multipart/form-data',
+          },
+        }
+      );
+
+      if (response.data.summary) {
+        toast.success(`Successfully imported ${response.data.summary.successful} students`);
+      }
+
+    } catch (error) {
+      console.error('Import error:', error.response?.data);
+
+      if (error.response?.data?.duplicates) {
+        // Show general error message
+        toast.error(error.response.data.message, {
+          autoClose: false,
+        });
+
+        // Show detailed duplicate errors
+        error.response.data.duplicates.forEach(duplicate => {
+          const errorMessage = (
+            <div>
+              <strong>{duplicate.field === 'database' ? 'Database Conflict' : `Duplicate ${duplicate.field}`}</strong>
+              <br />
+              Rows affected: {duplicate.rows.join(', ')}
+              <br />
+              Value: {duplicate.value}
+            </div>
+          );
+
+          toast.error(errorMessage, {
+            autoClose: 7000,
+            position: "top-right",
+          });
+        });
+
+        // Show summary if available
+        if (error.response.data.summary) {
+          toast.warn(
+            <div>
+              <strong>Duplicate Summary:</strong>
+              <br />
+              Total duplicates: {error.response.data.summary.totalDuplicates}
+              <br />
+              Affected rows: {error.response.data.summary.affectedRows.join(', ')}
+            </div>,
+            {
+              autoClose: false,
+              position: "top-center",
+            }
+          );
+        }
+      } else if (error.response?.data?.errors) {
+        error.response.data.errors.forEach(err => {
+          toast.error(
+            <div>
+              <strong>Row {err.row + 2}:</strong> {err.error}
+            </div>,
+            {
+              autoClose: 7000,
+              position: "top-right",
+            }
+          );
+        });
+      } else {
+        toast.error(error.response?.data?.message || 'Error importing students');
+      }
+    } finally {
+      setIsImporting(false);
+      setSelectedFile(null);
+    }
+  };
+
+  const [showImport, setShowImport] = useState(false)  // Add this state
+
   return (
     <div className="p-4">
+      <CCard className="mb-4">
+        <CCardHeader className="d-flex justify-content-between align-items-center cursor-pointer"
+                    onClick={() => setShowImport(!showImport)}
+                    style={{ cursor: 'pointer' }}>
+          <strong>Import Students</strong>
+          <CButton
+            color="link"
+            className="p-0 text-decoration-none"
+          >
+            <CIcon
+              icon={showImport ? cilArrowCircleTop : cilArrowCircleBottom}
+              size="lg"
+              className="transition-icon"
+            />
+          </CButton>
+        </CCardHeader>
+
+        <div className={`form-collapse ${showImport ? 'show' : ''}`}
+             style={{
+               maxHeight: showImport ? '5000px' : '0',
+               overflow: 'hidden',
+               transition: 'max-height 0.5s ease-in-out'
+             }}>
+          <CCardBody className="p-4">
+            <div
+              {...getRootProps()}
+              className={`
+                import-box
+                d-flex flex-column align-items-center justify-content-center
+                border-2 border-dashed rounded-3 p-5
+                ${isDragActive ? 'active' : ''}
+                ${selectedFile ? 'has-file' : ''}
+              `}
+              style={{
+                minHeight: '300px',
+                cursor: 'pointer',
+                transition: 'all 0.3s ease',
+                background: isDragActive ? 'rgba(50, 31, 219, 0.05)' : 'rgba(0, 0, 0, 0.02)',
+                borderColor: selectedFile ? '#2eb85c' : isDragActive ? '#321fdb' : '#999'
+              }}
+            >
+              <input {...getInputProps()} />
+              <div className="text-center">
+                <CIcon
+                  icon={cilCloudUpload}
+                  size="3xl"
+                  className={`mb-3 ${
+                    selectedFile ? 'text-success' : isDragActive ? 'text-primary' : 'text-secondary'
+                  }`}
+                  style={{
+                    width: '64px',
+                    height: '64px',
+                    transition: 'all 0.3s ease'
+                  }}
+                />
+
+                {selectedFile ? (
+                  <>
+                    <h3 className="text-success mb-3">Ready to Import</h3>
+                    <div className="file-info p-3 bg-light rounded">
+                      <p className="mb-1"><strong>File:</strong> {selectedFile.name}</p>
+                      <p className="mb-0 text-muted">
+                        {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+                      </p>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <h3 className={isDragActive ? 'text-primary mb-3' : 'mb-3'}>
+                      {isDragActive ? 'Drop your file here' : 'Upload Excel File'}
+                    </h3>
+                    <p className="text-muted mb-2">
+                      Drag & drop your Excel file here or click to browse
+                    </p>
+                    <p className="text-muted small">
+                      Supported formats: .xlsx, .xls
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {selectedFile && (
+              <div className="d-flex justify-content-center mt-4">
+                <CButton
+                  color="primary"
+                  size="lg"
+                  onClick={handleImportSubmit}
+                  disabled={isImporting}
+                  className="px-5 py-2"
+                  style={{ minWidth: '200px' }}
+                >
+                  {isImporting ? (
+                    <>
+                      <CSpinner size="sm" className="me-2" />
+                      Importing...
+                    </>
+                  ) : (
+                    <>
+                      <CIcon icon={cilCloudUpload} className="me-2" />
+                      Import Students
+                    </>
+                  )}
+                </CButton>
+              </div>
+            )}
+          </CCardBody>
+        </div>
+      </CCard>
+
       <CCard>
         <CCardHeader>
           <strong>Create Student</strong>
@@ -613,7 +852,6 @@ const CreateStudent = () => {
                 required />
             </div>
 
-            {/* Stack DOB, Gender, Age, Religion, Caste, Category in one line */}
             <div className="d-flex flex-column gap-3 mb-3">
               <div className="d-flex gap-3">
                 <div style={{ flex: 1 }}>
@@ -1127,17 +1365,51 @@ const CreateStudent = () => {
               />
             </div>
 
-            <CButton
-              type="submit" color="primary"
-              disabled={isLoading || Object.keys(formErrors).length > 0}>
-            </CButton>
-            {isLoading ? <CSpinner size="sm" /> : 'Create Student'}
+            {/* Replace the existing button code with this */}
+            <div className="d-flex justify-content-end">
+              <CButton
+                type="submit"
+                color="primary"
+                disabled={isLoading || Object.keys(formErrors).length > 0}
+              >
+                {isLoading ? (
+                  <>
+                    <CSpinner size="sm" className="me-2" />
+                    Creating...
+                  </>
+                ) : (
+                  'Create Student'
+                )}
+              </CButton>
+            </div>
           </CForm>
-
         </CCardBody>
       </CCard>
-    </div>
 
+      <style>
+        {`
+          .form-collapse {
+            transition: max-height 0.5s ease-in-out;
+          }
+
+          .form-collapse.show {
+            max-height: 5000px;
+          }
+
+          .transition-icon {
+            transition: transform 0.3s ease;
+          }
+
+          .cursor-pointer {
+            cursor: pointer;
+          }
+
+          .cursor-pointer:hover {
+            background-color: rgba(0, 0, 0, 0.02);
+          }
+        `}
+      </style>
+    </div>
   )
 }
 

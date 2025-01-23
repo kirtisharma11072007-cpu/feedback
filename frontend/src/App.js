@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect } from 'react'
-import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom'
+import { BrowserRouter, Route, Routes, Navigate, createRoutesFromElements } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import { useAuth } from './components/StudentContext'
 
@@ -52,7 +52,7 @@ const App = () => {
   }
 
   return (
-    <BrowserRouter>
+    <BrowserRouter future={{ v7_startTransition: true }}>
       <StudentProvider>
         <Suspense fallback={loading}>
           <Routes>
@@ -63,7 +63,7 @@ const App = () => {
             <Route path="/subject-selection" element={<SubjectSelection />} />
             <Route path="/feedback" element={<FeedbackForm />} />
             <Route path="/thank-you" element={<ThankYouPage />} />
-            <Route path="*" element={<ProtectedLayout />} />
+            <Route path="/*" element={<ProtectedLayout />} />
           </Routes>
           <ToastContainer position="top-right" autoClose={3000} />
         </Suspense>

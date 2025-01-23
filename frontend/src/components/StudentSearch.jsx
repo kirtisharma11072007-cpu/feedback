@@ -508,6 +508,16 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
                 <option value="Other">Other</option>
               </CFormSelect>
             </div>
+            <div className="col-md-4">
+              <CFormLabel>Age</CFormLabel>
+              <CFormInput
+                type="number"
+                min="0"
+                value={editData.age}
+                onChange={(e) => setEditData((prev) => ({ ...prev, age: e.target.value }))}
+                placeholder="Enter age"
+              />
+            </div>
 
             {/* Additional Personal Details */}
             <div className="col-12">
@@ -601,7 +611,6 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
               </div>
             </div>
 
-            {/* Identity Information */}
             <div className="col-12">
               <h6 className="border-bottom pb-2">Identity Information</h6>
             </div>
@@ -620,7 +629,6 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
               />
             </div>
 
-            {/* Contact Information */}
             <div className="col-12">
               <h6 className="border-bottom pb-2">Contact Information</h6>
             </div>
@@ -636,13 +644,23 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
               <CFormLabel>Alternate Numbers</CFormLabel>
               <CFormInput
                 value={editData.alternateNumbers.join(', ')}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const numbers = e.target.value
+                    .split(',')
+                    .map((num) => num.trim())
+                    .filter((num) => num !== '')
+                    .map((num) => num.replace(/\D/g, ''))
+                    .filter((num) => num.length >= 10)
                   setEditData((prev) => ({
                     ...prev,
-                    alternateNumbers: e.target.value.split(',').map((num) => num.trim()),
+                    alternateNumbers: numbers,
                   }))
-                }
+                }}
+                placeholder="Enter comma-separated numbers"
               />
+              <small className="text-muted">
+                Enter numbers with country code (e.g., 911234567890)
+              </small>
             </div>
             <div className="col-md-4">
               <CFormLabel>Father&apos;s Numbers</CFormLabel>
@@ -1034,19 +1052,13 @@ const StudentSearch = () => {
         const queryParams = new URLSearchParams()
         // Add all filter parameters
         Object.entries(filters).forEach(([key, value]) => {
-          if (value) {
-            if (['fullName', 'rollNumber', 'universityRollNumber'].includes(key)) {
-              queryParams.append(key, value.toString())
-            } else {
-              queryParams.append(key, value)
-            }
-          }
+          if (value) queryParams.append(key, value)
         })
 
         // If exporting, get all results
         if (exportAll) {
           queryParams.append('page', 1)
-          queryParams.append('limit', 1000000) // Large number to get all results
+          queryParams.append('limit', 1000000)
         } else {
           queryParams.append('page', page)
           queryParams.append('limit', pageSize)
