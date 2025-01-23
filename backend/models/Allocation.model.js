@@ -10,6 +10,21 @@ const allocationSchema = new Schema({
     branch_id: { type: Schema.Types.ObjectId, ref: 'Branch' },
     division_id: { type: Schema.Types.ObjectId, ref: 'Division' },
     year_id: { type: Schema.Types.ObjectId, ref: 'Year' },
+    day: { 
+        type: String, 
+        enum: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+        required: true 
+    },
+    startTime: {
+        hours: { type: Number, min: 0, max: 23, required: true },
+        minutes: { type: Number, min: 0, max: 59, required: true }
+    },
+    endTime: {
+        hours: { type: Number, min: 0, max: 23, required: true },
+        minutes: { type: Number, min: 0, max: 59, required: true }
+    },
+    maxClasses: { type: Number, min: 1 },
+    hall: { type: String }, // Changed from location to hall
     ...commonOptionsSchema.obj
 });
 
