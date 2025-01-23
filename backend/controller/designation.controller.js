@@ -3,9 +3,7 @@ import { initializeMetadata } from './metadata.controller.js';
 
 export const getAllDesignations = async (req, res) => {
   try {
-    console.log('Fetching designations...');
     const designations = await Designation.find({ is_deleted: false }).sort({ name: 1 });
-    console.log('Found designations:', designations);
     
     if (!designations || designations.length === 0) {
       return res.status(404).json({

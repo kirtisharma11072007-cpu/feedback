@@ -12,7 +12,6 @@ import { initializeMetadata } from '../controller/metadata.controller.js';
 import { validateStudentRegistration } from '../middleware/validateStudent.js';
 import {
     registerStudent,
-    // yash
     deleteStudentRegistration,
     checkUsername,
     getAllStudents,
@@ -29,26 +28,32 @@ const upload = multer({ storage: storage });
 const router = express.Router();
 
 router.get('/', authenticate, getAllStudents);
-router.get('/:id', authenticate, getStudentById);
-router.post('/register', authenticate, validateStudentRegistration, registerStudent);
-router.put('/update/:id', authenticate, validateStudentRegistration, updateStudent);
-router.delete('/:id', authenticate, deleteStudentRegistration);
-router.get('/check-username/:username', checkUsername);
-
 router.get('/search', authenticate, async (req, res) => {
   try {
-    const { fullName, branch_id, year_id, division_id, batch_id, page = 1, limit = 10 } = req.query;
+    const { 
+      fullName, 
+      rollNumber,
+      universityRollNumber,
+      branch_id, 
+      year_id, 
+      division_id, 
+      batch_id, 
+      page = 1, 
+      limit = 10 
+    } = req.query;
     
-    const query = { 
-      is_deleted: { $ne: true }
-    };
+    const query = { is_deleted: { $ne: true } };
 
+    // Add search conditions
     if (fullName) {
       query.$or = [
+        { fullName: { $regex: new RegExp(fullName, 'i') } },
         { firstName: { $regex: new RegExp(fullName, 'i') } },
         { surName: { $regex: new RegExp(fullName, 'i') } }
       ];
     }
+    if (rollNumber) query.rollNumber = { $regex: new RegExp(rollNumber, 'i') };
+    if (universityRollNumber) query.universityRollNumber = { $regex: new RegExp(universityRollNumber, 'i') };
     if (branch_id) query.branch_id = branch_id;
     if (year_id) query.year_id = year_id;
     if (division_id) query.division_id = division_id;
@@ -78,7 +83,7 @@ router.get('/search', authenticate, async (req, res) => {
     res.json({
       students,
       total,
-      page: parseInt(page),
+      currentPage: parseInt(page),
       totalPages: Math.ceil(total / parseInt(limit))
     });
 
@@ -90,6 +95,12 @@ router.get('/search', authenticate, async (req, res) => {
     });
   }
 });
+
+router.get('/:id', authenticate, getStudentById);
+router.post('/register', authenticate, validateStudentRegistration, registerStudent);
+router.put('/update/:id', authenticate, validateStudentRegistration, updateStudent);
+router.delete('/:id', authenticate, deleteStudentRegistration);
+router.get('/check-username/:username', checkUsername);
 
 router.post('/import', authenticate, upload.single('file'), async (req, res) => {
   try {
@@ -239,7 +250,15 @@ router.post('/import', authenticate, upload.single('file'), async (req, res) => 
         const year = await Year.findOne({ name: { $regex: new RegExp(rowData.year, 'i') } });
         const division = await Division.findOne({ name: { $regex: new RegExp(rowData.division, 'i') } });
         const batch = await Batch.findOne({ name: { $regex: new RegExp(rowData.batch, 'i') } });
-        const designation = await Designation.findOne({ name: { $regex: new RegExp(rowData.designation, 'i') } });
+        
+        // Update designation lookup
+        const designationName = rowData.designation || 'student'; // Default to 'student' if not specified
+        const designation = await Designation.findOne({ 
+          name: { $regex: new RegExp(`^${designationName}$`, 'i') } 
+        });
+        if (!designation) {
+          throw new Error(`Designation not found: ${designationName}`);
+        }
         
         // Replace the existing mentor lookup code with this
         const mentor = await Teacher.findOne({ name: { $regex: new RegExp(rowData.mentor, 'i') } });
@@ -290,7 +309,7 @@ router.post('/import', authenticate, upload.single('file'), async (req, res) => 
           year_id: year._id,
           division_id: division._id,
           batch_id: batch._id,
-          designation_id: designation?._id,
+          designation_id: designation._id,
           mentor_id: mentor?._id || null,
           password: hashedPassword,
           subjects: {

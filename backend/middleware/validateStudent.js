@@ -20,7 +20,13 @@ export const validateStudentRegistration = (req, res, next) => {
     aadharNumber: Joi.string().pattern(/^\d{12}$/),
     panNumber: Joi.string().pattern(/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/),
     mobileNumber: Joi.string().pattern(/^91[0-9]{10}$/).required(),
-    alternateNumbers: Joi.array().items(Joi.string().pattern(/^[0-9]+$/)).required(),
+    alternateNumbers: Joi.array().items(
+      Joi.string()
+        .pattern(/^91[0-9]{10}$/)
+        .messages({
+          'string.pattern.base': 'Alternate numbers must start with 91 followed by 10 digits'
+        })
+    ).optional(),
     fatherNumbers: Joi.array().items(Joi.string()),
     motherNumbers: Joi.array().items(Joi.string()),
     email: Joi.string().email().required(),
