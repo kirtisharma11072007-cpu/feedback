@@ -43,14 +43,15 @@ const StudentFeedbackList = () => {
   useEffect(() => {
     const fetchFilterOptions = async () => {
       try {
-        const [branchRes, yearRes, divisionRes, institutionRes, subjectsRes, batchRes] = await Promise.all([
-          axios.get('http://localhost:5000/api/branches'),
-          axios.get('http://localhost:5000/api/years'),
-          axios.get('http://localhost:5000/api/divisions'),
-          axios.get('http://localhost:5000/api/institution'),
-          axios.get('http://localhost:5000/api/subjects'),
-          axios.get('http://localhost:5000/api/batches'),
-        ])
+        const [branchRes, yearRes, divisionRes, institutionRes, subjectsRes, batchRes] =
+          await Promise.all([
+            axios.get('http://localhost:5000/api/branches'),
+            axios.get('http://localhost:5000/api/years'),
+            axios.get('http://localhost:5000/api/divisions'),
+            axios.get('http://localhost:5000/api/institution'),
+            axios.get('http://localhost:5000/api/subjects'),
+            axios.get('http://localhost:5000/api/batches'),
+          ])
 
         setOptions({
           branches: branchRes.data,
@@ -316,7 +317,9 @@ const StudentFeedbackList = () => {
                     <CTableHeaderCell>Roll No</CTableHeaderCell>
                     <CTableHeaderCell>Student Name (UNR)</CTableHeaderCell>
                     {subjects.map((subject) => (
-                      <CTableHeaderCell key={`header-${subject._id}`}>{subject.name}</CTableHeaderCell>
+                      <CTableHeaderCell key={`header-${subject._id}`}>
+                        {subject.name}
+                      </CTableHeaderCell>
                     ))}
                     <CTableHeaderCell>Total Score</CTableHeaderCell>
                     <CTableHeaderCell>Comment</CTableHeaderCell>

@@ -8,7 +8,7 @@ import 'react-toastify/dist/ReactToastify.css'
 import ProgressBar from './shared/ProgressBar'
 
 const FeedbackForm = () => {
-  const { studentDetails } = useContext(StudentContext)
+  const { studentDetails, clearAll } = useContext(StudentContext)
   const { name, rollNo, universityRollNo, batch, division, branch, year } = studentDetails
   const [teachersBySubject, setTeachersBySubject] = useState({})
   const [feedback, setFeedback] = useState({})
@@ -21,8 +21,8 @@ const FeedbackForm = () => {
 
   const getAuthHeaders = () => ({
     headers: {
-      'Content-Type': 'application/json'
-    }
+      'Content-Type': 'application/json',
+    },
   })
 
   useEffect(() => {
@@ -131,14 +131,26 @@ const FeedbackForm = () => {
         }))
       })
 
-      const response = await axios.post('http://localhost:5000/api/feedbacks', {
+      // Add metadata info to the request
+      const requestData = {
         student_id: studentDetails.rollNo,
         feedback: feedbackData,
         additional_feedback: additionalFeedback,
+        metadata: {
+          created_by: studentDetails._id || studentDetails.rollNo,
+          created_at: new Date(),
+        },
+      }
+
+      const response = await axios.post('http://localhost:5000/api/feedbacks', requestData, {
+        headers: {
+          'Content-Type': 'application/json',
+        },
       })
 
       if (response.status === 201) {
         toast.success('Feedback submitted successfully!')
+        clearAll()
         navigate('/thank-you')
       }
     } catch (error) {

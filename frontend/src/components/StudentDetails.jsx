@@ -4,7 +4,6 @@ import axios from '../utils'
 import { StudentContext } from './StudentContext'
 import ProgressBar from './shared/ProgressBar'
 import { CCol, CButton, CForm, CFormInput, CFormSelect, CFormFeedback } from '@coreui/react'
-import FormButtons from './shared/FormButtons'
 
 const StudentDetails = () => {
   const { studentDetails, setStudentDetails } = useContext(StudentContext)
@@ -22,38 +21,48 @@ const StudentDetails = () => {
       try {
         setLoading(true)
         const [branchResponse, yearResponse, divisionResponse, batchResponse] = await Promise.all([
-          axios.get('http://localhost:5000/api/branches'),
-          axios.get('http://localhost:5000/api/years'),
-          axios.get('http://localhost:5000/api/divisions'),
-          axios.get('http://localhost:5000/api/batches'),
+          axios.get('/api/branches'),
+          axios.get('/api/years'),
+          axios.get('/api/divisions'),
+          axios.get('/api/batches'),
         ])
 
-        const sortedBranches = branchResponse.data.sort((a, b) => a.name.localeCompare(b.name))
-
-        const sortedYears = yearResponse.data.sort((a, b) => parseInt(a.name) - parseInt(b.name))
-
-        const sortedDivisions = divisionResponse.data.sort((a, b) => a.name.localeCompare(b.name))
-
-        console.log('Fetching batches...');
-        console.log('Raw batch response:', batchResponse);
-        console.log('Batch data:', batchResponse.data);
-
-        if (Array.isArray(batchResponse.data)) {
-          const sortedBatches = batchResponse.data
-            .filter(batch => batch && batch.name)
-            .sort((a, b) => a.name.localeCompare(b.name));
-          console.log('Sorted batches:', sortedBatches);
-          setBatches(sortedBatches);
-        } else {
-          console.error('Invalid batch data structure:', batchResponse.data);
-          setBatches([]);
+        if (
+          !branchResponse.data ||
+          !yearResponse.data ||
+          !divisionResponse.data ||
+          !batchResponse.data
+        ) {
+          throw new Error('Failed to fetch required data')
         }
+
+        // Sort data
+        const sortedBranches = branchResponse.data
+          .filter((b) => b && b.name)
+          .sort((a, b) => a.name.localeCompare(b.name))
+
+        const sortedYears = yearResponse.data
+          .filter((y) => y && y.name)
+          .sort((a, b) => parseInt(a.name) - parseInt(b.name))
+
+        const sortedDivisions = divisionResponse.data
+          .filter((d) => d && d.name)
+          .sort((a, b) => a.name.localeCompare(b.name))
+
+        const sortedBatches = batchResponse.data
+          .filter((b) => b && b.name)
+          .sort((a, b) => a.name.localeCompare(b.name))
 
         setBranches(sortedBranches)
         setYears(sortedYears)
         setDivisions(sortedDivisions)
+        setBatches(sortedBatches)
       } catch (error) {
-        console.error('Error fetching data', error)
+        console.error('Error fetching data:', error)
+        // Handle specific error cases
+        if (error.response?.status === 401) {
+          console.log('Authentication error - continuing as anonymous student')
+        }
       } finally {
         setLoading(false)
       }
@@ -238,7 +247,6 @@ const StudentDetails = () => {
                     invalid={!!formErrors.batch}
                   >
                     <option value="">Select Batch</option>
-                    {console.log('Rendering batches:', batches)}
                     {Array.isArray(batches) && batches.length > 0 ? (
                       batches.map((batch) => (
                         <option key={batch._id} value={batch._id}>

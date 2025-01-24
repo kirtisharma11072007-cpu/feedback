@@ -73,6 +73,31 @@ export const StudentProvider = ({ children }) => {
     setIsAuthenticated(false)
   }
 
+  const clearAll = () => {
+    setStudentDetails({
+      name: '',
+      rollNo: '',
+      universityRollNo: '',
+      branch: '',
+      branchName: '',
+      batch: '',
+      batchName: '',
+      year: '',
+      yearName: '',
+      division: '',
+      divisionName: '',
+      subjects: {
+        main: [],
+        elective: [],
+      },
+    })
+    setIsAuthenticated(false)
+    setUser(null)
+    setAuthState({ token: null, email: null })
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+  }
+
   return (
     <StudentContext.Provider
       value={{
@@ -84,6 +109,7 @@ export const StudentProvider = ({ children }) => {
         authState,
         login,
         logout,
+        clearAll, // Add the new clearAll function
       }}
     >
       {children}

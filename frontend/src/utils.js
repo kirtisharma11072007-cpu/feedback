@@ -9,11 +9,25 @@ const instance = axios.create({
   },
 })
 
+const publicRoutes = [
+  '/api/institution',
+  '/api/registers/students',
+  '/api/subjects',
+  '/api/branches',
+  '/api/years',
+  '/api/divisions',
+  '/api/batches',
+]
+
 instance.interceptors.request.use(
   (config) => {
+    // Skip token for public routes
+    if (publicRoutes.some((route) => config.url.includes(route))) {
+      return config
+    }
+
     const token = localStorage.getItem('token')
     if (token) {
-      // Change to match backend expectation
       config.headers['x-auth-token'] = token
     }
     return config
@@ -27,20 +41,21 @@ instance.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      // Clear stored credentials
-      localStorage.removeItem('token')
-      localStorage.removeItem('user')
-
-      // Get current path
       const currentPath = window.location.pathname
+      if (
+        !currentPath.startsWith('/student-form') &&
+        !currentPath.startsWith('/subject-selection') &&
+        !currentPath.startsWith('/feedback')
+      ) {
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
 
-      // Only redirect if not already on login page
-      if (currentPath !== '/login') {
-        // Check for expired token
-        if (error.response.data?.message === 'Token expired' || error.response.data?.isExpired) {
-          window.location.replace('/login?error=Session expired. Please login again.')
-        } else {
-          window.location.replace('/login?error=Authentication failed. Please login again.')
+        if (currentPath !== '/login') {
+          if (error.response.data?.message === 'Token expired' || error.response.data?.isExpired) {
+            window.location.replace('/login?error=Session expired. Please login again.')
+          } else {
+            window.location.replace('/login?error=Authentication failed. Please login again.')
+          }
         }
       }
     }
