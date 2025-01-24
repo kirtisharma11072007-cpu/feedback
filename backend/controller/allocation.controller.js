@@ -8,14 +8,14 @@ export const createAllocation = async (req, res) => {
             return res.status(401).json({ message: 'User ID is required for metadata' });
         }
 
-        if (!req.body.register_ids || !Array.isArray(req.body.register_ids) || req.body.register_ids.length === 0) {
-            return res.status(400).json({ message: 'At least one teacher must be assigned' });
+        if (!req.body.register_ids) {
+            return res.status(400).json({ message: 'Teacher must be assigned' });
         }
 
         const metadata = initializeMetadata(req);
         const allocation = new Allocation({
             ...req.body,
-            register_ids: req.body.register_ids.map(id => new mongoose.Types.ObjectId(id)),
+            register_ids: new mongoose.Types.ObjectId(req.body.register_ids),
             metadata,
             is_disabled: false,
             is_deleted: false
@@ -44,10 +44,25 @@ export const createAllocation = async (req, res) => {
 
 export const getAllocations = async (req, res) => {
     try {
-        const allocations = await Allocation.find({ 
-            is_deleted: false,
-            register_ids: { $exists: true, $not: { $size: 0 } } // Ensure register_ids exists and is not empty
-        })
+        const { branch_id, year_id, division_id, register_ids, day } = req.query;
+        
+        // Build the query object
+        let query = { is_deleted: false };
+        
+        // Add conditions if parameters are provided
+        const conditions = [];
+        if (branch_id) conditions.push({ branch_id: new mongoose.Types.ObjectId(branch_id) });
+        if (year_id) conditions.push({ year_id: new mongoose.Types.ObjectId(year_id) });
+        if (division_id) conditions.push({ division_id: new mongoose.Types.ObjectId(division_id) });
+        if (register_ids) conditions.push({ register_ids: new mongoose.Types.ObjectId(register_ids) });
+        if (day) conditions.push({ day: day });
+
+        // Add $and operator if there are conditions
+        if (conditions.length > 0) {
+            query.$and = conditions;
+        }
+
+        const allocations = await Allocation.find(query)
             .populate('branch_id', 'name')
             .populate('subject_id', 'name')
             .populate({
@@ -61,7 +76,7 @@ export const getAllocations = async (req, res) => {
             .lean();
 
         const validAllocations = allocations.filter(allocation => 
-            allocation.register_ids && allocation.register_ids.length > 0
+            allocation.register_ids != null
         );
 
         res.status(200).json(validAllocations);
@@ -117,7 +132,7 @@ export const updateAllocation = async (req, res) => {
         const updateData = {
             branch_id: req.body.branch_id,
             subject_id: req.body.subject_id,
-            register_ids: req.body.register_ids.map(id => new mongoose.Types.ObjectId(id)),
+            register_ids: new mongoose.Types.ObjectId(req.body.register_ids),
             subject_name: req.body.subject_name,
             category: req.body.category,
             batch_id: req.body.batch_id || null, // Handle empty string
