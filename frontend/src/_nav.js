@@ -128,6 +128,12 @@ const _nav = [
     to: '/student-search',
     icon: <CIcon icon={cilSearch} customClassName="nav-icon" />,
   },
+  {
+    component: CNavItem,
+    name: ' Attendance',
+    to: '/attendance',
+    icon: <CIcon icon={cilSearch} customClassName="nav-icon" />,
+  },
 ]
 
 export default _nav

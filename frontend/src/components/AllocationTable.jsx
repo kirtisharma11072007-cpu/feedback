@@ -15,14 +15,44 @@ import {
   CModalHeader,
   CModalBody,
   CModalFooter,
+  CForm,
+  CRow,
+  CFormSelect,
+  CCol,
+  CFormLabel,
 } from '@coreui/react'
 import { toast } from 'react-toastify'
+import ExportButtons from './ExportButtons'
 
 const AllocationTable = () => {
   const [allocations, setAllocations] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [deleteModal, setDeleteModal] = useState({ show: false, id: null })
+  const [editModal, setEditModal] = useState({ show: false, allocation: null })
+  const [editFormData, setEditFormData] = useState({
+    branch: '',
+    subject: '',
+    registers: [],
+    batch: '',
+    division: '',
+    year: '',
+    day: '',
+    startTime: { hours: '', minutes: '' },
+    endTime: { hours: '', minutes: '' },
+    maxClasses: '',
+    hall: '',
+    category: 'Theory',
+  })
+  const [options, setOptions] = useState({
+    branches: [],
+    subjects: [],
+    faculties: [],
+    batches: [],
+    divisions: [],
+    years: [],
+  })
+  const [institution, setInstitution] = useState(null)
   const navigate = useNavigate()
 
   const getAuthHeaders = () => {
@@ -61,12 +91,150 @@ const AllocationTable = () => {
     }
   }
 
+  const fetchOptions = async () => {
+    try {
+      const [branchRes, subjectRes, teacherRes, batchRes, divisionRes, yearRes] = await Promise.all(
+        [
+          axios.get('http://localhost:5000/api/branches', getAuthHeaders()),
+          axios.get('http://localhost:5000/api/subjects', getAuthHeaders()),
+          axios.get('http://localhost:5000/api/registers/teachers', getAuthHeaders()),
+          axios.get('http://localhost:5000/api/batches', getAuthHeaders()),
+          axios.get('http://localhost:5000/api/divisions', getAuthHeaders()),
+          axios.get('http://localhost:5000/api/years', getAuthHeaders()),
+        ],
+      )
+
+      setOptions({
+        branches: branchRes.data.map((item) => ({ value: item._id, label: item.name })),
+        subjects: subjectRes.data.map((item) => ({ value: item._id, label: item.name })),
+        faculties: teacherRes.data.map((item) => ({ value: item._id, label: item.name })),
+        batches: batchRes.data.map((item) => ({ value: item._id, label: item.name })),
+        divisions: divisionRes.data.map((item) => ({ value: item._id, label: item.name })),
+        years: yearRes.data.map((item) => ({ value: item._id, label: item.name })),
+      })
+    } catch (error) {
+      console.error('Error fetching options:', error)
+      toast.error('Error loading form options')
+    }
+  }
+
   useEffect(() => {
     fetchAllocations()
+    fetchOptions()
   }, [])
 
-  const handleEdit = (id) => {
-    navigate(`/allocation/edit/${id}`)
+  useEffect(() => {
+    const fetchInstitution = async () => {
+      try {
+        const headers = getAuthHeaders()
+        const response = await axios.get('http://localhost:5000/api/institution', headers)
+        if (!response.data) {
+          throw new Error('Invalid institution data received')
+        }
+        setInstitution(response.data)
+      } catch (error) {
+        console.error('Error fetching institution:', error)
+        if (error.response?.status === 401) {
+          toast.error('Please login to continue')
+          navigate('/login')
+        }
+      }
+    }
+
+    fetchInstitution()
+  }, [navigate])
+
+  const handleEdit = (allocation) => {
+    if (options.branches.length === 0) {
+      fetchOptions()
+    }
+
+    setEditFormData({
+      branch: allocation.branch_id?._id || '',
+      subject: allocation.subject_id?._id || '',
+      registers: allocation.register_ids?._id || '',
+      batch: allocation.batch_id?._id || '',
+      division: allocation.division_id?._id || '',
+      year: allocation.year_id?._id || '',
+      day: allocation.day || '',
+      category: allocation.category || 'Theory',
+      startTime: {
+        hours: allocation.startTime?.hours?.toString().padStart(2, '0') || '00',
+        minutes: allocation.startTime?.minutes?.toString().padStart(2, '0') || '00',
+      },
+      endTime: {
+        hours: allocation.endTime?.hours?.toString().padStart(2, '0') || '00',
+        minutes: allocation.endTime?.minutes?.toString().padStart(2, '0') || '00',
+      },
+      maxClasses: allocation.maxClasses || '',
+      hall: allocation.hall || '',
+    })
+    setEditModal({ show: true, allocation })
+  }
+
+  const handleUpdate = async () => {
+    try {
+      const selectedSubject = options.subjects.find((sub) => sub.value === editFormData.subject)
+      if (!selectedSubject) {
+        throw new Error('Please select a subject')
+      }
+
+      // Convert registers array to single value since backend expects single ID
+      const teacherId = Array.isArray(editFormData.registers)
+        ? editFormData.registers[0]
+        : editFormData.registers
+
+      if (!teacherId) {
+        throw new Error('Please select a faculty member')
+      }
+
+      const payload = {
+        branch_id: editFormData.branch || undefined,
+        subject_id: editFormData.subject || undefined,
+        register_ids: teacherId, // Send single teacher ID
+        subject_name: selectedSubject.label,
+        category: editFormData.category || 'Theory',
+        division_id: editFormData.division || undefined,
+        year_id: editFormData.year || undefined,
+        ...(editFormData.batch && { batch_id: editFormData.batch }),
+        ...(editFormData.day && { day: editFormData.day }),
+        ...(editFormData.startTime?.hours && {
+          startTime: {
+            hours: parseInt(editFormData.startTime.hours),
+            minutes: parseInt(editFormData.startTime.minutes),
+          },
+        }),
+        ...(editFormData.endTime?.hours && {
+          endTime: {
+            hours: parseInt(editFormData.endTime.hours),
+            minutes: parseInt(editFormData.endTime.minutes),
+          },
+        }),
+        ...(editFormData.maxClasses && { maxClasses: parseInt(editFormData.maxClasses) }),
+        ...(editFormData.hall && { hall: editFormData.hall }),
+      }
+
+      Object.keys(payload).forEach(
+        (key) => (payload[key] === '' || payload[key] === undefined) && delete payload[key],
+      )
+
+      const response = await axios.put(
+        `http://localhost:5000/api/allocations/${editModal.allocation._id}`,
+        payload,
+        getAuthHeaders(),
+      )
+
+      if (response.data) {
+        toast.success('Allocation updated successfully')
+        setEditModal({ show: false, allocation: null })
+        fetchAllocations()
+      } else {
+        throw new Error('Failed to update allocation')
+      }
+    } catch (error) {
+      console.error('Update error:', error)
+      toast.error(error.response?.data?.message || error.message || 'Failed to update allocation')
+    }
   }
 
   const handleDelete = async (id) => {
@@ -87,8 +255,54 @@ const AllocationTable = () => {
   }
 
   const renderCell = (data) => {
-    if (!data) return 'N/A'
-    return typeof data === 'object' && data.name ? data.name : data
+    if (!data) return ''
+    if (typeof data === 'object' && data._id) {
+      return data.name || ''
+    }
+    return data
+  }
+
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleDateString()
+  }
+
+  const prepareExcelData = () => {
+    const institution = JSON.parse(localStorage.getItem('institution') || '{}')
+    const headers = [
+      [institution?.college_name || ''],
+      [institution?.college_address || ''],
+      [
+        'Branch',
+        'Subject',
+        'Category',
+        'Faculty',
+        'Batch',
+        'Division',
+        'Year',
+        'Day',
+        'Time',
+        'Hall',
+        'Max Classes',
+      ],
+    ]
+
+    const data = allocations.map((allocation) => [
+      allocation.branch_id?.name,
+      allocation.subject_name,
+      allocation.category,
+      Array.isArray(allocation.register_ids)
+        ? allocation.register_ids.map((t) => t.name).join(', ')
+        : 'No teachers assigned',
+      allocation.batch_id?.name,
+      allocation.division_id?.name,
+      allocation.year_id?.name,
+      allocation.day,
+      `${allocation.startTime.hours.toString().padStart(2, '0')}:${allocation.startTime.minutes.toString().padStart(2, '0')} - ${allocation.endTime.hours.toString().padStart(2, '0')}:${allocation.endTime.minutes.toString().padStart(2, '0')}`,
+      allocation.hall,
+      allocation.maxClasses,
+    ])
+
+    return [...headers, ...data]
   }
 
   if (loading) {
@@ -112,67 +326,396 @@ const AllocationTable = () => {
     )
   }
 
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  const hours = Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0'))
+  const minutes = Array.from({ length: 60 }, (_, i) => i.toString().padStart(2, '0'))
+
+  const RequiredLabel = ({ children }) => (
+    <CFormLabel className="flex items-center gap-1">
+      {children}
+      <span className="text-red-500 text-xs">*</span>
+    </CFormLabel>
+  )
+
   return (
     <>
-      <div className="table-responsive">
-        <CTable hover bordered>
-          <CTableHead>
-            <CTableRow>
-              <CTableHeaderCell>Branch</CTableHeaderCell>
-              <CTableHeaderCell>Subject</CTableHeaderCell>
-              <CTableHeaderCell>Faculty</CTableHeaderCell>
-              <CTableHeaderCell>Batch</CTableHeaderCell>
-              <CTableHeaderCell>Division</CTableHeaderCell>
-              <CTableHeaderCell>Year</CTableHeaderCell>
-              <CTableHeaderCell>Hall</CTableHeaderCell>
-              <CTableHeaderCell>Actions</CTableHeaderCell>
-            </CTableRow>
-          </CTableHead>
-          <CTableBody>
-            {allocations.map((allocation) => (
-              <CTableRow key={allocation._id}>
-                <CTableDataCell>{renderCell(allocation.branch_id)}</CTableDataCell>
-                <CTableDataCell>{renderCell(allocation.subject_name)}</CTableDataCell>
-                <CTableDataCell>
-                  {Array.isArray(allocation.register_ids)
-                    ? allocation.register_ids.map((teacher) => teacher.name).join(', ')
-                    : 'No teachers assigned'}
-                </CTableDataCell>
-                <CTableDataCell>{renderCell(allocation.batch_id)}</CTableDataCell>
-                <CTableDataCell>{renderCell(allocation.division_id)}</CTableDataCell>
-                <CTableDataCell>{renderCell(allocation.year_id)}</CTableDataCell>
-                <CTableDataCell>{renderCell(allocation.hall)}</CTableDataCell>
-                <CTableDataCell>
-                  <div className="d-flex gap-2">
-                    <CButton color="primary" size="sm" onClick={() => handleEdit(allocation._id)}>
-                      Edit
-                    </CButton>
-                    <CButton
-                      color="danger"
-                      size="sm"
-                      onClick={() =>
-                        setDeleteModal({
-                          show: true,
-                          id: allocation._id,
-                        })
-                      }
-                    >
-                      Delete
-                    </CButton>
-                  </div>
-                </CTableDataCell>
-              </CTableRow>
-            ))}
-          </CTableBody>
-        </CTable>
-        {allocations.length === 0 && (
-          <div className="text-center p-3">
-            <p>No allocations found</p>
+      <div className="d-flex justify-content-end mb-3">
+        <ExportButtons
+          elementId="allocation-table"
+          filename="allocations"
+          excelData={prepareExcelData()}
+          institution={institution}
+          reportTitle="ALLOCATIONS REPORT"
+        />
+      </div>
+      <div id="allocation-table">
+        <div className="mb-4 bg-light p-3 rounded">
+          <div className="text-center">
+            <h5 className="mb-1 fw-bold text-primary">{institution?.college_name}</h5>
+            <p className="small text-muted mb-3">{institution?.college_address}</p>
+            <h3 className="mb-1 fw-bold small text-bold">ALLOCATIONS REPORT</h3>
           </div>
-        )}
+        </div>
+        <div className="table-responsive">
+          <CTable hover bordered>
+            <CTableHead>
+              <CTableRow>
+                <CTableHeaderCell>Branch</CTableHeaderCell>
+                <CTableHeaderCell>Subject</CTableHeaderCell>
+                <CTableHeaderCell>Category</CTableHeaderCell>
+                <CTableHeaderCell>Faculty</CTableHeaderCell>
+                <CTableHeaderCell>Batch</CTableHeaderCell>
+                <CTableHeaderCell>Division</CTableHeaderCell>
+                <CTableHeaderCell>Year</CTableHeaderCell>
+                <CTableHeaderCell>Day</CTableHeaderCell>
+                <CTableHeaderCell>Time</CTableHeaderCell>
+                <CTableHeaderCell>Hall</CTableHeaderCell>
+                <CTableHeaderCell>Actions</CTableHeaderCell>
+              </CTableRow>
+            </CTableHead>
+            <CTableBody>
+              {allocations.map((allocation) => (
+                <CTableRow key={allocation._id}>
+                  <CTableDataCell>{renderCell(allocation.branch_id)}</CTableDataCell>
+                  <CTableDataCell>{renderCell(allocation.subject_name)}</CTableDataCell>
+                  <CTableDataCell>{allocation.category || 'Theory'}</CTableDataCell>
+                  <CTableDataCell>
+                    {allocation.register_ids
+                      ? renderCell(allocation.register_ids)
+                      : 'No teacher assigned'}
+                  </CTableDataCell>
+                  <CTableDataCell>{renderCell(allocation.batch_id)}</CTableDataCell>
+                  <CTableDataCell>{renderCell(allocation.division_id)}</CTableDataCell>
+                  <CTableDataCell>{renderCell(allocation.year_id)}</CTableDataCell>
+                  <CTableDataCell>{renderCell(allocation.day)}</CTableDataCell>
+                  <CTableDataCell>
+                    {allocation.startTime && allocation.endTime
+                      ? `${allocation.startTime.hours.toString().padStart(2, '0')}:${allocation.startTime.minutes.toString().padStart(2, '0')} - ${allocation.endTime.hours.toString().padStart(2, '0')}:${allocation.endTime.minutes.toString().padStart(2, '0')}`
+                      : 'Not set'}
+                  </CTableDataCell>
+                  <CTableDataCell>{renderCell(allocation.hall)}</CTableDataCell>
+                  <CTableDataCell>
+                    <div className="d-flex gap-2">
+                      <CButton color="primary" size="sm" onClick={() => handleEdit(allocation)}>
+                        Edit
+                      </CButton>
+                      <CButton
+                        color="danger"
+                        size="sm"
+                        onClick={() =>
+                          setDeleteModal({
+                            show: true,
+                            id: allocation._id,
+                          })
+                        }
+                      >
+                        Delete
+                      </CButton>
+                    </div>
+                  </CTableDataCell>
+                </CTableRow>
+              ))}
+            </CTableBody>
+          </CTable>
+          {allocations.length === 0 && (
+            <div className="text-center p-3">
+              <p>No allocations found</p>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Delete Confirmation Modal */}
+      <CModal
+        visible={editModal.show}
+        onClose={() => setEditModal({ show: false, allocation: null })}
+        size="lg"
+      >
+        <CModalHeader closeButton>Edit Allocation</CModalHeader>
+        <CModalBody>
+          <CForm>
+            <div className="row g-3">
+              <CCol md={6}>
+                <RequiredLabel>Branch</RequiredLabel>
+                <CFormSelect
+                  value={editFormData.branch}
+                  onChange={(e) =>
+                    setEditFormData((prev) => ({
+                      ...prev,
+                      branch: e.target.value,
+                    }))
+                  }
+                >
+                  <option value="">Select Branch</option>
+                  {options.branches.map((b) => (
+                    <option key={b.value} value={b.value}>
+                      {b.label}
+                    </option>
+                  ))}
+                </CFormSelect>
+              </CCol>
+
+              <CCol md={6}>
+                <RequiredLabel>Subject</RequiredLabel>
+                <CFormSelect
+                  value={editFormData.subject}
+                  onChange={(e) =>
+                    setEditFormData((prev) => ({
+                      ...prev,
+                      subject: e.target.value,
+                    }))
+                  }
+                >
+                  <option value="">Select Subject</option>
+                  {options.subjects.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </CFormSelect>
+              </CCol>
+
+              <CCol md={6}>
+                <RequiredLabel>Category</RequiredLabel>
+                <CFormSelect
+                  value={editFormData.category}
+                  onChange={(e) =>
+                    setEditFormData((prev) => ({
+                      ...prev,
+                      category: e.target.value,
+                    }))
+                  }
+                >
+                  <option value="Theory">Theory</option>
+                  <option value="Practical">Practical</option>
+                </CFormSelect>
+              </CCol>
+
+              <CCol md={12}>
+                <RequiredLabel>Faculty</RequiredLabel>
+                <CFormSelect
+                  value={editFormData.registers || ''}
+                  onChange={(e) =>
+                    setEditFormData((prev) => ({
+                      ...prev,
+                      registers: e.target.value,
+                    }))
+                  }
+                >
+                  <option value="">Select Faculty</option>
+                  {options.faculties.map((f) => (
+                    <option key={f.value} value={f.value}>
+                      {f.label}
+                    </option>
+                  ))}
+                </CFormSelect>
+              </CCol>
+
+              <CCol md={4}>
+                <CFormSelect
+                  label="Batch"
+                  value={editFormData.batch}
+                  onChange={(e) =>
+                    setEditFormData((prev) => ({
+                      ...prev,
+                      batch: e.target.value,
+                    }))
+                  }
+                >
+                  <option value="">Select Batch</option>
+                  {options.batches.map((b) => (
+                    <option key={b.value} value={b.value}>
+                      {b.label}
+                    </option>
+                  ))}
+                </CFormSelect>
+              </CCol>
+
+              <CCol md={4}>
+                <RequiredLabel>Division</RequiredLabel>
+                <CFormSelect
+                  value={editFormData.division}
+                  onChange={(e) =>
+                    setEditFormData((prev) => ({
+                      ...prev,
+                      division: e.target.value,
+                    }))
+                  }
+                >
+                  <option value="">Select Division</option>
+                  {options.divisions.map((d) => (
+                    <option key={d.value} value={d.value}>
+                      {d.label}
+                    </option>
+                  ))}
+                </CFormSelect>
+              </CCol>
+
+              <CCol md={4}>
+                <RequiredLabel>Year</RequiredLabel>
+                <CFormSelect
+                  value={editFormData.year}
+                  onChange={(e) =>
+                    setEditFormData((prev) => ({
+                      ...prev,
+                      year: e.target.value,
+                    }))
+                  }
+                >
+                  <option value="">Select Year</option>
+                  {options.years.map((y) => (
+                    <option key={y.value} value={y.value}>
+                      {y.label}
+                    </option>
+                  ))}
+                </CFormSelect>
+              </CCol>
+
+              <CCol md={6}>
+                <CFormSelect
+                  label="Day"
+                  value={editFormData.day}
+                  onChange={(e) =>
+                    setEditFormData((prev) => ({
+                      ...prev,
+                      day: e.target.value,
+                    }))
+                  }
+                >
+                  {days.map((day) => (
+                    <option key={day} value={day}>
+                      {day}
+                    </option>
+                  ))}
+                </CFormSelect>
+              </CCol>
+
+              <CCol md={6}>
+                <CFormLabel>Start Time</CFormLabel>
+                <CRow className="g-2">
+                  <CCol>
+                    <CFormSelect
+                      value={editFormData.startTime.hours}
+                      onChange={(e) =>
+                        setEditFormData((prev) => ({
+                          ...prev,
+                          startTime: { ...prev.startTime, hours: e.target.value },
+                        }))
+                      }
+                    >
+                      {hours.map((hour) => (
+                        <option key={hour} value={hour}>
+                          {hour}
+                        </option>
+                      ))}
+                    </CFormSelect>
+                  </CCol>
+                  <CCol>
+                    <CFormSelect
+                      value={editFormData.startTime.minutes}
+                      onChange={(e) =>
+                        setEditFormData((prev) => ({
+                          ...prev,
+                          startTime: { ...prev.startTime, minutes: e.target.value },
+                        }))
+                      }
+                    >
+                      {minutes.map((minute) => (
+                        <option key={minute} value={minute}>
+                          {minute}
+                        </option>
+                      ))}
+                    </CFormSelect>
+                  </CCol>
+                </CRow>
+              </CCol>
+
+              <CCol md={6}>
+                <CFormLabel>End Time</CFormLabel>
+                <CRow className="g-2">
+                  <CCol>
+                    <CFormSelect
+                      value={editFormData.endTime.hours}
+                      onChange={(e) =>
+                        setEditFormData((prev) => ({
+                          ...prev,
+                          endTime: { ...prev.endTime, hours: e.target.value },
+                        }))
+                      }
+                    >
+                      {hours.map((hour) => (
+                        <option key={hour} value={hour}>
+                          {hour}
+                        </option>
+                      ))}
+                    </CFormSelect>
+                  </CCol>
+                  <CCol>
+                    <CFormSelect
+                      value={editFormData.endTime.minutes}
+                      onChange={(e) =>
+                        setEditFormData((prev) => ({
+                          ...prev,
+                          endTime: { ...prev.endTime, minutes: e.target.value },
+                        }))
+                      }
+                    >
+                      {minutes.map((minute) => (
+                        <option key={minute} value={minute}>
+                          {minute}
+                        </option>
+                      ))}
+                    </CFormSelect>
+                  </CCol>
+                </CRow>
+              </CCol>
+
+              <CCol md={6}>
+                <CFormLabel>Max Classes</CFormLabel>
+                <input
+                  type="number"
+                  className="form-control"
+                  value={editFormData.maxClasses}
+                  onChange={(e) =>
+                    setEditFormData((prev) => ({
+                      ...prev,
+                      maxClasses: e.target.value,
+                    }))
+                  }
+                  min="1"
+                />
+              </CCol>
+
+              <CCol md={6}>
+                <CFormLabel>Hall</CFormLabel>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={editFormData.hall}
+                  onChange={(e) =>
+                    setEditFormData((prev) => ({
+                      ...prev,
+                      hall: e.target.value,
+                    }))
+                  }
+                  placeholder="Enter hall name"
+                />
+              </CCol>
+            </div>
+          </CForm>
+        </CModalBody>
+        <CModalFooter>
+          <CButton
+            color="secondary"
+            onClick={() => setEditModal({ show: false, allocation: null })}
+          >
+            Cancel
+          </CButton>
+          <CButton color="primary" onClick={handleUpdate}>
+            Save Changes
+          </CButton>
+        </CModalFooter>
+      </CModal>
+
       <CModal visible={deleteModal.show} onClose={() => setDeleteModal({ show: false, id: null })}>
         <CModalHeader closeButton>Confirm Delete</CModalHeader>
         <CModalBody>Are you sure you want to delete this allocation?</CModalBody>
@@ -188,5 +731,4 @@ const AllocationTable = () => {
     </>
   )
 }
-
 export default AllocationTable

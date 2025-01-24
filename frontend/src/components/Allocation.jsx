@@ -24,18 +24,19 @@ const AllocationForm = () => {
   const [formData, setFormData] = useState({
     branch: '',
     subject: '',
-    registers: [], // Changed to array
+    category: 'Theory',
+    registers: '',
     batch: '',
     division: '',
     year: '',
-    day: 'Sunday',
-    startTime: { hours: '9', minutes: '00' },
-    endTime: { hours: '10', minutes: '00' },
+    day: '',
+    startTime: { hours: '00', minutes: '00' },
+    endTime: { hours: '00', minutes: '00' },
     maxClasses: '',
-    hall: '', // Changed from location to hall
+    hall: '',
   })
 
-  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
   const hours = Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0'))
   const minutes = Array.from({ length: 60 }, (_, i) => i.toString().padStart(2, '0'))
 
@@ -110,24 +111,25 @@ const AllocationForm = () => {
           const data = allocationRes.data
 
           setFormData({
-            branch: data.branch_id?._id || '',
-            subject: data.subject_id?._id || '',
-            registers: data.register_ids || [], // Changed to array
-            batch: data.batch_id?._id || '',
-            division: data.division_id?._id || '',
-            year: data.year_id?._id || '',
-            day: data.day || 'Sunday',
-            startTime: data.startTime || { hours: '9', minutes: '00' },
-            endTime: data.endTime || { hours: '10', minutes: '00' },
-            maxClasses: data.maxClasses || '',
-            hall: data.hall || '', // Changed from location to hall
+            branch: data.branch_id?._id,
+            subject: data.subject_id?._id,
+            registers: data.register_ids?._id, // Store single ID
+            batch: data.batch_id?._id,
+            division: data.division_id?._id,
+            year: data.year_id?._id,
+            day: data.day,
+            category: data.category || 'Theory',
+            startTime: data.startTime || { hours: '00', minutes: '00' },
+            endTime: data.endTime || { hours: '00', minutes: '00' },
+            maxClasses: data.maxClasses,
+            hall: data.hall,
           })
         }
       } catch (error) {
         console.error('Error fetching data:', error)
         if (error.response?.status === 401) {
           toast.error('Please login to continue')
-          navigate('/login') // Redirect to login page
+          navigate('/login')
         } else {
           setError(error.response?.data?.message || 'Failed to load necessary data')
           toast.error(
@@ -152,24 +154,24 @@ const AllocationForm = () => {
         throw new Error('Please select a subject')
       }
 
-      // Validate registers array
-      if (!formData.registers || !formData.registers.length) {
-        throw new Error('Please select at least one faculty member')
+      if (!formData.registers) {
+        throw new Error('Please select a faculty member')
       }
 
       const payload = {
         branch_id: formData.branch,
         subject_id: formData.subject,
-        register_ids: formData.registers, // This will now be an array of selected values
+        register_ids: formData.registers, // Send single ID
         subject_name: selectedSubject.label,
-        batch_id: formData.batch,
+        category: formData.category,
+        batch_id: formData.batch || undefined,
         division_id: formData.division,
         year_id: formData.year,
-        day: formData.day,
-        startTime: formData.startTime,
-        endTime: formData.endTime,
-        maxClasses: formData.maxClasses,
-        hall: formData.hall, // Changed from location to hall
+        day: formData.day || undefined,
+        startTime: formData.startTime || undefined,
+        endTime: formData.endTime || undefined,
+        maxClasses: formData.maxClasses || undefined,
+        hall: formData.hall || undefined,
       }
 
       const url = editMode
@@ -201,7 +203,7 @@ const AllocationForm = () => {
   const handleSelectChange = (field, selectedOption) => {
     setFormData((prev) => ({
       ...prev,
-      [field]: field === 'registers' ? selectedOption : selectedOption.value,
+      [field]: selectedOption.value,
     }))
   }
 
@@ -230,6 +232,13 @@ const AllocationForm = () => {
     return <CAlert color="danger">{error}</CAlert>
   }
 
+  const RequiredLabel = ({ children }) => (
+    <CFormLabel className="flex items-center gap-1">
+      {children}
+      <span className="text-red-500 text-xs">*</span>
+    </CFormLabel>
+  )
+
   return (
     <div className="p-4">
       <h4 className="mb-4">{editMode ? 'Edit Allocation' : 'Create Allocation'}</h4>
@@ -238,11 +247,10 @@ const AllocationForm = () => {
       <CCard className="mb-4">
         <CCardBody>
           <CForm onSubmit={handleSubmit} className="row g-3">
-            {/* Branch */}
             <CCol md={4}>
+              <RequiredLabel>Branch</RequiredLabel>
               <CFormSelect
                 name="branch"
-                label="Branch"
                 value={formData.branch}
                 onChange={(e) => handleSelectChange('branch', { value: e.target.value })}
               >
@@ -255,11 +263,10 @@ const AllocationForm = () => {
               </CFormSelect>
             </CCol>
 
-            {/* Subject */}
             <CCol md={4}>
+              <RequiredLabel>Subject</RequiredLabel>
               <CFormSelect
                 name="subject"
-                label="Subject"
                 value={formData.subject}
                 onChange={(e) => handleSelectChange('subject', { value: e.target.value })}
               >
@@ -272,35 +279,39 @@ const AllocationForm = () => {
               </CFormSelect>
             </CCol>
 
-            {/* Faculty */}
             <CCol md={4}>
+              <RequiredLabel>Category</RequiredLabel>
+              <CFormSelect
+                name="category"
+                value={formData.category}
+                onChange={(e) => setFormData((prev) => ({ ...prev, category: e.target.value }))}
+              >
+                <option value="Theory">Theory</option>
+                <option value="Practical">Practical</option>
+              </CFormSelect>
+            </CCol>
+
+            <CCol md={4}>
+              <RequiredLabel>Faculty</RequiredLabel>
               <CFormSelect
                 name="registers"
-                label="Faculty"
-                value={formData.registers || []}
-                onChange={(e) => {
-                  const selectedValues = Array.from(
-                    e.target.selectedOptions,
-                    (option) => option.value,
-                  )
-                  handleSelectChange('registers', selectedValues)
-                }}
-                multiple
+                value={formData.registers}
+                onChange={(e) => setFormData((prev) => ({ ...prev, registers: e.target.value }))}
+                required
               >
+                <option value="">Select Faculty</option>
                 {options.faculties.map((faculty) => (
                   <option key={faculty.value} value={faculty.value}>
                     {faculty.label}
                   </option>
                 ))}
               </CFormSelect>
-              <small className="text-muted">Hold Ctrl/Cmd to select multiple faculties</small>
             </CCol>
 
-            {/* Batch */}
             <CCol md={4}>
+              <CFormLabel>Batch</CFormLabel>
               <CFormSelect
                 name="batch"
-                label="Batch"
                 value={formData.batch}
                 onChange={(e) => handleSelectChange('batch', { value: e.target.value })}
               >
@@ -313,11 +324,10 @@ const AllocationForm = () => {
               </CFormSelect>
             </CCol>
 
-            {/* Division */}
             <CCol md={4}>
+              <RequiredLabel>Division</RequiredLabel>
               <CFormSelect
                 name="division"
-                label="Division"
                 value={formData.division}
                 onChange={(e) => handleSelectChange('division', { value: e.target.value })}
               >
@@ -330,11 +340,10 @@ const AllocationForm = () => {
               </CFormSelect>
             </CCol>
 
-            {/* Year */}
             <CCol md={4}>
+              <RequiredLabel>Year</RequiredLabel>
               <CFormSelect
                 name="year"
-                label="Year"
                 value={formData.year}
                 onChange={(e) => handleSelectChange('year', { value: e.target.value })}
               >
@@ -347,11 +356,10 @@ const AllocationForm = () => {
               </CFormSelect>
             </CCol>
 
-            {/* Day */}
             <CCol md={4}>
+              <CFormLabel>Day</CFormLabel>
               <CFormSelect
                 name="day"
-                label="Day"
                 value={formData.day}
                 onChange={(e) => setFormData((prev) => ({ ...prev, day: e.target.value }))}
               >
@@ -363,7 +371,6 @@ const AllocationForm = () => {
               </CFormSelect>
             </CCol>
 
-            {/* Start Time */}
             <CCol md={4}>
               <CFormLabel>Start Time</CFormLabel>
               <CRow className="g-2">
@@ -394,7 +401,6 @@ const AllocationForm = () => {
               </CRow>
             </CCol>
 
-            {/* End Time */}
             <CCol md={4}>
               <CFormLabel>End Time</CFormLabel>
               <CRow className="g-2">
@@ -425,7 +431,6 @@ const AllocationForm = () => {
               </CRow>
             </CCol>
 
-            {/* Max Classes */}
             <CCol md={4}>
               <CFormLabel>Max Classes</CFormLabel>
               <input
@@ -437,7 +442,6 @@ const AllocationForm = () => {
               />
             </CCol>
 
-            {/* Hall */}
             <CCol md={4}>
               <CFormLabel>Hall</CFormLabel>
               <input
@@ -449,7 +453,6 @@ const AllocationForm = () => {
               />
             </CCol>
 
-            {/* Submit Buttons */}
             <CCol xs={12}>
               <CButton color="primary" type="submit" disabled={isSubmitting} className="me-2">
                 {isSubmitting ? (
