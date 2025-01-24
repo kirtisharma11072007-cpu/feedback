@@ -3,28 +3,29 @@ import { commonOptionsSchema } from './Metadata.model.js';
 const Schema = mongoose.Schema;
 
 const allocationSchema = new Schema({
-    subject_id: { type: Schema.Types.ObjectId, ref: 'Subject' },
-    subject_name: { type: String },
-    register_ids: [{ type: Schema.Types.ObjectId, ref: 'Teacher' }],
-    batch_id: { type: Schema.Types.ObjectId, ref: 'Batch' },
-    branch_id: { type: Schema.Types.ObjectId, ref: 'Branch' },
-    division_id: { type: Schema.Types.ObjectId, ref: 'Division' },
-    year_id: { type: Schema.Types.ObjectId, ref: 'Year' },
+    subject_id: { type: Schema.Types.ObjectId, ref: 'Subject', required: true },
+    subject_name: { type: String, required: true },
+    category: { type: String, enum: ['Theory', 'Practical'], required: true },
+    register_ids: [{ type: Schema.Types.ObjectId, ref: 'Teacher', required: true }],
+    batch_id: { type: Schema.Types.ObjectId, ref: 'Batch', required: false },
+    branch_id: { type: Schema.Types.ObjectId, ref: 'Branch', required: true },
+    division_id: { type: Schema.Types.ObjectId, ref: 'Division', required: true },
+    year_id: { type: Schema.Types.ObjectId, ref: 'Year', required: true },
     day: { 
         type: String, 
-        enum: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-        required: true 
+        enum: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+        required: false 
     },
     startTime: {
-        hours: { type: Number, min: 0, max: 23, required: true },
-        minutes: { type: Number, min: 0, max: 59, required: true }
+        hours: { type: Number, min: 0, max: 23, required: false },
+        minutes: { type: Number, min: 0, max: 59, required: false }
     },
     endTime: {
-        hours: { type: Number, min: 0, max: 23, required: true },
-        minutes: { type: Number, min: 0, max: 59, required: true }
+        hours: { type: Number, min: 0, max: 23, required: false },
+        minutes: { type: Number, min: 0, max: 59, required: false }
     },
-    maxClasses: { type: Number, min: 1 },
-    hall: { type: String }, // Changed from location to hall
+    maxClasses: { type: Number, min: 1, required: false },
+    hall: { type: String, required: false },
     ...commonOptionsSchema.obj
 });
 

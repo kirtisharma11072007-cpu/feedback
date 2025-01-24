@@ -113,16 +113,46 @@ export const updateAllocation = async (req, res) => {
             return res.status(404).json({ message: 'Allocation not found' });
         }
 
-        const updatedMetadata = updateDocumentMetadata(req, oldAllocation.metadata);
-        
+        // Format the data properly before update
+        const updateData = {
+            branch_id: req.body.branch_id,
+            subject_id: req.body.subject_id,
+            register_ids: req.body.register_ids.map(id => new mongoose.Types.ObjectId(id)),
+            subject_name: req.body.subject_name,
+            category: req.body.category,
+            batch_id: req.body.batch_id || null, // Handle empty string
+            division_id: req.body.division_id,
+            year_id: req.body.year_id,
+            day: req.body.day || null,
+            startTime: req.body.startTime ? {
+                hours: parseInt(req.body.startTime.hours),
+                minutes: parseInt(req.body.startTime.minutes)
+            } : null,
+            endTime: req.body.endTime ? {
+                hours: parseInt(req.body.endTime.hours),
+                minutes: parseInt(req.body.endTime.minutes)
+            } : null,
+            maxClasses: req.body.maxClasses ? parseInt(req.body.maxClasses) : null,
+            hall: req.body.hall || null,
+            metadata: updateDocumentMetadata(req, oldAllocation.metadata)
+        };
+
+        // Remove undefined or empty string values
+        Object.keys(updateData).forEach(key => 
+            (updateData[key] === '' || updateData[key] === undefined) && delete updateData[key]
+        );
+
         const updatedAllocation = await Allocation.findByIdAndUpdate(
             req.params.id,
-            {
-                ...req.body,
-                metadata: updatedMetadata
-            },
-            { new: true }
-        ).populate('branch_id subject_id register_ids batch_id division_id year_id');
+            updateData,
+            { new: true, runValidators: true }
+        )
+        .populate('branch_id', 'name')
+        .populate('subject_id', 'name')
+        .populate('register_ids', 'name')
+        .populate('batch_id', 'name')
+        .populate('division_id', 'name')
+        .populate('year_id', 'name');
 
         res.status(200).json(updatedAllocation);
     } catch (err) {
