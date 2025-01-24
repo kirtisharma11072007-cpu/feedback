@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { Student, Teacher } from "../models/Registers.model.js";
 import { initializeMetadata, updateDocumentMetadata } from "./metadata.controller.js";
 import Designation from "../models/Designation.model.js"
+
 export const createRegister = async (req, res) => {
     try {
         const {
@@ -44,7 +45,8 @@ export const createRegister = async (req, res) => {
             branch_id: new mongoose.Types.ObjectId(branch_id),
             division_id: new mongoose.Types.ObjectId(division_id),
             year_id: new mongoose.Types.ObjectId(year_id),
-            ...initializeMetadata(req)
+            is_disabled: false,
+            is_deleted: false
         });
 
         await newStudent.save();
@@ -175,7 +177,7 @@ export const updateStudentSubjects = async (req, res) => {
     
     const updatedStudent = await Student.findByIdAndUpdate(
       id,
-      { subjects },
+      { $set: { subjects } },
       { new: true }
     );
     

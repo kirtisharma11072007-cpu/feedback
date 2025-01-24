@@ -10,8 +10,8 @@ import {
 
 const router = express.Router();
 
+router.get("/", getBranches); // Remove authenticate for GET
 router.post("/", authenticate, createBranch);
-router.get("/", authenticate, getBranches);
 router.get("/:id", authenticate, getBranchById);
 router.put("/:id", authenticate, updateBranch);
 router.delete("/:id", authenticate, deleteBranch);

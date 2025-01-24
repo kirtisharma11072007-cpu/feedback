@@ -10,8 +10,8 @@ import {
 
 const router = express.Router();
 
+router.get("/", getDivisions); // Remove authenticate for GET
 router.post("/", authenticate, createDivision);
-router.get("/", authenticate, getDivisions);
 router.get("/:id", authenticate, getDivisionById);
 router.put("/:id", authenticate, updateDivision);
 router.delete("/:id", authenticate, deleteDivision);

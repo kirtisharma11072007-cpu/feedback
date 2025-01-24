@@ -10,8 +10,8 @@ import {
 
 const router = express.Router();
 
+router.get('/', getYears); // Remove authenticate for GET
 router.post('/', authenticate, createYear);
-router.get('/', authenticate, getYears);
 router.get('/:id', authenticate, getYearById);
 router.put('/:id', authenticate, updateYear);
 router.delete('/:id', authenticate, deleteYear);

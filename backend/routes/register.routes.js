@@ -1,6 +1,5 @@
 import express from "express";
 import authenticate from '../middleware/adminOnly.js';
-import { Student } from "../models/Registers.model.js";
 import {
   createRegister,
   createTeacher,
@@ -13,18 +12,13 @@ import {
 
 const router = express.Router();
 
-router.post("/students", authenticate, createRegister);
+router.post("/students", createRegister);
+router.put("/students/:id/subjects", updateStudentSubjects);
 
 router.post("/teachers", authenticate, createTeacher);
-
-router.get("/teachers", getRegisters); // Remove authenticate middleware
-
+router.get("/teachers", getRegisters);
 router.get("/teachers/:id", authenticate, getRegisterById);
-
 router.put("/teachers/:id", authenticate, updateRegister);
-
 router.delete("/teachers/:id", authenticate, deleteRegister);
-
-router.put("/students/:id/subjects", authenticate, updateStudentSubjects);
 
 export default router;

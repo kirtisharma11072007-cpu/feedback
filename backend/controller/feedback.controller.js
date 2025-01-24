@@ -8,13 +8,13 @@ import { initializeMetadata, updateDocumentMetadata } from './metadata.controlle
 export const getFeedbacks = async (req, res) => {
     try {
         const { branch_id, year_id, division_id } = req.query;
-        const query = { 
+        const query = {
             is_deleted: { $ne: true },
             ...(branch_id && { branch_id: new mongoose.Types.ObjectId(branch_id) }),
             ...(year_id && { year_id: new mongoose.Types.ObjectId(year_id) }),
             ...(division_id && { division_id: new mongoose.Types.ObjectId(division_id) })
         };
-        
+
         const feedbacks = await Feedback.find(query)
             .populate('branch_id', 'name')
             .populate('year_id', 'name')
@@ -32,7 +32,7 @@ export const getFeedbacks = async (req, res) => {
                 teacher_id: fb.teacher_id,
                 teacher_name: fb.teacher_id?.name || 'Unknown Teacher',
                 ratings: Array.isArray(fb.ratings) ? fb.ratings : [],
-                total_rating: Array.isArray(fb.ratings) 
+                total_rating: Array.isArray(fb.ratings)
                     ? fb.ratings.reduce((sum, r) => sum + (r?.rating || 0), 0)
                     : 0
             }));
@@ -51,9 +51,9 @@ export const getFeedbacks = async (req, res) => {
         res.json(processedFeedbacks);
     } catch (error) {
         console.error("Error fetching feedbacks:", error);
-        res.status(500).json({ 
-            message: "Error fetching feedbacks", 
-            error: error.message 
+        res.status(500).json({
+            message: "Error fetching feedbacks",
+            error: error.message
         });
     }
 };
@@ -160,15 +160,23 @@ export const createFeedback = async (req, res) => {
             return res.status(404).json({ message: "Student not found" });
         }
 
-        const isValidFeedback = feedback.every(fb => 
-            fb.subject_id && 
-            fb.teacher_id && 
-            Array.isArray(fb.ratings) && 
+        // Create simplified metadata for student feedback
+        const metadata = {
+            created_by: student._id,
+            created_at: new Date(),
+            modified_by: student._id,
+            modified_at: new Date()
+        };
+
+        const isValidFeedback = feedback.every(fb =>
+            fb.subject_id &&
+            fb.teacher_id &&
+            Array.isArray(fb.ratings) &&
             fb.ratings.every(r => r.question && r.rating >= 1 && r.rating <= 5)
         );
 
         if (!isValidFeedback) {
-            return res.status(400).json({ 
+            return res.status(400).json({
                 message: "Invalid feedback format. Please check the ratings data."
             });
         }
@@ -182,7 +190,7 @@ export const createFeedback = async (req, res) => {
         });
 
         if (hasDuplicates) {
-            return res.status(400).json({ 
+            return res.status(400).json({
                 message: "Duplicate subject-teacher combination found"
             });
         }
@@ -199,7 +207,7 @@ export const createFeedback = async (req, res) => {
                 ratings: fb.ratings
             })),
             additional_feedback,
-            ...initializeMetadata(req)
+            metadata,
         });
 
         await newFeedback.save();
@@ -235,7 +243,7 @@ export const deleteFeedback = async (req, res) => {
         }
 
         const updatedMetadata = updateDocumentMetadata(req, feedback.metadata);
-        
+
         const updatedFeedback = await Feedback.findByIdAndUpdate(
             req.params.id,
             {
@@ -279,20 +287,20 @@ export const getJustifiedFeedback = async (req, res) => {
         const questionRatings = questions.map(q => ({
             question: q.question_text,
             ratings: students.map(student => {
-                const studentFeedback = feedbacks.find(f => 
+                const studentFeedback = feedbacks.find(f =>
                     f.student_id._id.toString() === student._id.toString()
                 );
-                
+
                 if (!studentFeedback) return 0;
 
-                const subjectFeedback = studentFeedback.feedback.find(fb => 
+                const subjectFeedback = studentFeedback.feedback.find(fb =>
                     fb.subject_id.toString() === subjectId &&
                     fb.teacher_id.toString() === facultyId
                 );
 
                 if (!subjectFeedback) return 0;
 
-                const rating = subjectFeedback.ratings.find(r => 
+                const rating = subjectFeedback.ratings.find(r =>
                     r.question === q.question_text
                 );
 
@@ -319,10 +327,10 @@ export const getSuggestionsFeedback = async (req, res) => {
         const feedbacks = await Feedback.find({
             additional_feedback: { $exists: true, $ne: "" }
         })
-        .populate('student_id', 'rollNo name')
-        .populate('branch_id', 'name')
-        .populate('year_id', 'name')
-        .populate('division_id', 'name');
+            .populate('student_id', 'rollNo name')
+            .populate('branch_id', 'name')
+            .populate('year_id', 'name')
+            .populate('division_id', 'name');
 
         const suggestions = feedbacks.map(feedback => ({
             rollNo: feedback.student_id.rollNo,
