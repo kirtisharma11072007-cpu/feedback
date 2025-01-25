@@ -55,6 +55,7 @@ const CreateAttendence = () => {
     comments: {},
   })
   const [selectedAllocationDetails, setSelectedAllocationDetails] = useState(null)
+  const [showSubmitConfirmation, setShowSubmitConfirmation] = useState(false)
 
   const getAuthHeaders = () => {
     const token = localStorage.getItem('token')
@@ -105,8 +106,7 @@ const CreateAttendence = () => {
     }))
   }
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
+  const fetchAllocations = async () => {
     setIsSubmitting(true)
     setError(null)
 
@@ -121,28 +121,30 @@ const CreateAttendence = () => {
         date: formData.date,
       }
 
-      console.log('Searching with params:', queryParams)
-
       const response = await axios.get('http://localhost:5000/api/attendance/allocations', {
         ...headers,
         params: queryParams,
       })
 
-      console.log('Server response:', response.data)
-
       if (!Array.isArray(response.data)) {
         throw new Error('Invalid response format from server')
       }
 
-      if (response.data.length === 0) {
-        setError('No allocations found for the selected criteria')
-        toast.info('No matching allocations found')
-      } else {
-        toast.success(`Found ${response.data.length} matching allocations`)
-      }
-
+      // Set allocations data regardless of length
       setAllocations(response.data)
       setShowResults(true)
+
+      // Only show toast on search, not on refresh after marking attendance
+      if (!showAttendanceForm) {
+        if (response.data.length === 0) {
+          setError('No allocations found for the selected criteria')
+          toast.info('No allocations found for the selected criteria')
+        } else {
+          toast.success(
+            `Found ${response.data.length} allocation${response.data.length > 1 ? 's' : ''}`,
+          )
+        }
+      }
     } catch (error) {
       console.error('Error details:', error)
       const errorMessage =
@@ -153,6 +155,11 @@ const CreateAttendence = () => {
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    await fetchAllocations()
   }
 
   if (loading) {
@@ -244,6 +251,12 @@ const CreateAttendence = () => {
     return `${hours}:${minutes}`
   }
 
+  const getDayName = (dateStr) => {
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    const date = new Date(dateStr)
+    return days[date.getDay()]
+  }
+
   const AttendanceMarkingForm = () => {
     const handleAbsentToggle = (studentId) => {
       setAttendanceData((prev) => ({
@@ -269,11 +282,96 @@ const CreateAttendence = () => {
       }))
     }
 
-    const handleSubmitAttendance = () => {
-      // Add API call to save attendance
-      console.log('Submitting attendance:', attendanceData)
-      toast.success('Attendance submitted successfully')
-      setShowAttendanceForm(false)
+    const handleShowSubmitConfirmation = () => {
+      const totalStudents = students.length
+      const absentCount = attendanceData.absentStudents.length
+      const presentCount = totalStudents - absentCount
+      setShowSubmitConfirmation(true)
+    }
+
+    const handleSubmitAttendance = async () => {
+      try {
+        const headers = getAuthHeaders()
+        if (!headers) return
+
+        const allStudentIds = students.map((student) => student._id)
+        const presentStudentIds = allStudentIds.filter(
+          (id) => !attendanceData.absentStudents.includes(id),
+        )
+
+        const conductedClassData = {
+          date: selectedAllocationDetails.date,
+          branch_id: formData.branch,
+          year_id: formData.year,
+          division_id: formData.division,
+          subject_id: selectedAllocation.subject_id,
+          faculty_id: selectedAllocation.register_ids._id,
+          batch_id: selectedAllocation.batch_id,
+          allocation_id: selectedAllocation._id,
+          category: selectedAllocation.category,
+          presentStudentIds,
+          comments: attendanceData.comments,
+          startTime: selectedAllocation.startTime,
+          endTime: selectedAllocation.endTime,
+        }
+
+        await axios.post('http://localhost:5000/api/conducted-classes', conductedClassData, headers)
+
+        toast.success('Attendance marked successfully')
+        setShowSubmitConfirmation(false)
+        setShowAttendanceForm(false)
+        setSelectedAllocation(null)
+        setSelectedAllocationDetails(null)
+        setAttendanceData({ absentStudents: [], comments: {} })
+        setStudents([])
+
+        await fetchAllocations()
+      } catch (error) {
+        console.error('Error submitting attendance:', error)
+        toast.error(error.response?.data?.message || 'Failed to mark attendance')
+      }
+    }
+
+    const SubmitConfirmationModal = () => {
+      const totalStudents = students.length
+      const absentCount = attendanceData.absentStudents.length
+      const presentCount = totalStudents - absentCount
+
+      return (
+        <CModal visible={showSubmitConfirmation} onClose={() => setShowSubmitConfirmation(false)}>
+          <CModalHeader closeButton>
+            <h5>Confirm Attendance Submission</h5>
+          </CModalHeader>
+          <CModalBody>
+            <div className="p-3">
+              <h6 className="mb-4">Attendance Summary</h6>
+              <div className="d-flex flex-column gap-2">
+                <div className="d-flex justify-content-between">
+                  <strong>Total Students:</strong>
+                  <span>{totalStudents}</span>
+                </div>
+                <div className="d-flex justify-content-between text-success">
+                  <strong>Present Students:</strong>
+                  <span>{presentCount}</span>
+                </div>
+                <div className="d-flex justify-content-between text-danger">
+                  <strong>Absent Students:</strong>
+                  <span>{absentCount}</span>
+                </div>
+              </div>
+            </div>
+            <p className="mt-3 mb-0">Are you sure you want to submit this attendance?</p>
+          </CModalBody>
+          <CModalFooter>
+            <CButton color="secondary" onClick={() => setShowSubmitConfirmation(false)}>
+              Cancel
+            </CButton>
+            <CButton color="primary" onClick={handleSubmitAttendance}>
+              Submit
+            </CButton>
+          </CModalFooter>
+        </CModal>
+      )
     }
 
     return (
@@ -287,12 +385,12 @@ const CreateAttendence = () => {
           </div>
         </CCardHeader>
         <CCardBody>
-          {/* Class Details Section */}
           <div className="bg-light p-3 mb-4 rounded">
             <h5 className="mb-3">Class Details:</h5>
             <div className="row g-3">
               <div className="col-md-3">
-                <strong>Date:</strong> {selectedAllocationDetails.date}
+                <strong>Date:</strong> {selectedAllocationDetails.date} (
+                {getDayName(selectedAllocationDetails.date)})
               </div>
               <div className="col-md-3">
                 <strong>Branch:</strong> {selectedAllocationDetails.branch}
@@ -319,7 +417,6 @@ const CreateAttendence = () => {
             </div>
           </div>
 
-          {/* Students Attendance Table */}
           <CTable bordered hover responsive>
             <CTableHead>
               <CTableRow className="bg-light">
@@ -371,10 +468,12 @@ const CreateAttendence = () => {
           </CTable>
 
           <div className="d-flex justify-content-end mt-3">
-            <CButton color="primary" onClick={handleSubmitAttendance}>
+            <CButton color="primary" onClick={handleShowSubmitConfirmation}>
               Submit Attendance
             </CButton>
           </div>
+
+          <SubmitConfirmationModal />
         </CCardBody>
       </CCard>
     )
@@ -473,7 +572,6 @@ const CreateAttendence = () => {
             </CCardBody>
           </CCard>
 
-          {/* Show Results */}
           {showResults && (
             <CCard className="mt-4">
               <CCardHeader>
@@ -485,6 +583,7 @@ const CreateAttendence = () => {
                     <CTableRow>
                       <CTableHeaderCell>Subject</CTableHeaderCell>
                       <CTableHeaderCell>Faculty</CTableHeaderCell>
+                      <CTableHeaderCell>Date & Day</CTableHeaderCell>
                       <CTableHeaderCell>Category</CTableHeaderCell>
                       <CTableHeaderCell>Time</CTableHeaderCell>
                       <CTableHeaderCell>Batch</CTableHeaderCell>
@@ -499,7 +598,10 @@ const CreateAttendence = () => {
                           <CTableDataCell>{allocation.subject_name}</CTableDataCell>
                           <CTableDataCell>
                             {allocation.register_ids?.name || 'Not Assigned'}
-                          </CTableDataCell>{' '}
+                          </CTableDataCell>
+                          <CTableDataCell>
+                            {formData.date} ({getDayName(formData.date)})
+                          </CTableDataCell>
                           <CTableDataCell>{allocation.category}</CTableDataCell>
                           <CTableDataCell>
                             {formatTime(allocation.startTime)} - {formatTime(allocation.endTime)}
@@ -519,8 +621,8 @@ const CreateAttendence = () => {
                       ))
                     ) : (
                       <CTableRow>
-                        <CTableDataCell colSpan="6" className="text-center">
-                          No matching allocations found{' '}
+                        <CTableDataCell colSpan="8" className="text-center">
+                          No matching allocations found
                         </CTableDataCell>
                       </CTableRow>
                     )}
