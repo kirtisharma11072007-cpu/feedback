@@ -10,7 +10,6 @@ import {
   CButton,
   CRow,
   CSpinner,
-  CAlert,
   CTable,
   CTableHead,
   CTableRow,
@@ -44,10 +43,7 @@ const CreateAttendence = () => {
   const [allocations, setAllocations] = useState([])
   const [showResults, setShowResults] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [showConfirmation, setShowConfirmation] = useState(false)
-  const [selectedAllocation, setSelectedAllocation] = useState(null)
   const [showAttendanceForm, setShowAttendanceForm] = useState(false)
   const [students, setStudents] = useState([])
   const [attendanceData, setAttendanceData] = useState({
@@ -88,7 +84,6 @@ const CreateAttendence = () => {
         })
       } catch (error) {
         console.error('Error fetching options:', error)
-        setError('Failed to load form options')
         toast.error('Error loading form options')
       } finally {
         setLoading(false)
@@ -108,7 +103,6 @@ const CreateAttendence = () => {
 
   const fetchAllocations = async () => {
     setIsSubmitting(true)
-    setError(null)
 
     try {
       const headers = getAuthHeaders()
@@ -130,14 +124,11 @@ const CreateAttendence = () => {
         throw new Error('Invalid response format from server')
       }
 
-      // Set allocations data regardless of length
       setAllocations(response.data)
       setShowResults(true)
 
-      // Only show toast on search, not on refresh after marking attendance
       if (!showAttendanceForm) {
         if (response.data.length === 0) {
-          setError('No allocations found for the selected criteria')
           toast.info('No allocations found for the selected criteria')
         } else {
           toast.success(
@@ -147,10 +138,7 @@ const CreateAttendence = () => {
       }
     } catch (error) {
       console.error('Error details:', error)
-      const errorMessage =
-        error.response?.data?.message || error.message || 'Failed to search allocations'
-      setError(errorMessage)
-      toast.error(errorMessage)
+      toast.error(error.response?.data?.message || 'Failed to search allocations')
       setAllocations([])
     } finally {
       setIsSubmitting(false)
@@ -170,13 +158,6 @@ const CreateAttendence = () => {
     )
   }
 
-  const RequiredLabel = ({ children }) => (
-    <CFormLabel className="flex items-center gap-1">
-      {children}
-      <span className="text-danger">*</span>
-    </CFormLabel>
-  )
-
   const handleMarkAttendanceClick = async (allocation) => {
     try {
       const headers = getAuthHeaders()
@@ -193,8 +174,8 @@ const CreateAttendence = () => {
         },
       })
 
-      setStudents(response.data)
-      setSelectedAllocation(allocation)
+      const sortedStudents = [...response.data].sort((a, b) => a.rollNumber - b.rollNumber)
+      setStudents(sortedStudents)
       setSelectedAllocationDetails({
         ...allocation,
         branch: options.branches.find((b) => b._id === formData.branch)?.name,
@@ -202,47 +183,19 @@ const CreateAttendence = () => {
         division: options.divisions.find((d) => d._id === formData.division)?.name,
         date: formData.date,
       })
-      setShowConfirmation(true)
+      setShowAttendanceForm(true)
     } catch (error) {
       console.error('Error fetching students:', error)
       toast.error('Failed to fetch students')
     }
   }
 
-  const ConfirmationModal = () => (
-    <CModal visible={showConfirmation} onClose={() => setShowConfirmation(false)}>
-      <CModalHeader closeButton>Confirm Attendance Marking</CModalHeader>
-      <CModalBody>Are you sure you want to mark attendance for this class?</CModalBody>
-      <CModalFooter>
-        <CButton color="secondary" onClick={() => setShowConfirmation(false)}>
-          Cancel
-        </CButton>
-        <CButton
-          color="primary"
-          onClick={() => {
-            setShowConfirmation(false)
-            setShowAttendanceForm(true)
-            // Sort students by roll number
-            const sortedStudents = [...students].sort((a, b) => a.rollNo - b.rollNo)
-            setStudents(sortedStudents)
-          }}
-        >
-          Proceed
-        </CButton>
-      </CModalFooter>
-    </CModal>
+  const RequiredLabel = ({ children }) => (
+    <CFormLabel className="flex items-center gap-1">
+      {children}
+      <span className="text-danger">*</span>
+    </CFormLabel>
   )
-
-  const handleConfirmAttendance = async () => {
-    try {
-      toast.success('Attendance marked successfully')
-    } catch (error) {
-      toast.error('Failed to mark attendance')
-    } finally {
-      setShowConfirmation(false)
-      setSelectedAllocation(null)
-    }
-  }
 
   const formatTime = (time) => {
     if (!time) return '00:00'
@@ -304,15 +257,15 @@ const CreateAttendence = () => {
           branch_id: formData.branch,
           year_id: formData.year,
           division_id: formData.division,
-          subject_id: selectedAllocation.subject_id,
-          faculty_id: selectedAllocation.register_ids._id,
-          batch_id: selectedAllocation.batch_id,
-          allocation_id: selectedAllocation._id,
-          category: selectedAllocation.category,
+          subject_id: selectedAllocationDetails.subject_id,
+          faculty_id: selectedAllocationDetails.register_ids._id,
+          batch_id: selectedAllocationDetails.batch_id,
+          allocation_id: selectedAllocationDetails._id,
+          category: selectedAllocationDetails.category,
           presentStudentIds,
           comments: attendanceData.comments,
-          startTime: selectedAllocation.startTime,
-          endTime: selectedAllocation.endTime,
+          startTime: selectedAllocationDetails.startTime,
+          endTime: selectedAllocationDetails.endTime,
         }
 
         await axios.post('http://localhost:5000/api/conducted-classes', conductedClassData, headers)
@@ -320,7 +273,6 @@ const CreateAttendence = () => {
         toast.success('Attendance marked successfully')
         setShowSubmitConfirmation(false)
         setShowAttendanceForm(false)
-        setSelectedAllocation(null)
         setSelectedAllocationDetails(null)
         setAttendanceData({ absentStudents: [], comments: {} })
         setStudents([])
@@ -481,7 +433,6 @@ const CreateAttendence = () => {
 
   return (
     <div className="p-4">
-      <ConfirmationModal />
       {!showAttendanceForm ? (
         <>
           <CCard>
@@ -489,8 +440,6 @@ const CreateAttendence = () => {
               <strong>Search Attendance</strong>
             </CCardHeader>
             <CCardBody>
-              {error && <CAlert color="danger">{error}</CAlert>}
-
               <CForm onSubmit={handleSubmit}>
                 <CRow className="g-3">
                   <CCol md={6}>
@@ -638,4 +587,5 @@ const CreateAttendence = () => {
     </div>
   )
 }
+
 export default CreateAttendence
