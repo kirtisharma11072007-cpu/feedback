@@ -18,6 +18,10 @@ import {
   cilTrash,
   cilChart,
   cilLightbulb,
+  cilTask,
+  cilCheckAlt,
+  cilBarChart,
+  cilBook,
 } from '@coreui/icons'
 import { CNavItem } from '@coreui/react'
 
@@ -132,7 +136,25 @@ const _nav = [
     component: CNavItem,
     name: ' Attendance',
     to: '/attendance',
-    icon: <CIcon icon={cilSearch} customClassName="nav-icon" />,
+    icon: <CIcon icon={cilTask} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
+    name: ' View Attendance',
+    to: '/view-attendance',
+    icon: <CIcon icon={cilCheckAlt} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
+    name: ' Attendance Report',
+    to: '/attendance-report',
+    icon: <CIcon icon={cilBarChart} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
+    name: ' Exam',
+    to: '/exam',
+    icon: <CIcon icon={cilBook} customClassName="nav-icon" />,
   },
 ]
 

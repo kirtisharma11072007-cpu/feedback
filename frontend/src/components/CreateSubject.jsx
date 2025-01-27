@@ -251,8 +251,6 @@ const CreateSubject = () => {
                     <option value="">Select Part</option>
                     <option value="A">A</option>
                     <option value="B">B</option>
-                    <option value="1">1</option>
-                    <option value="2">2</option>
                   </CFormSelect>
                 </div>
                 <div className="col-md-4">
@@ -418,8 +416,6 @@ const CreateSubject = () => {
                 <option value="">Select Part</option>
                 <option value="A">A</option>
                 <option value="B">B</option>
-                <option value="1">1</option>
-                <option value="2">2</option>
               </CFormSelect>
             </div>
             <div className="col-md-4">

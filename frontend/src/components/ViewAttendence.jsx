@@ -1,0 +1,842 @@
+import React, { useState, useEffect } from 'react'
+import {
+  CCard,
+  CCardBody,
+  CCardHeader,
+  CCol,
+  CForm,
+  CFormLabel,
+  CFormSelect,
+  CButton,
+  CRow,
+  CSpinner,
+  CTable,
+  CTableHead,
+  CTableRow,
+  CTableHeaderCell,
+  CTableBody,
+  CTableDataCell,
+  CModal,
+  CModalHeader,
+  CModalBody,
+  CModalFooter,
+  CFormCheck,
+  CFormTextarea,
+} from '@coreui/react'
+import axios from 'axios'
+import { toast } from 'react-toastify'
+
+const ViewAttendence = () => {
+  const [deleteModal, setDeleteModal] = useState({ show: false, classId: null })
+  const [formData, setFormData] = useState({
+    date: new Date().toISOString().split('T')[0],
+    branch: '',
+    year: '',
+    division: '',
+  })
+  const [students, setStudents] = useState([])
+  const [attendanceData, setAttendanceData] = useState({
+    absentStudents: [],
+    comments: {},
+  })
+  const [options, setOptions] = useState({ branches: [], years: [], divisions: [] })
+  const [conductedClasses, setConductedClasses] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [showAttendanceForm, setShowAttendanceForm] = useState(false)
+  const [selectedClassDetails, setSelectedClassDetails] = useState(null)
+  const [showSubmitConfirmation, setShowSubmitConfirmation] = useState(false)
+  const [showClasses, setShowClasses] = useState(false)
+  const [viewModal, setViewModal] = useState({ show: false, classData: null })
+  const [viewAttendanceData, setViewAttendanceData] = useState({ present: [], absent: [] })
+
+  const getAuthHeaders = () => ({
+    headers: {
+      'x-auth-token': localStorage.getItem('token'),
+      'Content-Type': 'application/json',
+    },
+  })
+
+  useEffect(() => {
+    const fetchOptions = async () => {
+      try {
+        setLoading(true)
+        const [branchRes, yearRes, divisionRes] = await Promise.all([
+          axios.get('http://localhost:5000/api/branches', getAuthHeaders()),
+          axios.get('http://localhost:5000/api/years', getAuthHeaders()),
+          axios.get('http://localhost:5000/api/divisions', getAuthHeaders()),
+        ])
+
+        setOptions({
+          branches: branchRes.data,
+          years: yearRes.data,
+          divisions: divisionRes.data,
+        })
+      } catch (error) {
+        toast.error('Error loading form options')
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchOptions()
+  }, [])
+
+  const handleInputChange = (e) => {
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }))
+  }
+
+  const fetchConductedClasses = async (showMessage = true) => {
+    setIsSubmitting(true)
+    setShowClasses(true)
+    try {
+      const selectedDate = new Date(formData.date)
+      const startDate = new Date(
+        Date.UTC(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate()),
+      )
+      const endDate = new Date(
+        Date.UTC(
+          selectedDate.getFullYear(),
+          selectedDate.getMonth(),
+          selectedDate.getDate(),
+          23,
+          59,
+          59,
+        ),
+      )
+
+      const queryParams = {
+        ...(formData.branch && { branch_id: formData.branch }),
+        ...(formData.year && { year_id: formData.year }),
+        ...(formData.division && { division_id: formData.division }),
+        startDate: startDate.toISOString(),
+        endDate: endDate.toISOString(),
+      }
+
+      const response = await axios.get('http://localhost:5000/api/conducted-classes', {
+        ...getAuthHeaders(),
+        params: queryParams,
+      })
+
+      setConductedClasses(response.data)
+
+      if (showMessage) {
+        response.data.length === 0
+          ? toast.info('No conducted classes found for the selected criteria')
+          : toast.success(`Found ${response.data.length} class(es)`)
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to fetch conducted classes')
+      setConductedClasses([])
+      setShowClasses(false)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleDelete = async () => {
+    try {
+      await axios.delete(
+        `http://localhost:5000/api/conducted-classes/${deleteModal.classId}`,
+        getAuthHeaders(),
+      )
+      toast.success('Class deleted successfully')
+      fetchConductedClasses()
+    } catch (error) {
+      toast.error('Failed to delete class')
+    } finally {
+      setDeleteModal({ show: false, classId: null })
+    }
+  }
+
+  const handleEdit = async (classData) => {
+    try {
+      const [studentsResponse, absentResponse] = await Promise.all([
+        axios.get('http://localhost:5000/api/attendance/students', {
+          ...getAuthHeaders(),
+          params: {
+            branch_id: classData.branch_id._id,
+            year_id: classData.year_id._id,
+            division_id: classData.division_id._id,
+            subject_id: classData.subject_id._id,
+            batch_id: classData.batch_id?._id,
+          },
+        }),
+        axios.get('http://localhost:5000/api/absent', {
+          ...getAuthHeaders(),
+          params: {
+            conducted_class_id: classData._id,
+          },
+        }),
+      ])
+
+      const sortedStudents = [...studentsResponse.data].sort((a, b) => a.rollNumber - b.rollNumber)
+
+      const absentStudents = absentResponse.data.map(
+        (record) => record.student_id._id || record.student_id,
+      )
+      const comments = {}
+      absentResponse.data.forEach((record) => {
+        if (record.comment) {
+          const studentId = record.student_id._id || record.student_id
+          comments[studentId] = record.comment
+        }
+      })
+
+      setStudents(sortedStudents)
+      setAttendanceData({
+        absentStudents: absentStudents, // This will mark checkboxes for absent students
+        comments: comments,
+      })
+      setSelectedClassDetails({
+        ...classData,
+        branch: classData.branch_id?.name,
+        year: classData.year_id?.name,
+        division: classData.division_id?.name,
+      })
+      setShowAttendanceForm(true)
+    } catch (error) {
+      console.error('Edit error:', error)
+      toast.error('Failed to load student data')
+    }
+  }
+
+  const handleAbsentToggle = (studentId) => {
+    setAttendanceData((prev) => ({
+      ...prev,
+      absentStudents: prev.absentStudents.includes(studentId)
+        ? prev.absentStudents.filter((id) => id !== studentId)
+        : [...prev.absentStudents, studentId],
+    }))
+  }
+
+  const handleMarkAllAbsent = (e) => {
+    const isChecked = e.target.checked
+    setAttendanceData((prev) => ({
+      ...prev,
+      absentStudents: isChecked ? students.map((student) => student._id) : [],
+    }))
+  }
+
+  const handleCommentChange = (studentId, comment) => {
+    setAttendanceData((prev) => ({
+      ...prev,
+      comments: { ...prev.comments, [studentId]: comment },
+    }))
+  }
+
+  const handleShowSubmitConfirmation = () => {
+    setShowSubmitConfirmation(true)
+  }
+
+  const handleUpdateAttendance = async () => {
+    try {
+      const allStudentIds = students.map((student) => student._id)
+      const presentStudentIds = allStudentIds.filter(
+        (id) => !attendanceData.absentStudents.includes(id),
+      )
+
+      const updateData = {
+        presentStudentIds: presentStudentIds,
+        comments: attendanceData.comments || {},
+      }
+
+      await axios.put(
+        `http://localhost:5000/api/conducted-classes/${selectedClassDetails._id}`,
+        updateData,
+        getAuthHeaders(),
+      )
+
+      toast.success('Attendance updated successfully')
+      setShowSubmitConfirmation(false)
+      setShowAttendanceForm(false)
+      setSelectedClassDetails(null)
+      setAttendanceData({ absentStudents: [], comments: {} })
+      setStudents([])
+      await fetchConductedClasses(false)
+    } catch (error) {
+      console.error('Update error:', error)
+      toast.error(error.response?.data?.message || 'Failed to update attendance')
+    }
+  }
+
+  const formatTime = (time) => {
+    if (!time) return '00:00'
+    const hours = time.hours?.toString().padStart(2, '0') || '00'
+    const minutes = time.minutes?.toString().padStart(2, '0') || '00'
+    return `${hours}:${minutes}`
+  }
+
+  const formatDate = (date) => {
+    const d = new Date(date)
+    const day = d.getDate().toString().padStart(2, '0')
+    const month = (d.getMonth() + 1).toString().padStart(2, '0')
+    const year = d.getFullYear()
+    return `${day}/${month}/${year}`
+  }
+
+  const SubmitConfirmationModal = () => {
+    const totalStudents = students.length
+    const absentCount = attendanceData.absentStudents.length
+    const presentCount = totalStudents - absentCount
+
+    return (
+      <CModal visible={showSubmitConfirmation} onClose={() => setShowSubmitConfirmation(false)}>
+        <CModalHeader closeButton>
+          <h5>Confirm Attendance Update</h5>
+        </CModalHeader>
+        <CModalBody>
+          <div className="p-3">
+            <h6 className="mb-4">Attendance Summary</h6>
+            <div className="d-flex flex-column gap-2">
+              <div className="d-flex justify-content-between">
+                <strong>Total Students:</strong>
+                <span>{totalStudents}</span>
+              </div>
+              <div className="d-flex justify-content-between text-success">
+                <strong>Present Students:</strong>
+                <span>{presentCount}</span>
+              </div>
+              <div className="d-flex justify-content-between text-danger">
+                <strong>Absent Students:</strong>
+                <span>{absentCount}</span>
+              </div>
+            </div>
+          </div>
+          <p className="mt-3 mb-0">Are you sure you want to update this attendance?</p>
+        </CModalBody>
+        <CModalFooter>
+          <CButton color="secondary" onClick={() => setShowSubmitConfirmation(false)}>
+            Cancel
+          </CButton>
+          <CButton color="primary" onClick={handleUpdateAttendance}>
+            Update
+          </CButton>
+        </CModalFooter>
+      </CModal>
+    )
+  }
+
+  const handleView = async (classId) => {
+    try {
+      const response = await axios.get(
+        `http://localhost:5000/api/conducted-classes/${classId}/attendance`,
+        getAuthHeaders(),
+      )
+      setViewAttendanceData(response.data)
+      setViewModal({ show: true, classData: conductedClasses.find((c) => c._id === classId) })
+    } catch (error) {
+      toast.error('Failed to load attendance details')
+    }
+  }
+
+  const ViewAttendanceModal = () => (
+    <CModal
+      visible={viewModal.show}
+      onClose={() => setViewModal({ show: false, classData: null })}
+      size="lg"
+    >
+      <CModalHeader closeButton className="bg-primary text-white">
+        <h5 className="mb-0">Attendance Details</h5>
+      </CModalHeader>
+      <CModalBody className="p-4">
+        {viewModal.classData && (
+          <>
+            <CCard className="mb-4 border-0 shadow-sm">
+              <CCardHeader className="bg-light">
+                <h6 className="mb-0">Class Information</h6>
+              </CCardHeader>
+              <CCardBody>
+                <CRow className="g-3">
+                  <CCol md={6}>
+                    <div className="d-flex align-items-center">
+                      <div className="me-2">
+                        <i className="fas fa-book text-primary"></i>
+                      </div>
+                      <div>
+                        <small className="text-muted">Subject</small>
+                        <div className="fw-bold">{viewModal.classData.subject_id?.name}</div>
+                      </div>
+                    </div>
+                  </CCol>
+                  <CCol md={6}>
+                    <div className="d-flex align-items-center">
+                      <div className="me-2">
+                        <i className="fas fa-user text-primary"></i>
+                      </div>
+                      <div>
+                        <small className="text-muted">Faculty</small>
+                        <div className="fw-bold">{viewModal.classData.faculty_id?.name}</div>
+                      </div>
+                    </div>
+                  </CCol>
+                  <CCol md={6}>
+                    <div className="d-flex align-items-center">
+                      <div className="me-2">
+                        <i className="fas fa-calendar text-primary"></i>
+                      </div>
+                      <div>
+                        <small className="text-muted">Date</small>
+                        <div className="fw-bold">{formatDate(viewModal.classData.date)}</div>
+                      </div>
+                    </div>
+                  </CCol>
+                  <CCol md={6}>
+                    <div className="d-flex align-items-center">
+                      <div className="me-2">
+                        <i className="fas fa-clock text-primary"></i>
+                      </div>
+                      <div>
+                        <small className="text-muted">Time</small>
+                        <div className="fw-bold">
+                          {formatTime(viewModal.classData.startTime)} -{' '}
+                          {formatTime(viewModal.classData.endTime)}
+                        </div>
+                      </div>
+                    </div>
+                  </CCol>
+                  <CCol md={6}>
+                    <div className="d-flex align-items-center">
+                      <div className="me-2">
+                        <i className="fas fa-layer-group text-primary"></i>
+                      </div>
+                      <div>
+                        <small className="text-muted">Batch</small>
+                        <div className="fw-bold">{viewModal.classData.batch_id?.name || 'All'}</div>
+                      </div>
+                    </div>
+                  </CCol>
+                  <CCol md={6}>
+                    <div className="d-flex align-items-center">
+                      <div className="me-2">
+                        <i className="fas fa-users text-primary"></i>
+                      </div>
+                      <div>
+                        <small className="text-muted">Division</small>
+                        <div className="fw-bold">{viewModal.classData.division_id?.name}</div>
+                      </div>
+                    </div>
+                  </CCol>
+                </CRow>
+              </CCardBody>
+            </CCard>
+
+            <CCard className="border-0 shadow-sm mb-4">
+              <CCardHeader className="bg-danger bg-opacity-10">
+                <h6 className="mb-0 text-danger">
+                  Absent Students ({viewAttendanceData.absent.length})
+                </h6>
+              </CCardHeader>
+              <CCardBody className="p-0">
+                <div className="row g-0">
+                  {viewAttendanceData.absent.map((student) => (
+                    <div key={student._id} className="col-md-6">
+                      <div className="p-3">
+                        <div className="d-flex align-items-center">
+                          <div className="me-3">
+                            <div className="bg-danger bg-opacity-10 rounded-circle p-2">
+                              <i className="fas fa-user-slash text-danger"></i>
+                            </div>
+                          </div>
+                          <div>
+                            <div className="fw-bold">
+                              {student.firstName} {student.surName} ({student.rollNumber})
+                            </div>
+                            {student.comment && (
+                              <div className="mt-1">
+                                <small className="text-danger">
+                                  <i className="fas fa-comment-alt me-1"></i>
+                                  {student.comment}
+                                </small>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CCardBody>
+            </CCard>
+
+            <CCard className="border-0 shadow-sm">
+              <CCardHeader className="bg-success bg-opacity-10">
+                <h6 className="mb-0 text-success">
+                  Present Students ({viewAttendanceData.present.length})
+                </h6>
+              </CCardHeader>
+              <CCardBody className="p-0">
+                <div className="row g-0">
+                  {viewAttendanceData.present.map((student) => (
+                    <div key={student._id} className="col-md-6">
+                      <div className="p-3">
+                        <div className="d-flex align-items-center">
+                          <div className="me-3">
+                            <div className="bg-success bg-opacity-10 rounded-circle p-2">
+                              <i className="fas fa-user text-success"></i>
+                            </div>
+                          </div>
+                          <div>
+                            <div className="fw-bold">
+                              {student.firstName} {student.surName} ({student.rollNumber})
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CCardBody>
+            </CCard>
+          </>
+        )}
+      </CModalBody>
+      <CModalFooter>
+        <CButton color="secondary" onClick={() => setViewModal({ show: false, classData: null })}>
+          Close
+        </CButton>
+      </CModalFooter>
+    </CModal>
+  )
+
+  if (loading) {
+    return (
+      <div className="d-flex justify-content-center p-4">
+        <CSpinner />
+      </div>
+    )
+  }
+
+  if (showAttendanceForm) {
+    return (
+      <div className="p-4">
+        <CCard>
+          <CCardHeader>
+            <div className="d-flex justify-content-between align-items-center">
+              <strong>Edit Attendance</strong>
+              <CButton color="secondary" onClick={() => setShowAttendanceForm(false)}>
+                Back
+              </CButton>
+            </div>
+          </CCardHeader>
+          <CCardBody>
+            <div className="bg-light p-3 mb-4 rounded">
+              <h5 className="mb-3">Class Details:</h5>
+              <div className="row g-3">
+                <div className="col-md-3">
+                  <strong>Date:</strong> {formatDate(selectedClassDetails.date)} (
+                  {new Date(selectedClassDetails.date).toLocaleDateString('en-US', {
+                    weekday: 'long',
+                  })}
+                  )
+                </div>
+                <div className="col-md-3">
+                  <strong>Branch:</strong> {selectedClassDetails.branch}
+                </div>
+                <div className="col-md-3">
+                  <strong>Year:</strong> {selectedClassDetails.year}
+                </div>
+                <div className="col-md-3">
+                  <strong>Division:</strong> {selectedClassDetails.division}
+                </div>
+                <div className="col-md-3">
+                  <strong>Subject:</strong> {selectedClassDetails.subject_id?.name}
+                </div>
+                <div className="col-md-3">
+                  <strong>Faculty:</strong> {selectedClassDetails.faculty_id?.name}
+                </div>
+                <div className="col-md-3">
+                  <strong>Time:</strong> {formatTime(selectedClassDetails.startTime)} -{' '}
+                  {formatTime(selectedClassDetails.endTime)}
+                </div>
+                <div className="col-md-3">
+                  <strong>Batch:</strong> {selectedClassDetails.batch_id?.name || 'All'}
+                </div>
+              </div>
+            </div>
+
+            <CTable bordered hover responsive>
+              <CTableHead>
+                <CTableRow className="bg-light">
+                  <CTableHeaderCell style={{ width: '10%' }}>Roll No</CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '30%' }}>Name</CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '10%' }} className="text-center">
+                    <div className="d-flex align-items-center justify-content-center gap-2">
+                      Absent
+                      <CFormCheck
+                        checked={
+                          students.length > 0 &&
+                          attendanceData.absentStudents.length === students.length
+                        }
+                        onChange={handleMarkAllAbsent}
+                      />
+                    </div>
+                  </CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '35%' }}>Comment</CTableHeaderCell>
+                </CTableRow>
+              </CTableHead>
+              <CTableBody>
+                {students.map((student) => (
+                  <CTableRow key={student._id}>
+                    <CTableDataCell>{student.rollNumber}</CTableDataCell>
+                    <CTableDataCell>{`${student.firstName} ${student.surName}`}</CTableDataCell>
+                    <CTableDataCell className="text-center">
+                      <CFormCheck
+                        checked={attendanceData.absentStudents.includes(student._id)}
+                        onChange={() => handleAbsentToggle(student._id)}
+                      />
+                    </CTableDataCell>
+                    <CTableDataCell>
+                      <CFormTextarea
+                        className="form-control border-0 shadow-none hover:bg-gray-50 focus:ring-2 focus:ring-blue-500"
+                        placeholder="Add comment (optional)"
+                        value={attendanceData.comments[student._id] || ''}
+                        onChange={(e) => handleCommentChange(student._id, e.target.value)}
+                        rows={1}
+                        disabled={!attendanceData.absentStudents.includes(student._id)}
+                        style={{
+                          minHeight: '38px',
+                          resize: 'none',
+                          transition: 'all 0.2s ease-in-out',
+                        }}
+                      />
+                    </CTableDataCell>
+                  </CTableRow>
+                ))}
+              </CTableBody>
+            </CTable>
+
+            <div className="d-flex justify-content-end mt-3">
+              <CButton color="primary" onClick={handleShowSubmitConfirmation}>
+                Update Attendance
+              </CButton>
+            </div>
+
+            <SubmitConfirmationModal />
+          </CCardBody>
+        </CCard>
+      </div>
+    )
+  }
+
+  return (
+    <div className="p-4">
+      <CCard>
+        <CCardHeader>
+          <strong>Search Conducted Classes</strong>
+        </CCardHeader>
+        <CCardBody>
+          <CForm
+            onSubmit={(e) => {
+              e.preventDefault()
+              fetchConductedClasses(true)
+            }}
+          >
+            <CRow className="g-3">
+              <CCol md={6}>
+                <CFormLabel className="flex items-center gap-1">
+                  Date<span className="text-danger">*</span>
+                </CFormLabel>
+                <input
+                  type="date"
+                  className="form-control"
+                  name="date"
+                  value={formData.date}
+                  onChange={handleInputChange}
+                  max="9999-12-31"
+                />
+              </CCol>
+
+              <CCol md={6}>
+                <CFormLabel className="flex items-center gap-1">
+                  Branch<span className="text-danger">*</span>
+                </CFormLabel>
+                <CFormSelect
+                  name="branch"
+                  value={formData.branch}
+                  onChange={handleInputChange}
+                  required
+                >
+                  <option value="">Select Branch</option>
+                  {options.branches.map((b) => (
+                    <option key={b._id} value={b._id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </CFormSelect>
+              </CCol>
+
+              <CCol md={6}>
+                <CFormLabel className="flex items-center gap-1">
+                  Year<span className="text-danger">*</span>
+                </CFormLabel>
+                <CFormSelect
+                  name="year"
+                  value={formData.year}
+                  onChange={handleInputChange}
+                  required
+                >
+                  <option value="">Select Year</option>
+                  {options.years.map((y) => (
+                    <option key={y._id} value={y._id}>
+                      {y.name}
+                    </option>
+                  ))}
+                </CFormSelect>
+              </CCol>
+
+              <CCol md={6}>
+                <CFormLabel className="flex items-center gap-1">
+                  Division<span className="text-danger">*</span>
+                </CFormLabel>
+                <CFormSelect
+                  name="division"
+                  value={formData.division}
+                  onChange={handleInputChange}
+                  required
+                >
+                  <option value="">Select Division</option>
+                  {options.divisions.map((d) => (
+                    <option key={d._id} value={d._id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </CFormSelect>
+              </CCol>
+
+              <CCol xs={12}>
+                <CButton type="submit" color="primary" disabled={isSubmitting}>
+                  {isSubmitting ? (
+                    <>
+                      <CSpinner size="sm" className="me-2" />
+                      Searching...
+                    </>
+                  ) : (
+                    'Search Classes'
+                  )}
+                </CButton>
+              </CCol>
+            </CRow>
+          </CForm>
+        </CCardBody>
+      </CCard>
+
+      {showClasses && (
+        <CCard className="mt-4">
+          <CCardHeader>
+            <strong>
+              Conducted Classes for {formatDate(formData.date)} (
+              {new Date(formData.date).toLocaleDateString('en-US', { weekday: 'long' })})
+            </strong>
+          </CCardHeader>
+          <CCardBody>
+            <CTable bordered hover responsive>
+              <CTableHead>
+                <CTableRow className="bg-light">
+                  <CTableHeaderCell style={{ width: '25%' }}>Subject</CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '20%' }}>Faculty</CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '15%' }}>Category</CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '15%' }}>Time</CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '10%' }}>Batch</CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '15%' }}>Present/Max</CTableHeaderCell>
+                  <CTableHeaderCell style={{ width: '15%' }}>Actions</CTableHeaderCell>
+                </CTableRow>
+              </CTableHead>
+              <CTableBody>
+                {conductedClasses.length > 0 ? (
+                  conductedClasses.map((classData) => (
+                    <CTableRow key={classData._id}>
+                      <CTableDataCell>
+                        <div>{classData.subject_id?.name}</div>
+                        {classData.subject_id?.subject_code && (
+                          <div className="small text-medium-emphasis">
+                            {classData.subject_id.subject_code}
+                          </div>
+                        )}
+                      </CTableDataCell>
+                      <CTableDataCell>
+                        <div>{classData.faculty_id?.name}</div>
+                      </CTableDataCell>
+                      <CTableDataCell>
+                        <span
+                          className={`badge bg-${classData.category === 'Theory' ? 'info' : 'warning'}`}
+                        >
+                          {classData.category}
+                        </span>
+                      </CTableDataCell>
+                      <CTableDataCell>
+                        {`${classData.startTime?.hours?.toString().padStart(2, '0') || '00'}:${
+                          classData.startTime?.minutes?.toString().padStart(2, '0') || '00'
+                        } - ${classData.endTime?.hours?.toString().padStart(2, '0') || '00'}:${
+                          classData.endTime?.minutes?.toString().padStart(2, '0') || '00'
+                        }`}
+                      </CTableDataCell>
+                      <CTableDataCell>{classData.batch_id?.name || 'All'}</CTableDataCell>
+                      <CTableDataCell>
+                        <div>
+                          <span className="text-success">{classData.presentCount}</span>
+                          <span>/</span>
+                          <span>{classData.maxStudents}</span>
+                        </div>
+                      </CTableDataCell>
+                      <CTableDataCell>
+                        <div className="d-flex gap-2">
+                          <CButton
+                            color="primary"
+                            size="sm"
+                            onClick={() => handleView(classData._id)}
+                          >
+                            View
+                          </CButton>
+                          <CButton color="success" size="sm" onClick={() => handleEdit(classData)}>
+                            Edit
+                          </CButton>
+                          <CButton
+                            color="danger"
+                            size="sm"
+                            onClick={() => setDeleteModal({ show: true, classId: classData._id })}
+                          >
+                            Delete
+                          </CButton>
+                        </div>
+                      </CTableDataCell>
+                    </CTableRow>
+                  ))
+                ) : (
+                  <CTableRow>
+                    <CTableDataCell colSpan="8" className="text-center">
+                      No conducted classes found
+                    </CTableDataCell>
+                  </CTableRow>
+                )}
+              </CTableBody>
+            </CTable>
+          </CCardBody>
+        </CCard>
+      )}
+
+      <CModal
+        visible={deleteModal.show}
+        onClose={() => setDeleteModal({ show: false, classId: null })}
+      >
+        <CModalHeader closeButton>
+          <h5>Confirm Delete</h5>
+        </CModalHeader>
+        <CModalBody>
+          Are you sure you want to delete this class? This action cannot be undone.
+        </CModalBody>
+        <CModalFooter>
+          <CButton color="secondary" onClick={() => setDeleteModal({ show: false, classId: null })}>
+            Cancel
+          </CButton>
+          <CButton color="danger" onClick={handleDelete}>
+            Delete
+          </CButton>
+        </CModalFooter>
+      </CModal>
+
+      <ViewAttendanceModal />
+    </div>
+  )
+}
+
+export default ViewAttendence

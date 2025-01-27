@@ -37,8 +37,8 @@ const CreateDivision = () => {
     }
     return {
       headers: {
-        'x-auth-token': token
-      }
+        'x-auth-token': token,
+      },
     }
   }
 
@@ -78,7 +78,7 @@ const CreateDivision = () => {
       const headers = getAuthHeaders()
       // Check if division already exists
       const existingDivision = divisions.find(
-        (d) => d.name.toLowerCase() === newDivision.toLowerCase()
+        (d) => d.name.toLowerCase() === newDivision.toLowerCase(),
       )
       if (existingDivision) {
         toast.error('Division with this name already exists')
@@ -89,19 +89,20 @@ const CreateDivision = () => {
         'http://localhost:5000/api/divisions',
         {
           name: newDivision.trim(),
-          adminId: localStorage.getItem('adminId')
+          adminId: localStorage.getItem('adminId'),
         },
-        headers
+        headers,
       )
 
       const updatedDivisions = [...divisions, response.data].sort((a, b) =>
-        a.name.localeCompare(b.name)
+        a.name.localeCompare(b.name),
       )
       setDivisions(updatedDivisions)
       setNewDivision('')
       toast.success('Division created successfully')
     } catch (error) {
-      const errorMsg = error.response?.data?.message ||
+      const errorMsg =
+        error.response?.data?.message ||
         (error.message === 'No authentication token found'
           ? 'Please login again'
           : 'Error creating division')
@@ -120,7 +121,7 @@ const CreateDivision = () => {
       const response = await axios.put(
         `http://localhost:5000/api/divisions/${editModal.division._id}`,
         { name: editDivisionName },
-        headers
+        headers,
       )
       const updatedDivisions = divisions
         .map((d) => (d._id === editModal.division._id ? response.data : d))
@@ -140,10 +141,7 @@ const CreateDivision = () => {
   const handleDelete = async () => {
     try {
       const headers = getAuthHeaders()
-      await axios.delete(
-        `http://localhost:5000/api/divisions/${deleteModal.division._id}`,
-        headers,
-      )
+      await axios.delete(`http://localhost:5000/api/divisions/${deleteModal.division._id}`, headers)
       setDivisions(divisions.filter((d) => d._id !== deleteModal.division._id))
       setDeleteModal({ show: false, division: null })
       toast.success('Division deleted successfully')
@@ -159,7 +157,9 @@ const CreateDivision = () => {
   return (
     <div className="p-4">
       <CCard>
-        <CCardHeader><strong>Create Division</strong></CCardHeader>
+        <CCardHeader>
+          <strong>Create Division</strong>
+        </CCardHeader>
         <CCardBody>
           <CForm onSubmit={handleCreateDivision}>
             <CFormInput
@@ -177,7 +177,9 @@ const CreateDivision = () => {
       </CCard>
 
       <CCard className="mt-4">
-        <CCardHeader><strong>Divisions</strong></CCardHeader>
+        <CCardHeader>
+          <strong>Divisions</strong>
+        </CCardHeader>
         <CCardBody>
           {loading ? (
             <CSpinner />
