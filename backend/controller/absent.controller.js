@@ -3,53 +3,20 @@ import { updateDocumentMetadata } from './metadata.controller.js';
 
 export const getAbsentRecords = async (req, res) => {
     try {
-        const {
-            branch_id,
-            year_id,
-            division_id,
-            subject_id,
-            faculty_id,
-            batch_id,
-            student_id,
-            startDate,
-            endDate
-        } = req.query;
+        const { conducted_class_id } = req.query;
 
-        const query = { is_deleted: false };
-
-        if (branch_id) query.branch_id = branch_id;
-        if (year_id) query.year_id = year_id;
-        if (division_id) query.division_id = division_id;
-        if (subject_id) query.subject_id = subject_id;
-        if (faculty_id) query.faculty_id = faculty_id;
-        if (batch_id) {
-            query.batch_id = batch_id;
-        } else {
-            query.batch_id = null;
-        }
-        if (student_id) query.student_id = student_id;
-
-        if (startDate && endDate) {
-            query.date = {
-                $gte: new Date(startDate),
-                $lte: new Date(endDate)
-            };
-        }
+        const query = { 
+            is_deleted: false,
+            conducted_class_id: conducted_class_id 
+        };
 
         const absentRecords = await Absent.find(query)
-            .populate('branch_id', 'name')
-            .populate('year_id', 'name')
-            .populate('division_id', 'name')
-            .populate('subject_id', 'name')
-            .populate('faculty_id', 'name')
-            .populate('batch_id', 'name')
             .populate('student_id', 'firstName surName rollNumber')
-            .populate('conducted_class_id')
-            .populate('allocation_id')
-            .sort({ date: -1 });
+            .lean();
 
         res.json(absentRecords);
     } catch (error) {
+        console.error('Error in getAbsentRecords:', error);
         res.status(500).json({
             message: 'Error fetching absent records',
             error: error.message
@@ -97,7 +64,6 @@ export const deleteAbsentRecord = async (req, res) => {
 
         await Absent.findByIdAndUpdate(id, {
             is_deleted: true,
-            deletion_date: new Date(),
             metadata: updateDocumentMetadata(req, absentRecord.metadata)
         });
 

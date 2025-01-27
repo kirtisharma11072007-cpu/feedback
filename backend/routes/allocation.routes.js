@@ -1,5 +1,6 @@
 import express from 'express';
 import authenticate from '../middleware/adminOnly.js';
+import { validateAllocation } from '../middleware/validateAllocation.js';
 import {
     createAllocation,
     getAllocations,
@@ -10,7 +11,7 @@ import {
 
 const router = express.Router();
 
-router.post('/', authenticate, createAllocation);
+router.post('/', [authenticate, validateAllocation], createAllocation);
 router.get('/', authenticate, getAllocations);
 router.get('/:id', authenticate, getAllocationById);
 router.put('/:id', authenticate, updateAllocation);

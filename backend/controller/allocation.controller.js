@@ -4,17 +4,70 @@ import { initializeMetadata, updateDocumentMetadata } from './metadata.controlle
 
 export const createAllocation = async (req, res) => {
     try {
-        if (!req.admin?.adminId) {
-            return res.status(401).json({ message: 'User ID is required for metadata' });
+        if (!mongoose.Types.ObjectId.isValid(req.body.register_ids)) {
+            return res.status(400).json({ 
+                message: 'Invalid faculty ID format',
+                details: { field: 'register_ids', value: req.body.register_ids }
+            });
         }
 
-        if (!req.body.register_ids) {
-            return res.status(400).json({ message: 'Teacher must be assigned' });
+        if (!mongoose.Types.ObjectId.isValid(req.body.branch_id)) {
+            return res.status(400).json({ 
+                message: 'Invalid branch ID format',
+                details: { field: 'branch_id', value: req.body.branch_id }
+            });
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(req.body.subject_id)) {
+            return res.status(400).json({ 
+                message: 'Invalid subject ID format',
+                details: { field: 'subject_id', value: req.body.subject_id }
+            });
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(req.body.division_id)) {
+            return res.status(400).json({ 
+                message: 'Invalid division ID format',
+                details: { field: 'division_id', value: req.body.division_id }
+            });
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(req.body.year_id)) {
+            return res.status(400).json({ 
+                message: 'Invalid year ID format',
+                details: { field: 'year_id', value: req.body.year_id }
+            });
+        }
+
+        if (req.body.batch_id && !mongoose.Types.ObjectId.isValid(req.body.batch_id)) {
+            return res.status(400).json({ 
+                message: 'Invalid batch ID format',
+                details: { field: 'batch_id', value: req.body.batch_id }
+            });
+        }
+
+        if (!req.admin?.adminId) {
+            return res.status(401).json({ 
+                message: 'User ID is required for metadata',
+                details: { field: 'admin' }
+            });
         }
 
         const metadata = initializeMetadata(req);
+
+        // Get subject name from database to ensure consistency
+        const Subject = mongoose.model('Subject');
+        const subject = await Subject.findById(req.body.subject_id);
+        if (!subject) {
+            return res.status(404).json({ 
+                message: 'Subject not found',
+                details: { field: 'subject_id', value: req.body.subject_id }
+            });
+        }
+
         const allocation = new Allocation({
             ...req.body,
+            subject_name: subject.name, // Use subject name from database
             register_ids: new mongoose.Types.ObjectId(req.body.register_ids),
             metadata,
             is_disabled: false,
@@ -22,7 +75,6 @@ export const createAllocation = async (req, res) => {
         });
 
         await allocation.save();
-        
         const populatedAllocation = await Allocation.findById(allocation._id)
             .populate('branch_id', 'name')
             .populate('subject_id', 'name')
@@ -34,10 +86,33 @@ export const createAllocation = async (req, res) => {
 
         res.status(201).json(populatedAllocation);
     } catch (error) {
-        console.error('Server error:', error);
+        console.error('Server error in createAllocation:', error);
+        
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({
+                message: 'Validation Error',
+                details: Object.keys(error.errors).map(key => ({
+                    field: key,
+                    message: error.errors[key].message
+                }))
+            });
+        }
+
+        if (error.code === 11000) {
+            return res.status(400).json({
+                message: 'Duplicate entry found',
+                details: {
+                    field: Object.keys(error.keyPattern)[0],
+                    value: error.keyValue[Object.keys(error.keyPattern)[0]]
+                }
+            });
+        }
+
+        // Handle other errors
         res.status(500).json({
             message: 'Error creating allocation',
-            error: error.message
+            error: error.message,
+            details: error.stack
         });
     }
 };

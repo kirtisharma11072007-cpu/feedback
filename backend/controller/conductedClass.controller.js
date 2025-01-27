@@ -1,6 +1,8 @@
+import mongoose from 'mongoose';
 import ConductedClass from '../models/ConductedClass.model.js';
 import Absent from '../models/Absent.model.js';
 import SubjectEnrollment from '../models/SubjectEnrollment.model.js';
+import Student from '../models/StudentRegistration.model.js';
 import { initializeMetadata, updateDocumentMetadata } from './metadata.controller.js';
 
 export const createConductedClass = async (req, res) => {
@@ -54,7 +56,6 @@ export const createConductedClass = async (req, res) => {
 
         await conductedClass.save();
 
-        // Get all enrolled students who were absent
         const allEnrolledStudentIds = await SubjectEnrollment.distinct('student_id', {
             branch_id,
             year_id,
@@ -64,7 +65,6 @@ export const createConductedClass = async (req, res) => {
             is_deleted: false
         });
 
-        // Find absent students by filtering out present ones
         const absentStudentIds = allEnrolledStudentIds.filter(
             id => !presentStudentIds.includes(id.toString())
         );
@@ -123,25 +123,29 @@ export const getConductedClasses = async (req, res) => {
             endDate
         } = req.query;
 
-        const query = { is_deleted: false };
+        let conditions = [];
 
-        if (branch_id) query.branch_id = branch_id;
-        if (year_id) query.year_id = year_id;
-        if (division_id) query.division_id = division_id;
-        if (subject_id) query.subject_id = subject_id;
-        if (faculty_id) query.faculty_id = faculty_id;
+        if (branch_id) conditions.push({ branch_id: new mongoose.Types.ObjectId(branch_id) });
+        if (year_id) conditions.push({ year_id: new mongoose.Types.ObjectId(year_id) });
+        if (division_id) conditions.push({ division_id: new mongoose.Types.ObjectId(division_id) });
+        if (subject_id) conditions.push({ subject_id: new mongoose.Types.ObjectId(subject_id) });
+        if (faculty_id) conditions.push({ faculty_id: new mongoose.Types.ObjectId(faculty_id) });
         if (batch_id) {
-            query.batch_id = batch_id;
-        } else {
-            query.batch_id = null;
+            conditions.push({ batch_id: new mongoose.Types.ObjectId(batch_id) });
         }
 
         if (startDate && endDate) {
-            query.date = {
-                $gte: new Date(startDate),
-                $lte: new Date(endDate)
-            };
+            conditions.push({
+                date: {
+                    $gte: new Date(startDate),
+                    $lte: new Date(endDate)
+                }
+            });
         }
+
+        conditions.push({ is_deleted: false });
+
+        const query = conditions.length > 0 ? { $and: conditions } : { is_deleted: false };
 
         const classes = await ConductedClass.find(query)
             .populate('branch_id', 'name')
@@ -155,6 +159,7 @@ export const getConductedClasses = async (req, res) => {
 
         res.json(classes);
     } catch (error) {
+        console.error('Error fetching conducted classes:', error);
         res.status(500).json({
             message: 'Error fetching conducted classes',
             error: error.message
@@ -165,14 +170,19 @@ export const getConductedClasses = async (req, res) => {
 export const updateConductedClass = async (req, res) => {
     try {
         const { id } = req.params;
+        const { presentStudentIds, comments } = req.body;
         const conductedClass = await ConductedClass.findById(id);
         
         if (!conductedClass) {
             return res.status(404).json({ message: 'Conducted class not found' });
         }
 
+        const presentCount = presentStudentIds.length;
+        const presentPercentage = (presentCount / conductedClass.maxStudents) * 100;
+
         const updateData = {
-            ...req.body,
+            presentCount,
+            presentPercentage,
             metadata: updateDocumentMetadata(req, conductedClass.metadata)
         };
 
@@ -180,10 +190,91 @@ export const updateConductedClass = async (req, res) => {
             id,
             updateData,
             { new: true }
-        ).populate('branch_id year_id division_id subject_id faculty_id batch_id allocation_id');
+        );
 
-        res.json(updatedClass);
+        const allEnrolledStudentIds = await SubjectEnrollment.distinct('student_id', {
+            branch_id: conductedClass.branch_id,
+            year_id: conductedClass.year_id,
+            division_id: conductedClass.division_id,
+            subject_id: conductedClass.subject_id,
+            ...(conductedClass.batch_id ? { batch_id: conductedClass.batch_id } : {}),
+            is_deleted: false
+        });
+
+        const existingAbsentRecords = await Absent.find({ 
+            conducted_class_id: id,
+            is_deleted: { $in: [true, false] } // Get both active and soft-deleted records
+        });
+
+        const currentlyAbsentStudentIds = allEnrolledStudentIds.filter(
+            id => !presentStudentIds.includes(id.toString())
+        );
+
+        for (const studentId of allEnrolledStudentIds) {
+            const isCurrentlyAbsent = currentlyAbsentStudentIds.includes(studentId);
+            const existingRecord = existingAbsentRecords.find(
+                record => record.student_id.toString() === studentId.toString()
+            );
+
+            if (isCurrentlyAbsent) {
+                if (existingRecord) {
+                    if (existingRecord.is_deleted || existingRecord.is_disabled) {
+                        await Absent.findByIdAndUpdate(existingRecord._id, {
+                            is_deleted: false,
+                            is_disabled: false,
+                            deletion_date: null,
+                            comment: comments?.[studentId] || existingRecord.comment,
+                            metadata: updateDocumentMetadata(req, existingRecord.metadata)
+                        });
+                    } else {
+                        if (comments?.[studentId] !== existingRecord.comment) {
+                            await Absent.findByIdAndUpdate(existingRecord._id, {
+                                comment: comments?.[studentId],
+                                metadata: updateDocumentMetadata(req, existingRecord.metadata)
+                            });
+                        }
+                    }
+                } else {
+                    await Absent.create({
+                        date: conductedClass.date,
+                        day: conductedClass.day,
+                        branch_id: conductedClass.branch_id,
+                        year_id: conductedClass.year_id,
+                        division_id: conductedClass.division_id,
+                        subject_id: conductedClass.subject_id,
+                        faculty_id: conductedClass.faculty_id,
+                        batch_id: conductedClass.batch_id,
+                        allocation_id: conductedClass.allocation_id,
+                        conducted_class_id: conductedClass._id,
+                        student_id: studentId,
+                        category: conductedClass.category,
+                        comment: comments?.[studentId],
+                        startTime: conductedClass.startTime,
+                        endTime: conductedClass.endTime,
+                        metadata: initializeMetadata(req)
+                    });
+                }
+            } else if (existingRecord && !existingRecord.is_deleted) {
+                await Absent.findByIdAndUpdate(existingRecord._id, {
+                    is_deleted: true,
+                    is_disabled: true,
+                    deletion_date: new Date(),
+                    metadata: updateDocumentMetadata(req, existingRecord.metadata)
+                });
+            }
+        }
+
+        const populatedClass = await ConductedClass.findById(id)
+            .populate('branch_id', 'name')
+            .populate('year_id', 'name')
+            .populate('division_id', 'name')
+            .populate('subject_id', 'name')
+            .populate('faculty_id', 'name')
+            .populate('batch_id', 'name');
+
+        res.json(populatedClass);
     } catch (error) {
+        console.error('Error updating conducted class:', error);
         res.status(500).json({
             message: 'Error updating conducted class',
             error: error.message
@@ -200,18 +291,18 @@ export const deleteConductedClass = async (req, res) => {
             return res.status(404).json({ message: 'Conducted class not found' });
         }
 
-        // Mark conducted class as deleted
         await ConductedClass.findByIdAndUpdate(id, {
             is_deleted: true,
+            is_disabled: true,
             deletion_date: new Date(),
             metadata: updateDocumentMetadata(req, conductedClass.metadata)
         });
 
-        // Mark related absent records as deleted
         await Absent.updateMany(
             { conducted_class_id: id },
             {
                 is_deleted: true,
+                is_disabled: true,
                 deletion_date: new Date(),
                 metadata: updateDocumentMetadata(req)
             }
@@ -221,6 +312,55 @@ export const deleteConductedClass = async (req, res) => {
     } catch (error) {
         res.status(500).json({
             message: 'Error deleting conducted class',
+            error: error.message
+        });
+    }
+};
+
+export const getAttendanceDetails = async (req, res) => {
+    try {
+        const { id } = req.params;
+        
+        const conductedClass = await ConductedClass.findById(id)
+            .populate('branch_id year_id division_id subject_id faculty_id batch_id')
+            .lean();
+
+        if (!conductedClass) {
+            return res.status(404).json({ message: 'Class not found' });
+        }
+
+        const absentRecords = await Absent.find({
+            conducted_class_id: id,
+            is_deleted: false
+        }).populate('student_id', 'firstName surName rollNumber').lean();
+
+        const allStudents = await Student.find({
+            branch_id: conductedClass.branch_id._id,
+            year_id: conductedClass.year_id._id,
+            division_id: conductedClass.division_id._id,
+            is_deleted: false
+        }).lean();
+
+        const absentStudentIds = new Set(absentRecords.map(record => record.student_id._id.toString()));
+
+        const presentStudents = allStudents.filter(student => 
+            !absentStudentIds.has(student._id.toString())
+        );
+
+        const absentStudents = absentRecords.map(record => ({
+            ...record.student_id,
+            comment: record.comment
+        }));
+
+        res.json({
+            present: presentStudents,
+            absent: absentStudents
+        });
+
+    } catch (error) {
+        console.error('Error in getAttendanceDetails:', error);
+        res.status(500).json({
+            message: 'Error fetching attendance details',
             error: error.message
         });
     }

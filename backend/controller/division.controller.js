@@ -75,6 +75,7 @@ export const deleteDivision = async (req, res) => {
         
         await Division.findByIdAndUpdate(req.params.id, {
             is_deleted: true,
+            is_disabled: true,
             deletion_date: new Date(),
             metadata: updatedMetadata
         });

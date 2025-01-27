@@ -1,42 +1,39 @@
 import mongoose from 'mongoose';
 
 const actionMetadataSchema = new mongoose.Schema({
-  user_id: { 
-    type: mongoose.Schema.Types.ObjectId, 
+  user_id: {
+    type: mongoose.Schema.Types.ObjectId,
     ref: 'Admin',
-    required: true 
+    required: true
   },
-  ip: { 
+  ip: {
     type: String,
-    required: true 
+    required: true
   },
-  browser_name: { 
+  browser_name: {
     type: String,
-    required: true 
+    required: true
   },
-  datetime: { 
+  datetime: {
     type: Date,
-    default: Date.now 
+    default: Date.now
   }
 }, { _id: false }); // Disable _id generation for subdocuments
 
 actionMetadataSchema.index({ user_id: 1, datetime: -1 });
 
 const commonOptionsSchema = new mongoose.Schema({
-  is_disabled: { 
-    type: Boolean, 
-    default: false 
+  is_disabled: {
+    type: Boolean,
+    default: false
   },
-  is_deleted: { 
-    type: Boolean, 
-    default: false 
+  is_deleted: {
+    type: Boolean,
+    default: false
   },
   metadata: {
     created: actionMetadataSchema,
     last_updated: actionMetadataSchema
-  },
-  deletion_date: {
-    type: Date
   },
   // deletion_reason: {
   //   type: String
@@ -50,7 +47,7 @@ const metadataSchema = new mongoose.Schema({
   last_updated: actionMetadataSchema
 });
 
-actionMetadataSchema.methods.validateMetadata = function() {
+actionMetadataSchema.methods.validateMetadata = function () {
   if (!this.user_id || !this.ip || !this.browser_name) {
     throw new Error('Invalid metadata: missing required fields');
   }
