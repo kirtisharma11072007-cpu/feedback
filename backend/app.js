@@ -19,6 +19,7 @@ import attendanceRoutes from './routes/attendance.routes.js';
 import conductedClassRoutes from './routes/conductedClass.routes.js';
 import absentRoutes from './routes/absent.routes.js';
 import examCategoryRoutes from './routes/examCategory.routes.js';
+import marksRoutes from './routes/examMarks.routes.js';
 import connectDB from "./config/db.js";
 
 dotenv.config();
@@ -57,6 +58,7 @@ app.use('/api/attendance', attendanceRoutes);
 app.use('/api/conducted-classes', conductedClassRoutes);
 app.use('/api/absent', absentRoutes);
 app.use('/api/examcategory', examCategoryRoutes);
+app.use('/api/marks', marksRoutes);
 
 connectDB();
 

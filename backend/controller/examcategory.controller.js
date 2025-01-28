@@ -4,12 +4,13 @@ import { createMetadataObject, extractRequestMetadata } from '../utils/metadata.
 
 export const createExamCategory = async (req, res) => {
   try {
-    const { category, code } = req.body;
+    const { category, code, type } = req.body;
     const { ip, browser_name, user_id } = extractRequestMetadata(req);
     
     const examCategory = new ExamCategory({
       category,
       code,
+      type,
       metadata: {
         created: createMetadataObject(user_id, ip, browser_name)
       },
@@ -38,7 +39,7 @@ export const getExamCategories = async (req, res) => {
 export const updateExamCategory = async (req, res) => {
   try {
     const { id } = req.params;
-    const { category, code } = req.body;
+    const { category, code, type } = req.body;
     
     const existingExam = await ExamCategory.findById(id);
     if (!existingExam) {
@@ -57,6 +58,7 @@ export const updateExamCategory = async (req, res) => {
       {
         category,
         code,
+        type,
         metadata: updatedMetadata
       },
       { new: true }

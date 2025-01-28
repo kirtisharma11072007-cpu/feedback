@@ -11,11 +11,13 @@ import {
   CRow,
   CSpinner,
 } from '@coreui/react'
+import ExportButtons from './ExportButtons'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 
 const AttendenceReport = () => {
   const [loading, setLoading] = useState(false)
+  const [institution, setInstitution] = useState(null)
   const [options, setOptions] = useState({
     branches: [],
     years: [],
@@ -37,14 +39,62 @@ const AttendenceReport = () => {
     },
   })
 
+  const prepareExcelData = () => {
+    if (!reportData) return []
+
+    const partASubjects = reportData.subjects.filter((s) => s.part === 'A')
+    const partBSubjects = reportData.subjects.filter((s) => s.part === 'B')
+
+    const branch = options.branches.find((b) => b._id === formData.branch)?.name || ''
+    const year = options.years.find((y) => y._id === formData.year)?.name || ''
+    const division = options.divisions.find((d) => d._id === formData.division)?.name || ''
+    const details = `${branch} • ${year} • Division ${division}`
+
+    const headers = [
+      ['ATTENDANCE REPORT'],
+      [`Period: ${formData.startDate} to ${formData.endDate}`],
+      [`Details: ${details}`],
+      [
+        'Roll No',
+        'Full Name',
+        ...partASubjects.map((s) => s.subject_code),
+        ...partBSubjects.map((s) => s.subject_code),
+      ],
+      ['', '', ...partASubjects.map((s) => s.name), ...partBSubjects.map((s) => s.name)],
+      [
+        '',
+        'Total Classes →',
+        ...partASubjects.map((s) => reportData.totalClasses[s._id] || 0),
+        ...partBSubjects.map((s) => reportData.totalClasses[s._id] || 0),
+      ],
+    ]
+
+    // Student data
+    const studentRows = reportData.students.map((student) => [
+      student.rollNumber,
+      student.fullName,
+      ...partASubjects.map((subject) => {
+        const attendance = student.subjects[subject.name]
+        return attendance ? `${attendance.present} (${attendance.percentage}%)` : '-'
+      }),
+      ...partBSubjects.map((subject) => {
+        const attendance = student.subjects[subject.name]
+        return attendance ? `${attendance.present} (${attendance.percentage}%)` : '-'
+      }),
+    ])
+
+    return [...headers, ...studentRows]
+  }
+
   useEffect(() => {
-    const fetchOptions = async () => {
+    const fetchData = async () => {
       try {
         setLoading(true)
-        const [branchRes, yearRes, divisionRes] = await Promise.all([
+        const [branchRes, yearRes, divisionRes, institutionRes] = await Promise.all([
           axios.get('http://localhost:5000/api/branches', getAuthHeaders()),
           axios.get('http://localhost:5000/api/years', getAuthHeaders()),
           axios.get('http://localhost:5000/api/divisions', getAuthHeaders()),
+          axios.get('http://localhost:5000/api/institution', getAuthHeaders()),
         ])
 
         setOptions({
@@ -52,6 +102,7 @@ const AttendenceReport = () => {
           years: yearRes.data,
           divisions: divisionRes.data,
         })
+        setInstitution(institutionRes.data)
       } catch (error) {
         toast.error('Error loading form options')
       } finally {
@@ -59,7 +110,7 @@ const AttendenceReport = () => {
       }
     }
 
-    fetchOptions()
+    fetchData()
   }, [])
 
   const handleInputChange = (e) => {
@@ -74,7 +125,6 @@ const AttendenceReport = () => {
     e.preventDefault()
     try {
       setLoading(true)
-      // Get the report data - subjects will already be sorted by part and subject_code
       const reportRes = await axios.get('http://localhost:5000/api/attendance/single-report', {
         params: {
           startDate: formData.startDate,
@@ -209,70 +259,107 @@ const AttendenceReport = () => {
 
       {reportData && (
         <CCard className="mt-4">
-          <CCardHeader>
-            <strong>Attendance Report</strong>
-          </CCardHeader>
-          <CCardBody style={{ overflowX: 'auto' }}>
-            <table className="table table-bordered">
-              <thead>
-                <tr>
-                  <th rowSpan="2">Roll No</th>
-                  <th rowSpan="2">Full Name</th>
-                  {reportData.subjects.some((s) => s.part === 'A') && (
-                    <th
-                      colSpan={reportData.subjects.filter((s) => s.part === 'A').length}
-                      className="text-center bg-light"
-                    >
-                      Part A
-                    </th>
-                  )}
-                  {reportData.subjects.some((s) => s.part === 'B') && (
-                    <th
-                      colSpan={reportData.subjects.filter((s) => s.part === 'B').length}
-                      className="text-center bg-light"
-                    >
-                      Part B
-                    </th>
-                  )}
-                </tr>
-                <tr>
-                  {reportData.subjects
-                    .filter((subject) => subject.part === 'A')
-                    .map(renderSubjectHeader)}
-                  {reportData.subjects
-                    .filter((subject) => subject.part === 'B')
-                    .map(renderSubjectHeader)}
-                </tr>
-              </thead>
-              <tbody>
-                {reportData.students.map((student) => (
-                  <tr key={student.rollNumber}>
-                    <td>{student.rollNumber}</td>
-                    <td>{student.fullName}</td>
-                    {reportData.subjects
-                      .filter((subject) => subject.part === 'A')
-                      .map((subject) => {
-                        const attendance = student.subjects[subject.name]
-                        return (
-                          <td key={`${student.rollNumber}-${subject._id}`} className="text-center">
-                            {attendance ? `${attendance.present}(${attendance.percentage}%)` : '-'}
-                          </td>
-                        )
-                      })}
-                    {reportData.subjects
-                      .filter((subject) => subject.part === 'B')
-                      .map((subject) => {
-                        const attendance = student.subjects[subject.name]
-                        return (
-                          <td key={`${student.rollNumber}-${subject._id}`} className="text-center">
-                            {attendance ? `${attendance.present}(${attendance.percentage}%)` : '-'}
-                          </td>
-                        )
-                      })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <CCardBody>
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <ExportButtons
+                elementId="attendance-table"
+                filename="attendance-report"
+                excelData={prepareExcelData()}
+                institution={institution}
+              />
+            </div>
+
+            <div id="attendance-table">
+              <div className="mb-4 bg-light p-3 rounded">
+                <div className="text-center">
+                  <h5 className="mb-1 fw-bold text-primary">{institution?.college_name}</h5>
+                  <p className="small text-muted mb-3">{institution?.college_address}</p>
+                  <h3 className="mb-1 fw-bold small text-bold">ATTENDANCE REPORT</h3>
+                </div>
+                <p className="mb-1">
+                  <strong>Period:</strong> {formData.startDate} to {formData.endDate}
+                </p>
+                <p className="mb-1">
+                  <strong>Details:</strong>{' '}
+                  {`${options.branches.find((b) => b._id === formData.branch)?.name || ''} •
+                    ${options.years.find((y) => y._id === formData.year)?.name || ''} •
+                    Division ${options.divisions.find((d) => d._id === formData.division)?.name || ''}`}
+                </p>
+              </div>
+
+              <div className="table-responsive">
+                <table className="table table-bordered">
+                  <thead>
+                    <tr>
+                      <th rowSpan="2">Roll No</th>
+                      <th rowSpan="2">Full Name</th>
+                      {reportData.subjects.some((s) => s.part === 'A') && (
+                        <th
+                          colSpan={reportData.subjects.filter((s) => s.part === 'A').length}
+                          className="text-center bg-light"
+                        >
+                          Part A
+                        </th>
+                      )}
+                      {reportData.subjects.some((s) => s.part === 'B') && (
+                        <th
+                          colSpan={reportData.subjects.filter((s) => s.part === 'B').length}
+                          className="text-center bg-light"
+                        >
+                          Part B
+                        </th>
+                      )}
+                    </tr>
+                    <tr>
+                      {reportData.subjects
+                        .filter((subject) => subject.part === 'A')
+                        .map(renderSubjectHeader)}
+                      {reportData.subjects
+                        .filter((subject) => subject.part === 'B')
+                        .map(renderSubjectHeader)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {reportData.students.map((student) => (
+                      <tr key={student.rollNumber}>
+                        <td>{student.rollNumber}</td>
+                        <td>{student.fullName}</td>
+                        {reportData.subjects
+                          .filter((subject) => subject.part === 'A')
+                          .map((subject) => {
+                            const attendance = student.subjects[subject.name]
+                            return (
+                              <td
+                                key={`${student.rollNumber}-${subject._id}`}
+                                className="text-center"
+                              >
+                                {attendance
+                                  ? `${attendance.present}(${attendance.percentage}%)`
+                                  : '-'}
+                              </td>
+                            )
+                          })}
+                        {reportData.subjects
+                          .filter((subject) => subject.part === 'B')
+                          .map((subject) => {
+                            const attendance = student.subjects[subject.name]
+                            return (
+                              <td
+                                key={`${student.rollNumber}-${subject._id}`}
+                                className="text-center"
+                              >
+                                {attendance
+                                  ? `${attendance.present}(${attendance.percentage}%)`
+                                  : '-'}
+                              </td>
+                            )
+                          })}
+                      </tr>
+                    ))}{' '}
+                  </tbody>{' '}
+                </table>{' '}
+              </div>
+            </div>
           </CCardBody>
         </CCard>
       )}

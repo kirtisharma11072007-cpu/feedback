@@ -30,10 +30,24 @@ const ExportButtons = ({
     const maxCols = Math.max(...data.map((row) => row.length))
 
     const mergedHeaders = [
-      [{ v: institution?.college_name || '', s: { alignment: { horizontal: 'center' } } }],
-      [{ v: institution?.college_address || '', s: { alignment: { horizontal: 'center' } } }],
-      [{ v: reportTitle, s: { alignment: { horizontal: 'center' } } }],
+      [
+        {
+          v: institution?.college_name || '',
+          s: {
+            alignment: { horizontal: 'center' },
+            font: { bold: true, color: { rgb: '4287f5' } },
+          },
+        },
+      ],
+      [
+        {
+          v: institution?.college_address || '',
+          s: { alignment: { horizontal: 'center' }, font: { color: { rgb: '767676' } } },
+        },
+      ],
+      [{ v: reportTitle, s: { alignment: { horizontal: 'center' }, font: { bold: true } } }],
     ]
+
     const merges = [
       { s: { r: 0, c: 0 }, e: { r: 0, c: maxCols - 1 } },
       { s: { r: 1, c: 0 }, e: { r: 1, c: maxCols - 1 } },
@@ -112,15 +126,19 @@ const ExportButtons = ({
       const { data, merges } = standardizeExcelData(excelData)
       const ws = XLSX.utils.aoa_to_sheet(data)
 
+      // Apply merged cells
       ws['!merges'] = merges
 
+      // Set column widths
       ws['!cols'] = [{ wch: 50 }, ...Array(data[0]?.length - 1 || 0).fill({ wch: 15 })]
 
+      // Apply header styles
       const headerStyle = {
         font: { bold: true, sz: 14 },
         alignment: { horizontal: 'center', vertical: 'center' },
       }
 
+      // Apply styles to merged cells
       merges.forEach((merge, index) => {
         const cell = XLSX.utils.encode_cell({ r: merge.s.r, c: merge.s.c })
         if (!ws[cell]) ws[cell] = { v: '', s: headerStyle }

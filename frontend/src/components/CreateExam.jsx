@@ -19,45 +19,33 @@ import {
   CTableHeaderCell,
   CTableBody,
   CTableDataCell,
+  CFormSelect,
 } from '@coreui/react'
 import { toast } from 'react-toastify'
 import axios from '../utils'
 
 const CreateExam = () => {
   const [exams, setExams] = useState([])
-  const [newExam, setNewExam] = useState({ category: '', code: '' })
+  const [newExam, setNewExam] = useState({ category: '', code: '', type: 'Internal' })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [editModal, setEditModal] = useState({ show: false, exam: null })
   const [deleteModal, setDeleteModal] = useState({ show: false, exam: null })
-  const [editExamData, setEditExamData] = useState({ category: '', code: '' })
+  const [editExamData, setEditExamData] = useState({ category: '', code: '', type: 'Internal' })
 
   const navigate = useNavigate()
-
-  const getAuthHeaders = () => {
-    const token = localStorage.getItem('token')
-    if (!token) {
-      throw new Error('No authentication token found')
-    }
-    return {
-      headers: {
-        'x-auth-token': token,
-        'Content-Type': 'application/json',
-      },
-    }
-  }
 
   useEffect(() => {
     const fetchExams = async () => {
       setLoading(true)
       setError(null)
       try {
-        const response = await axios.get('http://localhost:5000/api/examcategory', getAuthHeaders())
+        const response = await axios.get('/api/examcategory')
         const sortedExams = response.data.sort((a, b) => a.category.localeCompare(b.category))
         setExams(sortedExams)
       } catch (error) {
-        if (error.message === 'No authentication token found' || error.response?.status === 401) {
+        if (error.response?.status === 401) {
           navigate('/login')
           toast.error('Please login to continue')
           return
@@ -86,7 +74,6 @@ const CreateExam = () => {
 
     setIsSubmitting(true)
     try {
-      const headers = getAuthHeaders()
       const existingExam = exams.find(
         (e) =>
           e.category.toLowerCase() === newExam.category.toLowerCase() ||
@@ -98,28 +85,21 @@ const CreateExam = () => {
         return
       }
 
-      const response = await axios.post(
-        'http://localhost:5000/api/examcategory',
-        {
-          category: newExam.category.trim(),
-          code: newExam.code.trim(),
-          adminId: localStorage.getItem('adminId'),
-        },
-        headers,
-      )
+      const response = await axios.post('/api/examcategory', {
+        category: newExam.category.trim(),
+        code: newExam.code.trim(),
+        type: newExam.type,
+        adminId: localStorage.getItem('adminId'),
+      })
 
       const updatedExams = [...exams, response.data].sort((a, b) =>
         a.category.localeCompare(b.category),
       )
       setExams(updatedExams)
-      setNewExam({ category: '', code: '' })
+      setNewExam({ category: '', code: '', type: 'Internal' })
       toast.success('Exam created successfully')
     } catch (error) {
-      const errorMsg =
-        error.response?.data?.message ||
-        (error.message === 'No authentication token found'
-          ? 'Please login again'
-          : 'Error creating exam')
+      const errorMsg = error.response?.data?.message || 'Error creating exam'
       toast.error(errorMsg)
       if (error.response?.status === 401) {
         navigate('/login')
@@ -131,15 +111,11 @@ const CreateExam = () => {
 
   const handleEdit = async () => {
     try {
-      const headers = getAuthHeaders()
-      const response = await axios.put(
-        `http://localhost:5000/api/examcategory/${editModal.exam._id}`,
-        {
-          category: editExamData.category.trim(),
-          code: editExamData.code.trim(),
-        },
-        headers,
-      )
+      const response = await axios.put(`/api/examcategory/${editModal.exam._id}`, {
+        category: editExamData.category.trim(),
+        code: editExamData.code.trim(),
+        type: editExamData.type,
+      })
       const updatedExams = exams
         .map((e) => (e._id === editModal.exam._id ? response.data : e))
         .sort((a, b) => a.category.localeCompare(b.category))
@@ -157,8 +133,7 @@ const CreateExam = () => {
 
   const handleDelete = async () => {
     try {
-      const headers = getAuthHeaders()
-      await axios.delete(`http://localhost:5000/api/examcategory/${deleteModal.exam._id}`, headers)
+      await axios.delete(`/api/examcategory/${deleteModal.exam._id}`)
       setExams(exams.filter((e) => e._id !== deleteModal.exam._id))
       setDeleteModal({ show: false, exam: null })
       toast.success('Exam deleted successfully')
@@ -189,7 +164,7 @@ const CreateExam = () => {
           {error && <CAlert color="danger">{error}</CAlert>}
           <CForm onSubmit={handleCreateExam}>
             <div className="row g-3">
-              <div className="col-md-6">
+              <div className="col-md-4">
                 <CFormInput
                   type="text"
                   placeholder="Enter exam category"
@@ -199,7 +174,7 @@ const CreateExam = () => {
                   label="Exam Category"
                 />
               </div>
-              <div className="col-md-6">
+              <div className="col-md-4">
                 <CFormInput
                   type="text"
                   placeholder="Enter exam code"
@@ -208,6 +183,17 @@ const CreateExam = () => {
                   required
                   label="Exam Code"
                 />
+              </div>
+              <div className="col-md-4">
+                <CFormSelect
+                  value={newExam.type}
+                  onChange={(e) => setNewExam({ ...newExam, type: e.target.value })}
+                  required
+                  label="Type"
+                >
+                  <option value="Internal">Internal</option>
+                  <option value="External">External</option>
+                </CFormSelect>
               </div>
             </div>
             <CButton type="submit" color="primary" className="mt-3" disabled={isSubmitting}>
@@ -227,6 +213,7 @@ const CreateExam = () => {
               <CTableRow>
                 <CTableHeaderCell>Category</CTableHeaderCell>
                 <CTableHeaderCell>Code</CTableHeaderCell>
+                <CTableHeaderCell>Type</CTableHeaderCell>
                 <CTableHeaderCell>Actions</CTableHeaderCell>
               </CTableRow>
             </CTableHead>
@@ -235,6 +222,7 @@ const CreateExam = () => {
                 <CTableRow key={exam._id}>
                   <CTableDataCell>{exam.category}</CTableDataCell>
                   <CTableDataCell>{exam.code}</CTableDataCell>
+                  <CTableDataCell>{exam.type}</CTableDataCell>
                   <CTableDataCell>
                     <CButton
                       color="info"
@@ -242,7 +230,11 @@ const CreateExam = () => {
                       className="me-2"
                       onClick={() => {
                         setEditModal({ show: true, exam })
-                        setEditExamData({ category: exam.category, code: exam.code })
+                        setEditExamData({
+                          category: exam.category,
+                          code: exam.code,
+                          type: exam.type,
+                        })
                       }}
                     >
                       Edit
@@ -262,7 +254,6 @@ const CreateExam = () => {
         </CCardBody>
       </CCard>
 
-      {/* Edit Modal */}
       <CModal visible={editModal.show} onClose={() => setEditModal({ show: false, exam: null })}>
         <CModalHeader closeButton>Edit Exam</CModalHeader>
         <CModalBody>
@@ -285,6 +276,17 @@ const CreateExam = () => {
                 required
               />
             </div>
+            <div className="col-12">
+              <CFormSelect
+                value={editExamData.type}
+                onChange={(e) => setEditExamData({ ...editExamData, type: e.target.value })}
+                required
+                label="Type"
+              >
+                <option value="Internal">Internal</option>
+                <option value="External">External</option>
+              </CFormSelect>
+            </div>
           </div>
         </CModalBody>
         <CModalFooter>
@@ -297,11 +299,11 @@ const CreateExam = () => {
         </CModalFooter>
       </CModal>
 
-      {/* Delete Modal */}
-      <CModal
-        visible={deleteModal.show}
-        onClose={() => setDeleteModal({ show: false, exam: null })}
-      >
+      <CModal>
+        <CModal
+          visible={deleteModal.show}
+          onClose={() => setDeleteModal({ show: false, exam: null })}
+        ></CModal>
         <CModalHeader closeButton>Delete Exam</CModalHeader>
         <CModalBody>
           Are you sure you want to delete the exam &quot;{deleteModal.exam?.category}&quot;?

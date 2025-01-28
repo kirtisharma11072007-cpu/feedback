@@ -12,6 +12,11 @@ const examCategorySchema = new mongoose.Schema({
     required: true,
     trim: true
   },
+  type: {
+    type: String,
+    required: true,
+    enum: ['Internal', 'External'],
+  },
   ...commonOptionsSchema.obj
 });
 
