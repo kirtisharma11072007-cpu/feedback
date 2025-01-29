@@ -47,6 +47,7 @@
     "react-router-dom": "^6.28.0",
     "react-select": "^5.9.0",
     "react-toastify": "^11.0.2",
+    "reactstrap": "^9.2.3",
     "redux": "5.0.1",
     "simplebar-react": "^3.3.0",
     "xlsx": "^0.18.5"

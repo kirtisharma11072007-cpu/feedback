@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   CCard,
@@ -20,11 +20,18 @@ import {
   CPagination,
   CPaginationItem,
 } from '@coreui/react'
+import { cilPencil, cilCloudUpload, cilArrowCircleBottom, cilArrowCircleTop } from '@coreui/icons'
+import CIcon from '@coreui/icons-react'
 import { toast } from 'react-toastify'
 import axios from '../utils'
 import ExportButtons from './ExportButtons'
+import * as XLSX from 'xlsx'
+import { useDropzone } from 'react-dropzone'
 
 const CreateMarks = () => {
+  const navigate = useNavigate()
+
+  // Move all useState hooks to the top
   const [examCategories, setExamCategories] = useState([])
   const [branches, setBranches] = useState([])
   const [years, setYears] = useState([])
@@ -50,9 +57,30 @@ const CreateMarks = () => {
   const [studentsPerPage] = useState(10)
   const [viewMode, setViewMode] = useState(false)
   const [institution, setInstitution] = useState(null)
+  const [showImport, setShowImport] = useState(false)
+  const [isImporting, setIsImporting] = useState(false)
+  const [isDropActive, setIsDropActive] = useState(false)
+  const [selectedFile, setSelectedFile] = useState(null)
 
-  const navigate = useNavigate()
+  // Define callbacks before useEffect
+  const onDrop = useCallback((acceptedFiles) => {
+    const file = acceptedFiles[0]
+    setSelectedFile(file)
+    toast.success(`File "${file.name}" selected successfully`)
+  }, [])
 
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    accept: {
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+      'application/vnd.ms-excel': ['.xls'],
+    },
+    multiple: false,
+    onDragEnter: () => setIsDropActive(true),
+    onDragLeave: () => setIsDropActive(false),
+  })
+
+  // Move useEffect after all hooks are defined
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true)
@@ -231,32 +259,46 @@ const CreateMarks = () => {
     setLoadingStudents(true)
     setViewMode(true)
     try {
-      const marksResponse = await axios.get('/api/marks/subject', {
-        params: {
-          examcategory: selectedExam,
-          branch: selectedBranch,
-          year: selectedYear,
-          division: selectedDivision,
-          subject: subject._id,
-        },
-      })
+      const [studentsResponse, marksResponse] = await Promise.all([
+        axios.get('/api/attendance/students', {
+          params: {
+            branch_id: selectedBranch,
+            year_id: selectedYear,
+            division_id: selectedDivision,
+            subject_id: subject._id,
+            category: subject.category,
+          },
+        }),
+        axios.get('/api/marks/subject', {
+          params: {
+            examcategory: selectedExam,
+            branch: selectedBranch,
+            year: selectedYear,
+            division: selectedDivision,
+            subject: subject._id,
+          },
+        }),
+      ])
 
-      const sortedMarks = marksResponse.data.sort(
-        (a, b) => a.student_id.rollNumber - b.student_id.rollNumber,
-      )
-
+      const sortedStudents = studentsResponse.data.sort((a, b) => a.rollNumber - b.rollNumber)
       const initialMarksData = {}
-      const students = sortedMarks.map((mark) => mark.student_id)
 
-      sortedMarks.forEach((mark) => {
-        initialMarksData[mark.student_id._id] = {
-          theory: mark.theory,
-          practical: mark.practical,
-          assignment: mark.assignment,
-        }
+      sortedStudents.forEach((student) => {
+        const existingMark = marksResponse.data.find((mark) => mark.student_id._id === student._id)
+        initialMarksData[student._id] = existingMark
+          ? {
+              theory: existingMark.theory,
+              practical: existingMark.practical,
+              assignment: existingMark.assignment,
+            }
+          : {
+              theory: { marks: '', isAbsent: false },
+              practical: { marks: '', isAbsent: false },
+              assignment: { marks: '', isAbsent: false },
+            }
       })
 
-      setStudents(students)
+      setStudents(sortedStudents)
       setMarksData(initialMarksData)
       setShowCreateForm(true)
     } catch (error) {
@@ -355,29 +397,186 @@ const CreateMarks = () => {
     return data
   }
 
+  const exportToExcel = () => {
+    const header = [
+      'Roll No',
+      'Student Name',
+      'Theory Marks',
+      'Practical Marks',
+      'Assignment Marks',
+      'Total',
+    ]
+    const data = currentStudents.map((student) => [
+      student.rollNumber,
+      `${student.firstName} ${student.surName}`,
+      marksData[student._id]?.theory.isAbsent
+        ? 'Absent'
+        : marksData[student._id]?.theory.marks || '0',
+      marksData[student._id]?.practical.isAbsent
+        ? 'Absent'
+        : marksData[student._id]?.practical.marks || '0',
+      marksData[student._id]?.assignment.isAbsent
+        ? 'Absent'
+        : marksData[student._id]?.assignment.marks || '0',
+      calculateTotal(student._id),
+    ])
+
+    const ws = XLSX.utils.aoa_to_sheet([
+      [`${institution?.college_name || ''}`],
+      [`${institution?.college_address || ''}`],
+      ['MARKS SUBMISSION'],
+      [],
+      header,
+      ...data,
+    ])
+
+    const wb = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(wb, ws, 'Marks')
+
+    // Auto-size columns
+    const max_width = header.map((_, i) =>
+      Math.max(
+        ...[header[i], ...data.map((row) => String(row[i]))].map((str) => (str ? str.length : 0)),
+      ),
+    )
+    ws['!cols'] = max_width.map((w) => ({ wch: w + 2 }))
+
+    // Save the file
+    XLSX.writeFile(wb, `marks_${selectedSubject?.subject_code || 'export'}.xlsx`)
+  }
+
   const renderMarksCreationForm = () => {
     if (!selectedSubject) return null
 
-    const examName = examCategories.find((e) => e._id === selectedExam)?.category
-    const branchName = branches.find((b) => b._id === selectedBranch)?.name
-    const yearName = years.find((y) => y._id === selectedYear)?.name
-    const divisionName = divisions.find((d) => d._id === selectedDivision)?.name
-
     return (
       <CCard>
+        {!viewMode && !selectedSubject.hasMarks && (
+          <CCard className="mb-4 border-0">
+            <CCardHeader
+              className="d-flex justify-content-between align-items-center cursor-pointer"
+              onClick={() => setShowImport(!showImport)}
+              style={{ cursor: 'pointer' }}
+            >
+              <strong>Import Marks</strong>
+              <CButton color="link" className="p-0 text-decoration-none">
+                <CIcon
+                  icon={showImport ? cilArrowCircleTop : cilArrowCircleBottom}
+                  size="lg"
+                  className="transition-icon"
+                />
+              </CButton>
+            </CCardHeader>
+
+            <div
+              className={`form-collapse ${showImport ? 'show' : ''}`}
+              style={{
+                maxHeight: showImport ? '5000px' : '0',
+                overflow: 'hidden',
+                transition: 'max-height 0.5s ease-in-out',
+              }}
+            >
+              <CCardBody className="p-4">
+                <div
+                  {...getRootProps()}
+                  className={`
+                    import-box
+                    d-flex flex-column align-items-center justify-content-center
+                    border-2 border-dashed rounded-3 p-5
+                    ${isDragActive ? 'active' : ''}
+                    ${selectedFile ? 'has-file' : ''}
+                  `}
+                  style={{
+                    minHeight: '300px',
+                    cursor: 'pointer',
+                    transition: 'all 0.3s ease',
+                    background: isDragActive ? 'rgba(50, 31, 219, 0.05)' : 'rgba(0, 0, 0, 0.02)',
+                    borderColor: selectedFile ? '#2eb85c' : isDragActive ? '#321fdb' : '#999',
+                  }}
+                >
+                  <input {...getInputProps()} />
+                  <div className="text-center">
+                    <CIcon
+                      icon={cilCloudUpload}
+                      size="3xl"
+                      className={`mb-3 ${
+                        selectedFile
+                          ? 'text-success'
+                          : isDragActive
+                            ? 'text-primary'
+                            : 'text-secondary'
+                      }`}
+                      style={{
+                        width: '64px',
+                        height: '64px',
+                        transition: 'all 0.3s ease',
+                      }}
+                    />
+
+                    {selectedFile ? (
+                      <>
+                        <h3 className="text-success mb-3">Ready to Import</h3>
+                        <div className="file-info p-3 bg-light rounded">
+                          <p className="mb-1">
+                            <strong>File:</strong> {selectedFile.name}
+                          </p>
+                          <p className="mb-0 text-muted">
+                            {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+                          </p>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <h3 className={isDragActive ? 'text-primary mb-3' : 'mb-3'}>
+                          {isDragActive ? 'Drop your file here' : 'Upload Excel File'}
+                        </h3>
+                        <p className="text-muted mb-2">
+                          Drag & drop your Excel file here or click to browse
+                        </p>
+                        <p className="text-muted small">Supported formats: .xlsx, .xls</p>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {selectedFile && (
+                  <div className="d-flex justify-content-center mt-4">
+                    <CButton
+                      color="primary"
+                      size="lg"
+                      onClick={handleImportSubmit}
+                      disabled={isImporting}
+                      className="px-5 py-2"
+                      style={{ minWidth: '200px' }}
+                    >
+                      {isImporting ? (
+                        <>
+                          <CSpinner size="sm" className="me-2" />
+                          Importing...
+                        </>
+                      ) : (
+                        <>
+                          <CIcon icon={cilCloudUpload} className="me-2" />
+                          Import Marks
+                        </>
+                      )}
+                    </CButton>
+                  </div>
+                )}
+              </CCardBody>
+            </div>
+          </CCard>
+        )}
+
         <CCardHeader className="d-flex justify-content-between align-items-center">
           <h5 className="mb-0">
             {viewMode ? 'View' : selectedSubject.hasMarks ? 'Edit' : 'Enter'} Marks
           </h5>
           <div className="d-flex gap-2">
-            {viewMode && (
-              <ExportButtons
-                elementId="marksTable"
-                filename={`marks_${selectedSubject.subject_code}`}
-                reportTitle={`MARKS SUBMISSION - ${examName} - ${branchName} - ${yearName} - ${divisionName} - ${selectedSubject.name}`}
-                excelData={prepareExcelData()}
-                institution={institution}
-              />
+            {/* Only show export and import options in create mode */}
+            {!viewMode && !selectedSubject.hasMarks && (
+              <CButton color="success" onClick={exportToExcel}>
+                Export to Excel
+              </CButton>
             )}
             <CButton
               color="secondary"
@@ -390,6 +589,7 @@ const CreateMarks = () => {
             </CButton>
           </div>
         </CCardHeader>
+
         <CCardBody>
           <div className="mb-4">
             <CCard>
@@ -632,9 +832,15 @@ const CreateMarks = () => {
   const renderSubjectActions = (subject) => (
     <div className="d-flex gap-2">
       {!subject.hasMarks ? (
-        <CButton color="primary" size="sm" onClick={() => handleCreateClick(subject)}>
-          Create
-        </CButton>
+        subject.facultyNames === 'Not Assigned' ? (
+          <CButton color="danger" size="sm" disabled title="Faculty not assigned">
+            Faculty Not Assigned
+          </CButton>
+        ) : (
+          <CButton color="primary" size="sm" onClick={() => handleCreateClick(subject)}>
+            Create
+          </CButton>
+        )
       ) : (
         <>
           <CButton color="success" size="sm" onClick={() => handleEditClick(subject)}>
@@ -656,6 +862,326 @@ const CreateMarks = () => {
     )
   }
 
+  const formatErrorMessage = (errors, totalRows, processedCount, errorCount) => {
+    if (errors.length === 0) return null
+
+    // Group errors by type
+    const groupedErrors = errors.reduce((acc, error) => {
+      if (error.includes('Invalid Roll Number')) {
+        acc.rollNumber = [...(acc.rollNumber || []), error]
+      } else if (error.includes('Theory marks')) {
+        acc.theory = [...(acc.theory || []), error]
+      } else if (error.includes('Practical marks')) {
+        acc.practical = [...(acc.practical || []), error]
+      } else if (error.includes('Assignment marks')) {
+        acc.assignment = [...(acc.assignment || []), error]
+      } else {
+        acc.other = [...(acc.other || []), error]
+      }
+      return acc
+    }, {})
+
+    // Format error message
+    let message = 'Please fix the following issues:\n\n'
+
+    if (groupedErrors.rollNumber?.length) {
+      message += `❌ Invalid Roll Numbers (${groupedErrors.rollNumber.length} students)\n`
+    }
+    if (groupedErrors.theory?.length) {
+      message += `❌ Theory Marks Issues (${groupedErrors.theory.length} entries)\n`
+    }
+    if (groupedErrors.practical?.length) {
+      message += `❌ Practical Marks Issues (${groupedErrors.practical.length} entries)\n`
+    }
+    if (groupedErrors.assignment?.length) {
+      message += `❌ Assignment Marks Issues (${groupedErrors.assignment.length} entries)\n`
+    }
+    if (groupedErrors.other?.length) {
+      message += `❌ Other Issues (${groupedErrors.other.length} entries)\n`
+    }
+
+    message += `\nSummary:\n✓ ${processedCount} records processed successfully\n✗ ${errorCount} records failed validation`
+    return message
+  }
+
+  const validateExcelFormat = (excelData) => {
+    if (!Array.isArray(excelData) || excelData.length < 3) {
+      throw new Error(
+        'Unable to process file. Please ensure:\n\n• File is not empty\n• File follows the template format\n• All required columns are present',
+      )
+    }
+
+    // Find header row
+    const headerRowIndex = excelData.findIndex(
+      (row) =>
+        Array.isArray(row) &&
+        row.some((cell) => cell && typeof cell === 'string' && cell.toLowerCase().includes('roll')),
+    )
+
+    if (headerRowIndex === -1) {
+      throw new Error(
+        'Invalid file structure. Please ensure:\n\n• File contains required headers\n• Headers are in the correct format\n• Download template for reference',
+      )
+    }
+
+    const headerRow = excelData[headerRowIndex].map((h) => h?.toString().toLowerCase().trim())
+    const requiredHeaders = [
+      'roll no',
+      'name',
+      'theory marks',
+      'practical marks',
+      'assignment marks',
+    ]
+    const missingHeaders = requiredHeaders.filter(
+      (header) => !headerRow.some((h) => h?.includes(header)),
+    )
+
+    if (missingHeaders.length > 0) {
+      throw new Error(
+        `Missing required columns:\n\n${missingHeaders.map((h) => '• ' + h.toUpperCase()).join('\n')}\n\nPlease use the template format`,
+      )
+    }
+
+    return { headerRowIndex, headers: excelData[headerRowIndex] }
+  }
+
+  const handleImportSubmit = async () => {
+    if (!selectedFile) {
+      toast.error('Please select a file first')
+      return
+    }
+
+    setIsImporting(true)
+    try {
+      const reader = new FileReader()
+      reader.onload = async (e) => {
+        try {
+          const data = new Uint8Array(e.target.result)
+          const workbook = XLSX.read(data, { type: 'array' })
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]]
+          const excelData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 })
+
+          // Initial validation
+          if (!Array.isArray(excelData) || excelData.length < 3) {
+            toast.error('Invalid file format: File is empty or corrupted')
+            return
+          }
+
+          let validationMessages = []
+          let headerRowIndex = -1
+
+          // Find and validate header row
+          for (let i = 0; i < Math.min(10, excelData.length); i++) {
+            const row = excelData[i]
+            if (
+              Array.isArray(row) &&
+              row.some(
+                (cell) => cell && typeof cell === 'string' && cell.toLowerCase().includes('roll'),
+              )
+            ) {
+              const headerRow = row.map((h) => h?.toString().toLowerCase().trim())
+              const requiredHeaders = {
+                'roll no': false,
+                name: false,
+                'theory marks': false,
+                'practical marks': false,
+                'assignment marks': false,
+              }
+
+              headerRow.forEach((header) => {
+                if (!header) return
+                Object.keys(requiredHeaders).forEach((key) => {
+                  if (header.includes(key)) requiredHeaders[key] = true
+                })
+              })
+
+              const missingHeaders = Object.entries(requiredHeaders)
+                .filter(([_, found]) => !found)
+                .map(([header]) => header)
+
+              if (missingHeaders.length === 0) {
+                headerRowIndex = i
+                break
+              }
+
+              if (missingHeaders.length > 0) {
+                validationMessages.push(`Missing required columns: ${missingHeaders.join(', ')}`)
+              }
+            }
+          }
+
+          if (headerRowIndex === -1) {
+            toast.error('Invalid file format: Could not find header row with required columns')
+            return
+          }
+
+          // Process student data
+          const importedData = {}
+          const errors = []
+          const dataRows = excelData
+            .slice(headerRowIndex + 1)
+            .filter((row) => row && row.length > 0)
+          let processedCount = 0
+          let errorCount = 0
+
+          for (let i = 0; i < dataRows.length; i++) {
+            const row = dataRows[i]
+            const rowNum = headerRowIndex + i + 2
+
+            // Roll number validation
+            const rollNumber = row[0]?.toString().trim()
+            if (!rollNumber) {
+              errorCount++
+              continue
+            }
+
+            const student = students.find((s) => s.rollNumber.toString() === rollNumber)
+            if (!student) {
+              errors.push(`Invalid Roll Number ${rollNumber} at row ${rowNum}`)
+              errorCount++
+              continue
+            }
+
+            // Marks validation
+            const validateMark = (mark, type, rowNum) => {
+              if (!mark && mark !== 0 && mark !== '0') {
+                errors.push(`Empty ${type} marks at row ${rowNum}`)
+                return null
+              }
+
+              if (
+                typeof mark === 'string' &&
+                ['ab', 'abs', 'absent'].includes(mark.toLowerCase())
+              ) {
+                return { isAbsent: true, marks: 0 }
+              }
+
+              const numMarks = Number(mark)
+              if (isNaN(numMarks)) {
+                errors.push(`Invalid ${type} marks '${mark}' at row ${rowNum}`)
+                return null
+              }
+
+              if (numMarks < 0 || numMarks > 100) {
+                errors.push(
+                  `${type} marks must be between 0 and 100, found: ${numMarks} at row ${rowNum}`,
+                )
+                return null
+              }
+
+              return { isAbsent: false, marks: numMarks }
+            }
+
+            const theory = validateMark(row[2], 'Theory', rowNum)
+            const practical = validateMark(row[3], 'Practical', rowNum)
+            const assignment = validateMark(row[4], 'Assignment', rowNum)
+
+            if (!theory || !practical || !assignment) {
+              errorCount++
+              continue
+            }
+
+            importedData[student._id] = {
+              theory,
+              practical,
+              assignment,
+            }
+            processedCount++
+          }
+
+          if (errors.length > 0) {
+            const errorMessage = formatErrorMessage(
+              errors,
+              dataRows.length,
+              processedCount,
+              errorCount,
+            )
+            toast.error(errorMessage, {
+              autoClose: 8000,
+              position: 'top-center',
+              style: { maxWidth: '500px', whiteSpace: 'pre-line' },
+            })
+            return
+          }
+
+          // Update marks data
+          setMarksData((prevData) => ({
+            ...prevData,
+            ...importedData,
+          }))
+
+          toast.success(`Successfully imported ${processedCount} student records`)
+          setShowImport(false)
+          setSelectedFile(null)
+        } catch (error) {
+          console.error('Error processing file:', error)
+          toast.error(`Error processing file: ${error.message}`)
+        }
+      }
+
+      reader.onerror = () => {
+        toast.error('Error reading file')
+      }
+
+      reader.readAsArrayBuffer(selectedFile)
+    } catch (error) {
+      console.error('Import error:', error)
+      toast.error(`Failed to import file: ${error.message}`)
+    } finally {
+      setIsImporting(false)
+    }
+  }
+
+  // Add export template function
+  const downloadTemplate = () => {
+    // Create workbook
+    const wb = XLSX.utils.book_new()
+
+    // Sample data
+    const data = [
+      [institution?.college_name || 'College Name'],
+      [institution?.college_address || 'College Address'],
+      ['MARKS SUBMISSION'],
+      [], // Empty row
+      ['Roll No', 'Name', 'Theory Marks', 'Practical Marks', 'Assignment Marks'],
+      ['1', 'Sample Student', '75', '80', '85'],
+      ['2', 'Another Student', 'AB', '70', '75'],
+    ]
+
+    const ws = XLSX.utils.aoa_to_sheet(data)
+
+    // Auto-size columns
+    const max_width = data[4].map((_, i) =>
+      Math.max(...data.map((row) => (row[i] ? String(row[i]).length : 0))),
+    )
+    ws['!cols'] = max_width.map((w) => ({ wch: w + 2 }))
+
+    XLSX.utils.book_append_sheet(wb, ws, 'Template')
+    XLSX.writeFile(wb, 'marks_import_template.xlsx')
+  }
+
+  const renderImportSection = () => (
+    <CCard className="mb-4 border-0">
+      <CCardHeader className="d-flex justify-content-between align-items-center">
+        <strong>Import Marks</strong>
+        <div className="d-flex gap-2">
+          <CButton
+            color="info"
+            size="sm"
+            onClick={downloadTemplate}
+            className="d-flex align-items-center gap-2"
+          >
+            <CIcon icon={cilCloudUpload} size="sm" />
+            Download Template
+          </CButton>
+          <CButton color="link" className="p-0" onClick={() => setShowImport(!showImport)}>
+            <CIcon icon={showImport ? cilArrowCircleTop : cilArrowCircleBottom} size="lg" />
+          </CButton>
+        </div>
+      </CCardHeader>
+    </CCard>
+  )
+
   return (
     <div className="p-4">
       {!showCreateForm ? (
@@ -665,12 +1191,6 @@ const CreateMarks = () => {
               <strong>Select Exam Details</strong>
             </CCardHeader>
             <CCardBody>
-              <div className="text-center mb-4">
-                <h5 className="mb-1 fw-bold text-primary">{institution?.college_name}</h5>
-                <p className="small text-muted mb-3">{institution?.college_address}</p>
-                <h3 className="mb-1 fw-bold small text-bold">MARKS SUBMISSION</h3>
-              </div>
-
               {error && <CAlert color="danger">{error}</CAlert>}
               <CForm onSubmit={handleSubmit}>
                 <div className="row">
