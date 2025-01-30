@@ -2,7 +2,6 @@ import mongoose from 'mongoose';
 import { commonOptionsSchema } from './Metadata.model.js';
 const Schema = mongoose.Schema;
 
-// Simplified schema with only essential database-level validations
 const studentRegistrationSchema = new Schema({
     firstName: { type: String, required: true },
     surName: { type: String, required: true },
@@ -25,6 +24,7 @@ const studentRegistrationSchema = new Schema({
     alternateNumbers: [String],
     fatherNumbers: [String],
     motherNumbers: [String],
+    smsNumbers: [String],
     email: { type: String, required: true, unique: true },
     fatherOccupation: String,
     motherOccupation: String,

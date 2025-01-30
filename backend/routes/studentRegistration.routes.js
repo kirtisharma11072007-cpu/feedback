@@ -104,18 +104,15 @@ router.get('/check-username/:username', checkUsername);
 
 router.post('/import', authenticate, upload.single('file'), async (req, res) => {
   try {
-    // Add file validation
     if (!req.file) {
       return res.status(400).json({ message: 'No file uploaded' });
     }
 
-    // Initialize results object
     const results = {
       success: [],
       errors: []
     };
 
-    // Add file type validation
     const allowedTypes = ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel'];
     if (!allowedTypes.includes(req.file.mimetype)) {
       return res.status(400).json({ message: 'Invalid file type. Please upload an Excel file.' });
@@ -137,73 +134,85 @@ router.post('/import', authenticate, upload.single('file'), async (req, res) => 
 
     const duplicates = [];
 
-    // First pass: collect all values and their row numbers
+    // First pass - check for duplicates in the Excel file and database
     for (let rowIndex = 0; rowIndex < data.length; rowIndex++) {
       const row = data[rowIndex];
       const rowData = headers.reduce((obj, header, index) => {
-        obj[header] = row[index];
+        obj[header] = row[index] === undefined ? '' : row[index].toString().trim();
         return obj;
       }, {});
 
-      const rowNumber = rowIndex + 2; // Adding 2 to account for 1-based indexing and header row
+      const rowNumber = rowIndex + 2;
 
-      // Track each field's occurrences
-      if (rowData.rollNumber) {
-        if (duplicateTracker.rollNumber.has(rowData.rollNumber)) {
-          duplicateTracker.rollNumber.get(rowData.rollNumber).push(rowNumber);
-        } else {
-          duplicateTracker.rollNumber.set(rowData.rollNumber, [rowNumber]);
-        }
+      // Skip empty rows
+      if (Object.values(rowData).every(val => !val)) {
+        continue;
       }
 
-      if (rowData.universityRollNumber) {
-        if (duplicateTracker.universityRollNumber.has(rowData.universityRollNumber)) {
-          duplicateTracker.universityRollNumber.get(rowData.universityRollNumber).push(rowNumber);
-        } else {
-          duplicateTracker.universityRollNumber.set(rowData.universityRollNumber, [rowNumber]);
-        }
+      // Check required fields first
+      const requiredFields = ['rollNumber', 'universityRollNumber', 'batch', 'branch', 'year', 'division'];
+      const missingFields = requiredFields.filter(field => !rowData[field]);
+      if (missingFields.length > 0) {
+        results.errors.push({
+          row: rowNumber,
+          error: `Missing required fields: ${missingFields.join(', ')}`
+        });
+        continue;
       }
 
-      if (rowData.email) {
-        if (duplicateTracker.email.has(rowData.email)) {
-          duplicateTracker.email.get(rowData.email).push(rowNumber);
-        } else {
-          duplicateTracker.email.set(rowData.email, [rowNumber]);
+      ['rollNumber', 'universityRollNumber', 'email', 'username'].forEach(field => {
+        if (rowData[field] && rowData[field].trim()) {
+          if (duplicateTracker[field].has(rowData[field])) {
+            duplicateTracker[field].get(rowData[field]).push(rowNumber);
+          } else {
+            duplicateTracker[field].set(rowData[field], [rowNumber]);
+          }
         }
-      }
-
-      if (rowData.username) {
-        if (duplicateTracker.username.has(rowData.username)) {
-          duplicateTracker.username.get(rowData.username).push(rowNumber);
-        } else {
-          duplicateTracker.username.set(rowData.username, [rowNumber]);
-        }
-      }
-
-      // Check for database duplicates
-      const existingStudent = await StudentRegistration.findOne({
-        $or: [
-          { rollNumber: rowData.rollNumber },
-          { universityRollNumber: rowData.universityRollNumber },
-          { email: rowData.email },
-          { username: rowData.username }
-        ],
-        is_deleted: { $ne: true }
       });
 
-      if (existingStudent) {
-        duplicates.push({
-          rows: [rowNumber],
-          field: 'database',
-          value: rowData.rollNumber || rowData.universityRollNumber,
-          message: `Student already exists in database with ${
-            existingStudent.rollNumber || existingStudent.universityRollNumber
-          }`
+      try {
+        // Validate batch existence
+        const batch = await Batch.findOne({ 
+          name: { $regex: new RegExp(`^${rowData.batch}$`, 'i') },
+          is_deleted: false
+        });
+        
+        if (!batch) {
+          results.errors.push({
+            row: rowNumber,
+            error: `Batch not found: ${rowData.batch}`
+          });
+          continue;
+        }
+
+        // Check for existing student in database
+        const existingStudent = await StudentRegistration.findOne({
+          $or: [
+            { rollNumber: rowData.rollNumber },
+            { universityRollNumber: rowData.universityRollNumber },
+            { email: rowData.email },
+            { username: rowData.username }
+          ],
+          is_deleted: { $ne: true }
+        });
+
+        if (existingStudent) {
+          duplicates.push({
+            rows: [rowNumber],
+            field: 'database',
+            value: rowData.rollNumber || rowData.universityRollNumber,
+            message: `Student already exists with ${existingStudent.rollNumber || existingStudent.universityRollNumber}`
+          });
+        }
+      } catch (error) {
+        results.errors.push({
+          row: rowNumber,
+          error: `Error validating row: ${error.message}`
         });
       }
     }
 
-    // Check for duplicates in the collected data
+    // Check for duplicates within the file
     for (const [field, tracker] of Object.entries(duplicateTracker)) {
       for (const [value, rows] of tracker) {
         if (rows.length > 1) {
@@ -217,16 +226,10 @@ router.post('/import', authenticate, upload.single('file'), async (req, res) => 
       }
     }
 
-    // If duplicates found, reject the entire file with detailed information
     if (duplicates.length > 0) {
       return res.status(400).json({
         message: 'Duplicate entries found. The entire file has been rejected.',
-        duplicates: duplicates.map(d => ({
-          rows: d.rows,
-          field: d.field,
-          value: d.value,
-          message: d.message
-        })),
+        duplicates: duplicates,
         summary: {
           totalDuplicates: duplicates.length,
           affectedRows: [...new Set(duplicates.flatMap(d => d.rows))].sort((a, b) => a - b)
@@ -234,42 +237,36 @@ router.post('/import', authenticate, upload.single('file'), async (req, res) => 
       });
     }
 
-    const studentsToInsert = [];
+    if (results.errors.length > 0) {
+      return res.status(400).json({
+        message: 'Validation failed. No records were imported.',
+        errors: results.errors
+      });
+    }
 
-    const mentorCache = new Map();
+    const studentsToInsert = [];
 
     for (let rowIndex = 0; rowIndex < data.length; rowIndex++) {
       try {
         const row = data[rowIndex];
         const rowData = headers.reduce((obj, header, index) => {
-          obj[header] = row[index];
+          obj[header] = row[index] === undefined ? '' : row[index].toString().trim();
           return obj;
         }, {});
 
-        const branch = await Branch.findOne({ name: { $regex: new RegExp(rowData.branch, 'i') } });
-        const year = await Year.findOne({ name: { $regex: new RegExp(rowData.year, 'i') } });
-        const division = await Division.findOne({ name: { $regex: new RegExp(rowData.division, 'i') } });
-        const batch = await Batch.findOne({ name: { $regex: new RegExp(rowData.batch, 'i') } });
-        
-        // Update designation lookup
-        const designationName = rowData.designation || 'student'; // Default to 'student' if not specified
-        const designation = await Designation.findOne({ 
-          name: { $regex: new RegExp(`^${designationName}$`, 'i') } 
-        });
-        if (!designation) {
-          throw new Error(`Designation not found: ${designationName}`);
-        }
-        
-        // Replace the existing mentor lookup code with this
-        const mentor = await Teacher.findOne({ name: { $regex: new RegExp(rowData.mentor, 'i') } });
-        if(!mentor) throw new Error(`Mentor not found: ${rowData.mentor}`);
+        const branch = await Branch.findOne({ name: { $regex: new RegExp(`^${rowData.branch}$`, 'i') } });
+        const year = await Year.findOne({ name: { $regex: new RegExp(`^${rowData.year}$`, 'i') } });
+        const division = await Division.findOne({ name: { $regex: new RegExp(`^${rowData.division}$`, 'i') } });
+        const batch = await Batch.findOne({ name: { $regex: new RegExp(`^${rowData.batch}$`, 'i') } });
+        const designation = await Designation.findOne({ name: { $regex: new RegExp(`^${rowData.designation}$`, 'i') } });
+        const mentor = rowData.mentor ? await Teacher.findOne({ name: { $regex: new RegExp(`^${rowData.mentor}$`, 'i') } }) : null;
 
         const mainSubjects = await Promise.all((rowData.mainSubjects || '').split(',')
           .map(name => name.trim())
           .filter(Boolean)
           .map(async name => {
             const subject = await Subject.findOne({ 
-              name: { $regex: new RegExp(name, 'i') },
+              name: { $regex: new RegExp(`^${name}$`, 'i') },
               type: 'main'
             });
             if (!subject) throw new Error(`Main subject not found: ${name}`);
@@ -281,62 +278,95 @@ router.post('/import', authenticate, upload.single('file'), async (req, res) => 
           .filter(Boolean)
           .map(async name => {
             const subject = await Subject.findOne({ 
-              name: { $regex: new RegExp(name, 'i') },
+              name: { $regex: new RegExp(`^${name}$`, 'i') },
               type: 'elective'
             });
             if (!subject) throw new Error(`Elective subject not found: ${name}`);
             return { subject_id: subject._id, subject_name: subject.name };
           }));
 
+        if (!batch) throw new Error(`Batch not found: ${rowData.batch}`);
         if (!branch) throw new Error(`Branch not found: ${rowData.branch}`);
         if (!year) throw new Error(`Year not found: ${rowData.year}`);
         if (!division) throw new Error(`Division not found: ${rowData.division}`);
         if (!batch) throw new Error(`Batch not found: ${rowData.batch}`);
-        if(!mentor) throw new Error(`Mentor not found: ${mentorName}`);
+        if (!designation) throw new Error(`Designation not found: ${rowData.designation}`);
+        if (rowData.mentor && !mentor) throw new Error(`Mentor not found: ${rowData.mentor}`);
 
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(rowData.password || 'password123', salt);
 
+        // Convert string arrays
+        const arrayFields = ['alternateNumbers', 'fatherNumbers', 'motherNumbers'];
+        arrayFields.forEach(field => {
+          if (rowData[field]) {
+            rowData[field] = rowData[field].split(',').map(item => item.trim()).filter(Boolean);
+          } else {
+            rowData[field] = [];
+          }
+        });
+
+        // Convert DOB to proper date format if provided
+        if (rowData.dob) {
+          rowData.dob = new Date(rowData.dob);
+        }
+
+        // Convert numeric fields
+        if (rowData.age) rowData.age = parseInt(rowData.age) || null;
+        if (rowData.familyAnnualIncome) rowData.familyAnnualIncome = parseFloat(rowData.familyAnnualIncome) || null;
+
         const studentData = {
           firstName: rowData.firstName,
           surName: rowData.surName,
-          email: rowData.email,
+          fatherName: rowData.fatherName,
+          motherName: rowData.motherName,
+          fullName: rowData.fullName,
+          dob: rowData.dob,
+          gender: rowData.gender,
+          age: rowData.age,
+          placeOfBirth: rowData.placeOfBirth,
+          motherTongue: rowData.motherTongue,
+          bloodGroup: rowData.bloodGroup,
+          nationality: rowData.nationality,
+          religion: rowData.religion,
+          caste: rowData.caste,
+          category: rowData.category,
+          aadharNumber: rowData.aadharNumber,
+          panNumber: rowData.panNumber,
           mobileNumber: rowData.mobileNumber,
-          rollNumber: rowData.rollNumber,
+          alternateNumbers: rowData.alternateNumbers,
+          fatherNumbers: rowData.fatherNumbers,
+          motherNumbers: rowData.motherNumbers,
+          email: rowData.email,
+          fatherOccupation: rowData.fatherOccupation,
+          motherOccupation: rowData.motherOccupation,
+          familyAnnualIncome: rowData.familyAnnualIncome,
+          permanentAddress: rowData.permanentAddress,
+          temporaryAddress: rowData.temporaryAddress,
+          mentor_id: mentor?._id,
           universityRollNumber: rowData.universityRollNumber,
-          username: rowData.username || `${rowData.rollNumber}`,
+          universityAdditionalNumber: rowData.universityAdditionalNumber,
+          rollNumber: rowData.rollNumber,
           branch_id: branch._id,
           year_id: year._id,
-          division_id: division._id,
           batch_id: batch._id,
+          division_id: division._id,
           designation_id: designation._id,
-          mentor_id: mentor?._id || null,
+          username: rowData.username,
           password: hashedPassword,
+          smsNumber: [rowData.mobileNumber], // Set SMS number from mobile number
           subjects: {
             main: mainSubjects,
             elective: electiveSubjects
           },
+          documentsComplete: rowData.documentsComplete || 'pending',
+          remarks: rowData.remarks,
           metadata: initializeMetadata(req),
           is_disabled: false,
           is_deleted: false
         };
 
-        // Add optional fields
-        const optionalFields = [
-          'fatherName', 'motherName', 'fullName', 'dob', 'gender', 'age',
-          'placeOfBirth', 'motherTongue', 'bloodGroup', 'nationality',
-          'religion', 'caste', 'category', 'aadharNumber', 'panNumber',
-          'alternateNumbers', 'fatherNumbers', 'motherNumbers',
-          'fatherOccupation', 'motherOccupation', 'familyAnnualIncome',
-          'permanentAddress', 'temporaryAddress', 'documentsComplete', 'remarks'
-        ];
-
-        optionalFields.forEach(field => {
-          if (rowData[field] !== undefined) {
-            studentData[field] = rowData[field];
-          }
-        });
-
+        // Validate the complete student data
         const student = new StudentRegistration(studentData);
         await student.validate();
         
@@ -344,7 +374,7 @@ router.post('/import', authenticate, upload.single('file'), async (req, res) => 
 
       } catch (error) {
         results.errors.push({
-          row: rowIndex, 
+          row: rowIndex + 2,
           error: error.message
         });
       }
@@ -357,33 +387,16 @@ router.post('/import', authenticate, upload.single('file'), async (req, res) => 
       });
     }
 
-    // If all validations pass, insert all records
-    try {
-      await StudentRegistration.insertMany(studentsToInsert, { ordered: false });
-      
-      studentsToInsert.forEach(student => {
-        results.success.push({
-          row: student.rollNumber || student.universityRollNumber,
-          status: 'Success'
-        });
-      });
+    await StudentRegistration.insertMany(studentsToInsert, { ordered: false });
 
-      res.json({
-        message: 'Import completed successfully',
-        summary: {
-          total: data.length,
-          successful: results.success.length,
-          failed: results.errors.length
-        },
-        results
-      });
-    } catch (error) {
-      console.error('Bulk insert error:', error);
-      res.status(500).json({
-        message: 'Error importing students. No records were imported.',
-        error: error.message
-      });
-    }
+    res.json({
+      message: 'Import completed successfully',
+      summary: {
+        total: data.length,
+        successful: studentsToInsert.length,
+        failed: results.errors.length
+      }
+    });
 
   } catch (error) {
     console.error('Import error:', error);

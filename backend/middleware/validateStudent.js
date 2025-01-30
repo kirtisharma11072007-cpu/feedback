@@ -1,6 +1,5 @@
 import Joi from 'joi';
 
-// Enhanced validation schema with all business logic validations
 export const validateStudentRegistration = (req, res, next) => {
   const schema = Joi.object({
     firstName: Joi.string().trim().required()
@@ -33,13 +32,16 @@ export const validateStudentRegistration = (req, res, next) => {
     aadharNumber: Joi.string().pattern(/^\d{12}$/),
     panNumber: Joi.string().pattern(/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/),
 
-    // Only validate mobile number format in middleware
     mobileNumber: Joi.string()
       .pattern(/^91[0-9]{10}$/)
       .required()
       .messages({
         'string.pattern.base': 'Mobile number must start with 91 followed by 10 digits'
       }),
+
+    smsNumbers: Joi.string().pattern(/^91[0-9]{10}$/).optional(),
+
+
 
     alternateNumbers: Joi.array().items(
       Joi.string()

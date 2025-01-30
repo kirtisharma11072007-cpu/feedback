@@ -372,25 +372,75 @@ export const publishMarks = async (req, res) => {
 
 export const getMarksBySubject = async (req, res) => {
   try {
-    const { examcategory, branch, year, division, subject } = req.query;
+    const { examcategory, branch, year, division, subject, student_id } = req.query;
 
-    if (!examcategory || !branch || !year || !division || !subject) {
-      return res.status(400).json({ message: 'All query parameters are required' });
-    }
-
-    const marks = await ExamMarks.find({
-      examcategory,
+    const query = {
+      is_deleted: false,
       branch,
       year,
       division,
-      subject,
-      is_deleted: false
-    })
+      examcategory
+    };
+
+    // Add subject filter only if it's provided
+    if (subject) {
+      query.subject = subject;
+    }
+
+    // Add student filter if provided
+    if (student_id) {
+      query.student_id = student_id;
+    }
+
+    const marks = await ExamMarks.find(query)
       .populate('student_id', 'firstName surName rollNumber')
-      .sort({ 'student_id.rollNumber': 1 });
+      .populate('subject', 'name subject_code')
+      .sort({ 'student_id.rollNumber': 1, 'subject.subject_code': 1 });
+
+    // If student_id is provided, enrich the response with subject details for empty marks
+    if (student_id) {
+      // Get all enrolled subjects for the student
+      const enrollments = await SubjectEnrollment.find({
+        student_id,
+        branch_id: branch,
+        year_id: year,
+        division_id: division,
+        is_deleted: false
+      }).populate('subject_id', 'name subject_code');
+
+      // Create a map of existing marks by subject ID
+      const marksMap = new Map(marks.map(mark => [mark.subject._id.toString(), mark]));
+
+      // Create response including all subjects, with empty marks for subjects without entries
+      const response = enrollments.map(enrollment => {
+        const subjectId = enrollment.subject_id._id.toString();
+        const existingMark = marksMap.get(subjectId);
+
+        if (existingMark) {
+          return {
+            ...existingMark.toObject(),
+            subject_name: enrollment.subject_id.name,
+            subject_code: enrollment.subject_id.subject_code
+          };
+        }
+
+        return {
+          subject: enrollment.subject_id._id,
+          subject_name: enrollment.subject_id.name,
+          subject_code: enrollment.subject_id.subject_code,
+          theory: { marks: undefined, isAbsent: false },
+          practical: { marks: undefined, isAbsent: false },
+          assignment: { marks: undefined, isAbsent: false },
+          total_marks: 0
+        };
+      });
+
+      return res.json(response.sort((a, b) => a.subject_code.localeCompare(b.subject_code)));
+    }
 
     res.json(marks);
   } catch (error) {
+    console.error('Error in getMarksBySubject:', error);
     res.status(500).json({ message: error.message });
   }
 };
