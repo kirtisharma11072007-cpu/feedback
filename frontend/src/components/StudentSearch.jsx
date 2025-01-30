@@ -34,6 +34,451 @@ import { toast } from 'react-toastify'
 import Select from 'react-select'
 import ExportButtons from './ExportButtons'
 
+const formatDate = (dateString) => {
+  if (!dateString) return ''
+  const date = new Date(dateString)
+  return date.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
+}
+
+const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) => {
+  const [progressState, setProgressState] = useState({
+    dateRange: {
+      startDate: '',
+      endDate: '',
+    },
+    loading: false,
+    attendanceData: null,
+    examCategory: '', // State for exam category
+    marksData: null, // State for marks data
+    loadingMarks: false, // State for marks loading
+    hasSearched: false,
+  })
+
+  const [examCategories, setExamCategories] = useState([])
+
+  useEffect(() => {
+    const fetchExamCategories = async () => {
+      try {
+        const headers = getAuthHeaders()
+        if (!headers) return
+
+        const response = await axios.get('http://localhost:5000/api/examcategory', headers)
+        setExamCategories(response.data)
+      } catch (error) {
+        console.error('Error fetching exam categories:', error)
+        toast.error('Failed to load exam categories')
+      }
+    }
+
+    if (show) {
+      fetchExamCategories()
+    }
+  }, [show])
+
+  if (!student) return null
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    try {
+      if (!progressState.dateRange.startDate || !progressState.dateRange.endDate) {
+        toast.error('Please select both start and end dates')
+        return
+      }
+
+      setProgressState((prev) => ({ ...prev, loading: true }))
+      const headers = getAuthHeaders()
+      if (!headers) return
+
+      const response = await axios.get('http://localhost:5000/api/attendance/student-report', {
+        ...headers,
+        params: {
+          startDate: progressState.dateRange.startDate,
+          endDate: progressState.dateRange.endDate,
+          student_id: student._id,
+          branch_id: student.branch_id._id,
+          year_id: student.year_id._id,
+          division_id: student.division_id._id,
+        },
+      })
+
+      setProgressState((prev) => ({
+        ...prev,
+        attendanceData: response.data,
+        loading: false,
+      }))
+    } catch (error) {
+      console.error('Error fetching attendance:', error)
+      toast.error('Failed to fetch attendance data')
+      setProgressState((prev) => ({ ...prev, loading: false }))
+    }
+  }
+
+  const handleExamCategorySearch = async () => {
+    try {
+      if (!progressState.examCategory) {
+        toast.error('Please select an exam category')
+        return
+      }
+
+      setProgressState((prev) => ({
+        ...prev,
+        loadingMarks: true,
+        hasSearched: true, // Set this to true when search is clicked
+      }))
+
+      const headers = getAuthHeaders()
+      if (!headers) return
+
+      const response = await axios.get('http://localhost:5000/api/marks/subject', {
+        ...headers,
+        params: {
+          examcategory: progressState.examCategory,
+          branch: student.branch_id._id,
+          year: student.year_id._id,
+          division: student.division_id._id,
+          student_id: student._id,
+        },
+      })
+
+      setProgressState((prev) => ({
+        ...prev,
+        marksData: response.data,
+        loadingMarks: false,
+      }))
+    } catch (error) {
+      console.error('Error fetching marks:', error)
+      toast.error('Failed to fetch marks data')
+      setProgressState((prev) => ({
+        ...prev,
+        loadingMarks: false,
+      }))
+    }
+  }
+
+  const prepareExcelData = () => {
+    const data = []
+    data.push(['Personal Details'])
+    data.push([
+      `Full Name: ${student.fullName}`,
+      `Roll Number: ${student.rollNumber}`,
+      `Branch: ${student.branch_id?.name}`,
+    ])
+    data.push([
+      `Year: ${student.year_id?.name}`,
+      `Division: ${student.division_id?.name}`,
+      `Batch: ${student.batch_id?.name}`,
+    ])
+    data.push([`Mentor: ${student.mentor_id?.name || 'Not Assigned'}`])
+
+    if (
+      progressState.attendanceData &&
+      progressState.attendanceData.students &&
+      progressState.attendanceData.students[0]
+    ) {
+      data.push(['Attendance Report'])
+      data.push([
+        `${formatDate(progressState.dateRange.startDate)} - ${formatDate(progressState.dateRange.endDate)}`,
+      ])
+      data.push(['Subject', 'Total Classes', 'Present', 'Percentage'])
+
+      const attendanceRows = Object.entries(
+        progressState.attendanceData.students[0].subjects || {},
+      ).map(([subject, records]) => [
+        subject,
+        records.total,
+        records.present,
+        `${records.percentage}%`,
+      ])
+      data.push(...attendanceRows)
+    }
+
+    if (progressState.marksData && progressState.hasSearched) {
+      data.push(['Marks Report'])
+      data.push([
+        examCategories.find((cat) => cat._id === progressState.examCategory)?.category ||
+          'Selected Exam',
+      ])
+      data.push(['Subject', 'Theory', 'Practical', 'Assignment', 'Total'])
+
+      const marksRows = progressState.marksData.map((mark) => [
+        mark.subject_name,
+        mark.theory?.isAbsent ? 'Absent' : mark.theory?.marks || '',
+        mark.practical?.isAbsent ? 'Absent' : mark.practical?.marks || '',
+        mark.assignment?.isAbsent ? 'Absent' : mark.assignment?.marks || '',
+        mark.theory?.isAbsent && mark.practical?.isAbsent && mark.assignment?.isAbsent
+          ? '0'
+          : mark.total_marks || '0',
+      ])
+      data.push(...marksRows)
+    }
+
+    return data
+  }
+
+  return (
+    <CModal visible={show} onClose={onClose} size="xl">
+      <CModalHeader closeButton>
+        <h5>Student Progress - {student.fullName}</h5>
+      </CModalHeader>
+      <CModalBody>
+        {/* Form Controls - Not visible in print */}
+        <div className="d-print-none">
+          <div className="mb-4">
+            <h6 className="border-bottom pb-2">Attendance Report</h6>
+            <CForm onSubmit={handleSubmit} className="row g-3 mt-2">
+              <div className="col-md-5">
+                <CFormLabel>From Date</CFormLabel>
+                <CFormInput
+                  type="date"
+                  value={progressState.dateRange.startDate}
+                  onChange={(e) =>
+                    setProgressState((prev) => ({
+                      ...prev,
+                      dateRange: { ...prev.dateRange, startDate: e.target.value },
+                    }))
+                  }
+                  required
+                />
+              </div>
+              <div className="col-md-5">
+                <CFormLabel>To Date</CFormLabel>
+                <CFormInput
+                  type="date"
+                  value={progressState.dateRange.endDate}
+                  onChange={(e) =>
+                    setProgressState((prev) => ({
+                      ...prev,
+                      dateRange: { ...prev.dateRange, endDate: e.target.value },
+                    }))
+                  }
+                  required
+                />
+              </div>
+              <div className="col-md-2 d-flex align-items-end">
+                <CButton type="submit" color="primary" className="w-100">
+                  {progressState.loading ? <CSpinner size="sm" /> : 'Submit'}
+                </CButton>
+              </div>
+            </CForm>
+          </div>
+
+          <div className="mb-4">
+            <h6 className="border-bottom pb-2">Marks Report</h6>
+            <div className="row g-3 mt-2">
+              <div className="col-md-6">
+                <CFormLabel>Exam Category</CFormLabel>
+                <div className="d-flex gap-2">
+                  <CFormSelect
+                    value={progressState.examCategory}
+                    onChange={(e) =>
+                      setProgressState((prev) => ({ ...prev, examCategory: e.target.value }))
+                    }
+                  >
+                    <option value="">Select Exam Category</option>
+                    {examCategories.map((category) => (
+                      <option key={category._id} value={category._id}>
+                        {category.category}
+                      </option>
+                    ))}
+                  </CFormSelect>
+                  <CButton
+                    color="primary"
+                    onClick={handleExamCategorySearch}
+                    disabled={progressState.loadingMarks}
+                  >
+                    {progressState.loadingMarks ? <CSpinner size="sm" /> : 'Search'}
+                  </CButton>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="progress-report-content">
+          <div className="text-center mb-4">
+            {institution && (
+              <>
+                <h5 className="mb-1 fw-bold text-primary">{institution.college_name}</h5>
+                <p className="small text-muted mb-3">{institution.college_address}</p>
+              </>
+            )}
+            <h3 className="small mb-1 fw-bold">STUDENT PROGRESS REPORT</h3>
+          </div>
+
+          <div className="mb-4">
+            <h6 className="border-bottom pb-2 fw-bold">Personal Details</h6>
+            <div className="row g-3 mt-2">
+              <div className="col-md-4">
+                <strong>Full Name:</strong> {student.fullName}
+              </div>
+              <div className="col-md-4">
+                <strong>Roll Number:</strong> {student.rollNumber}
+              </div>
+              <div className="col-md-4">
+                <strong>Branch:</strong> {student.branch_id?.name}
+              </div>
+              <div className="col-md-4">
+                <strong>Year:</strong> {student.year_id?.name}
+              </div>
+              <div className="col-md-4">
+                <strong>Division:</strong> {student.division_id?.name}
+              </div>
+              <div className="col-md-4">
+                <strong>Batch:</strong> {student.batch_id?.name}
+              </div>
+              <div className="col-md-4">
+                <strong>Mentor:</strong> {student.mentor_id?.name || 'Not Assigned'}
+              </div>
+            </div>
+          </div>
+
+          {progressState.attendanceData && (
+            <div className="attendance-results mb-4">
+              <h6 className="border-bottom pb-2 fw-bold">
+                Attendance Report ({formatDate(progressState.dateRange.startDate)} -{' '}
+                {formatDate(progressState.dateRange.endDate)})
+              </h6>
+              <div className="table-responsive">
+                <table className="table table-bordered">
+                  <thead>
+                    <tr>
+                      <th>Subject</th>
+                      <th>Total Classes</th>
+                      <th>Present</th>
+                      <th>Percentage</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(progressState.attendanceData.students[0].subjects).map(
+                      ([subject, data], index) => (
+                        <tr key={`attendance-${index}-${subject}`}>
+                          <td>{subject}</td>
+                          <td>{data.total}</td>
+                          <td>{data.present}</td>
+                          <td>{data.percentage}%</td>
+                        </tr>
+                      ),
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {progressState.marksData && progressState.hasSearched && (
+            <div className="marks-results">
+              <h6 className="border-bottom pb-2 fw-bold">
+                Marks Report (
+                {examCategories.find((cat) => cat._id === progressState.examCategory)?.category ||
+                  'Selected Exam'}
+                )
+              </h6>
+              <div className="table-responsive">
+                <table className="table table-bordered">
+                  <thead>
+                    <tr>
+                      <th>Subject</th>
+                      <th>Theory</th>
+                      <th>Practical</th>
+                      <th>Assignment</th>
+                      <th>Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {progressState.marksData.map((mark, index) => (
+                      <tr key={`marks-${index}-${mark.subject_id}`}>
+                        <td>{mark.subject_name}</td>
+                        <td>{mark.theory?.isAbsent ? 'Absent' : mark.theory?.marks || ''}</td>
+                        <td>{mark.practical?.isAbsent ? 'Absent' : mark.practical?.marks || ''}</td>
+                        <td>
+                          {mark.assignment?.isAbsent ? 'Absent' : mark.assignment?.marks || ''}
+                        </td>
+                        <td className="fw-bold">
+                          {mark.theory?.isAbsent &&
+                          mark.practical?.isAbsent &&
+                          mark.assignment?.isAbsent
+                            ? '0'
+                            : mark.total_marks}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      </CModalBody>
+      <CModalFooter className="d-print-none">
+        {(progressState.attendanceData || progressState.marksData) && (
+          <div className="me-auto">
+            <ExportButtons
+              elementId="progress-report-content"
+              filename={`progress_report_${student?.rollNumber}`}
+              reportTitle="STUDENT PROGRESS REPORT"
+              excelData={prepareExcelData()}
+              institution={institution}
+            />
+          </div>
+        )}
+        <CButton color="secondary" onClick={onClose}>
+          Close
+        </CButton>
+      </CModalFooter>
+    </CModal>
+  )
+}
+
+ProgressModal.propTypes = {
+  show: PropTypes.bool.isRequired,
+  student: PropTypes.shape({
+    _id: PropTypes.string.isRequired,
+    fullName: PropTypes.string.isRequired,
+    rollNumber: PropTypes.string.isRequired,
+    branch_id: PropTypes.shape({
+      _id: PropTypes.string.isRequired,
+      name: PropTypes.string.isRequired,
+    }).isRequired,
+    year_id: PropTypes.shape({
+      _id: PropTypes.string.isRequired,
+      name: PropTypes.string.isRequired,
+    }).isRequired,
+    division_id: PropTypes.shape({
+      _id: PropTypes.string.isRequired,
+      name: PropTypes.string.isRequired,
+    }).isRequired,
+    batch_id: PropTypes.shape({
+      _id: PropTypes.string.isRequired,
+      name: PropTypes.string.isRequired,
+    }).isRequired,
+    mentor_id: PropTypes.shape({
+      _id: PropTypes.string.isRequired,
+      name: PropTypes.string.isRequired,
+    }),
+    subjects: PropTypes.shape({
+      main: PropTypes.arrayOf(
+        PropTypes.shape({
+          subject_id: PropTypes.string.isRequired,
+          subject_name: PropTypes.string.isRequired,
+        }),
+      ),
+      elective: PropTypes.arrayOf(
+        PropTypes.shape({
+          subject_id: PropTypes.string.isRequired,
+          subject_name: PropTypes.string.isRequired,
+        }),
+      ),
+    }),
+  }).isRequired,
+  onClose: PropTypes.func.isRequired,
+  getAuthHeaders: PropTypes.func.isRequired,
+  institution: PropTypes.object,
+}
+
 const StudentDetailsModal = ({ student, onClose }) => {
   if (!student) return null
 
@@ -46,12 +491,23 @@ const StudentDetailsModal = ({ student, onClose }) => {
     </>
   )
 
-  const DetailField = ({ label, value }) => (
+  SubSection.propTypes = {
+    title: PropTypes.string.isRequired,
+    children: PropTypes.node,
+  }
+
+  const DetailField = ({ label, value, isDate }) => (
     <div className="col-md-4 mb-3">
       <strong>{label}:</strong>
-      <div className="mt-1">{value || 'Not provided'}</div>
+      <div className="mt-1">{isDate ? formatDate(value) : value || 'Not provided'}</div>
     </div>
   )
+
+  DetailField.propTypes = {
+    label: PropTypes.string.isRequired,
+    value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    isDate: PropTypes.bool,
+  }
 
   return (
     <CModal visible={true} onClose={onClose} size="xl">
@@ -66,10 +522,7 @@ const StudentDetailsModal = ({ student, onClose }) => {
             <DetailField label="Full Name" value={student.fullName} />
             <DetailField label="Father's Name" value={student.fatherName} />
             <DetailField label="Mother's Name" value={student.motherName} />
-            <DetailField
-              label="Date of Birth"
-              value={student.dob ? new Date(student.dob).toLocaleDateString() : ''}
-            />
+            <DetailField label="Date of Birth" value={student.dob} isDate={true} />
             <DetailField label="Gender" value={student.gender} />
             <DetailField label="Age" value={student.age} />
           </SubSection>
@@ -95,7 +548,7 @@ const StudentDetailsModal = ({ student, onClose }) => {
             <DetailField label="Father's Numbers" value={student.fatherNumbers?.join(', ')} />
             <DetailField label="Mother's Numbers" value={student.motherNumbers?.join(', ')} />
             <DetailField label="Email" value={student.email} />
-            <DetailField label="SMS Number" value={student.mobileNumber} />
+            <DetailField label="SMS Numbers" value={student.mobileNumber} />
             <DetailField label="Father's Occupation" value={student.fatherOccupation} />
             <DetailField label="Mother's Occupation" value={student.motherOccupation} />
             <DetailField
@@ -230,7 +683,7 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
     fatherName: student.fatherName || '',
     motherName: student.motherName || '',
     fullName: student.fullName || '',
-    dob: student.dob ? new Date(student.dob).toISOString().split('T')[0] : '',
+    dob: student.dob ? new Date(student.dob).toISOString().split('T')[0] : '', // Keep ISO format for input field
     gender: student.gender || '',
     age: student.age || '',
     placeOfBirth: student.placeOfBirth || '',
@@ -244,6 +697,7 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
     panNumber: student.panNumber || '',
     mobileNumber: student.mobileNumber || '',
     alternateNumbers: student.alternateNumbers || [],
+    smsNumbers: student.mobileNumber || [],
     fatherNumbers: student.fatherNumbers || [],
     motherNumbers: student.motherNumbers || [],
     email: student.email || '',
@@ -640,6 +1094,13 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
               />
             </div>
             <div className="col-md-4">
+              <CFormLabel>SMS Numbers</CFormLabel>
+              <CFormInput
+                value={editData.mobileNumber}
+                onChange={(e) => setEditData((prev) => ({ ...prev, smsNumbers: e.target.value }))}
+              />
+            </div>
+            <div className="col-md-4">
               <CFormLabel>Alternate Numbers</CFormLabel>
               <CFormInput
                 value={editData.alternateNumbers.join(', ')}
@@ -657,9 +1118,6 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
                 }}
                 placeholder="Enter comma-separated numbers"
               />
-              <small className="text-muted">
-                Enter numbers with country code (e.g., 911234567890)
-              </small>
             </div>
             <div className="col-md-4">
               <CFormLabel>Father&apos;s Numbers</CFormLabel>
@@ -914,7 +1372,7 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
           </div>
           <div className="col-12 mb-3">
             <CFormLabel>Remarks</CFormLabel>
-            <CFormTextarea // Changed from CFormInput to CFormTextarea
+            <CFormTextarea
               rows={3}
               value={editData.remarks}
               onChange={(e) => setEditData((prev) => ({ ...prev, remarks: e.target.value }))}
@@ -992,7 +1450,7 @@ const StudentSearch = () => {
     years: [],
     divisions: [],
     batches: [],
-    designations: [], // Add designations to options
+    designations: [],
   })
   const [pagination, setPagination] = useState({
     currentPage: 1,
@@ -1015,6 +1473,16 @@ const StudentSearch = () => {
   const [isSearchSubmitted, setIsSearchSubmitted] = useState(false)
   const [institution, setInstitution] = useState(null)
   const [allSearchResults, setAllSearchResults] = useState([]) // Store all search results for export
+  const [progressModal, setProgressModal] = useState({
+    show: false,
+    student: null,
+    attendanceData: null,
+    loading: false,
+    dateRange: {
+      startDate: '',
+      endDate: '',
+    },
+  })
 
   const hasAnyFilters = () => {
     return Object.values(filters).some((value) => value && value.trim() !== '')
@@ -1049,12 +1517,10 @@ const StudentSearch = () => {
         if (!headers) return
 
         const queryParams = new URLSearchParams()
-        // Add all filter parameters
         Object.entries(filters).forEach(([key, value]) => {
           if (value) queryParams.append(key, value)
         })
 
-        // If exporting, get all results
         if (exportAll) {
           queryParams.append('page', 1)
           queryParams.append('limit', 1000000)
@@ -1213,74 +1679,60 @@ const StudentSearch = () => {
 
   const prepareExcelData = () => {
     const headers = [
-      'Full Name',
-      'First Name',
-      'Surname',
-      'Roll Number',
-      'University Roll Number',
-      'University Additional Number',
-      'Branch',
-      'Year',
-      'Division',
-      'Batch',
-      'Designation',
-      'Email',
-      'Mobile Number',
-      'Alternate Numbers',
-      'Father Name',
-      'Father Numbers',
-      'Father Occupation',
-      'Mother Name',
-      'Mother Numbers',
-      'Mother Occupation',
-      'Family Annual Income',
-      'Date of Birth',
-      'Age',
-      'Gender',
-      'Place of Birth',
-      'Mother Tongue',
-      'Blood Group',
-      'Nationality',
-      'Religion',
-      'Caste',
-      'Category',
-      'Aadhar Number',
-      'PAN Number',
-      'Permanent Address',
-      'Temporary Address',
-      'Documents Status',
-      'Main Subjects',
-      'Elective Subjects',
-      'Mentor',
-      'Username',
-      'Remarks',
+      'firstName',
+      'surName',
+      'fatherName',
+      'motherName',
+      'fullName',
+      'dob',
+      'gender',
+      'age',
+      'placeOfBirth',
+      'motherTongue',
+      'bloodGroup',
+      'nationality',
+      'religion',
+      'caste',
+      'category',
+      'aadharNumber',
+      'panNumber',
+      'mobileNumber',
+      'smsNumbers',
+      'alternateNumbers',
+      'fatherNumbers',
+      'motherNumbers',
+      'email',
+      'fatherOccupation',
+      'motherOccupation',
+      'familyAnnualIncome',
+      'permanentAddress',
+      'temporaryAddress',
+      'mentor',
+      'universityRollNumber',
+      'universityAdditionalNumber',
+      'rollNumber',
+      'branch',
+      'year',
+      'batch',
+      'division',
+      'designation',
+      'username',
+      'password',
+      'documentsComplete',
+      'remarks',
+      'mainSubjects',
+      'electiveSubjects',
     ]
 
     const rows = allSearchResults.map((student) => [
-      student.fullName || '',
       student.firstName || '',
       student.surName || '',
-      student.rollNumber || '',
-      student.universityRollNumber || '',
-      student.universityAdditionalNumber || '',
-      student.branch_id?.name || '',
-      student.year_id?.name || '',
-      student.division_id?.name || '',
-      student.batch_id?.name || '',
-      student.designation_id?.name || '',
-      student.email || '',
-      student.mobileNumber || '',
-      (student.alternateNumbers || []).join(', '),
       student.fatherName || '',
-      (student.fatherNumbers || []).join(', '),
-      student.fatherOccupation || '',
       student.motherName || '',
-      (student.motherNumbers || []).join(', '),
-      student.motherOccupation || '',
-      student.familyAnnualIncome || '',
-      student.dob ? new Date(student.dob).toLocaleDateString() : '',
-      student.age || '',
+      student.fullName || '',
+      student.dob ? new Date(student.dob).toISOString().split('T')[0] : '',
       student.gender || '',
+      student.age || '',
       student.placeOfBirth || '',
       student.motherTongue || '',
       student.bloodGroup || '',
@@ -1290,20 +1742,71 @@ const StudentSearch = () => {
       student.category || '',
       student.aadharNumber || '',
       student.panNumber || '',
+      student.mobileNumber || '',
+      (student.alternateNumbers || []).join(', '),
+      (student.smsNumbers || []).join(', '),
+      (student.fatherNumbers || []).join(', '),
+      (student.motherNumbers || []).join(', '),
+      student.email || '',
+      student.fatherOccupation || '',
+      student.motherOccupation || '',
+      student.familyAnnualIncome || '',
       student.permanentAddress || '',
       student.temporaryAddress || '',
-      student.documentsComplete || '',
-      (student.subjects?.main || []).map((s) => s.subject_name).join(', '),
-      (student.subjects?.elective || []).map((s) => s.subject_name).join(', '),
-      student.mentor_id
-        ? `${student.mentor_id.name} ${student.mentor_id.designation_id?.name ? `(${student.mentor_id.designation_id.name})` : ''}`
-        : '',
+      student.mentor_id?.name || '',
+      student.universityRollNumber || '',
+      student.universityAdditionalNumber || '',
+      student.rollNumber || '',
+      student.branch_id?.name || '',
+      student.year_id?.name || '',
+      student.batch_id?.name || '',
+      student.division_id?.name || '',
+      student.designation_id?.name || '',
       student.username || '',
+      '', // Password is empty in export for security
+      student.documentsComplete || 'pending',
       student.remarks || '',
+      student.subjects?.main?.map((s) => s.subject_name).join(', ') || '',
+      student.subjects?.elective?.map((s) => s.subject_name).join(', ') || '',
     ])
 
     return [headers, ...rows]
   }
+
+  // const handleProgressSubmit = async (studentId) => {
+  //   try {
+  //     if (!progressModal.dateRange.startDate || !progressModal.dateRange.endDate) {
+  //       toast.error('Please select both start and end dates')
+  //       return
+  //     }
+
+  //     setProgressModal((prev) => ({ ...prev, loading: true }))
+  //     const headers = getAuthHeaders()
+  //     if (!headers) return
+
+  //     const response = await axios.get('http://localhost:5000/api/attendance/student-report', {
+  //       ...headers,
+  //       params: {
+  //         startDate: progressModal.dateRange.startDate,
+  //         endDate: progressModal.dateRange.endDate,
+  //         student_id: studentId,
+  //         branch_id: progressModal.student.branch_id._id,
+  //         year_id: progressModal.student.year_id._id,
+  //         division_id: progressModal.student.division_id._id,
+  //       },
+  //     })
+
+  //     setProgressModal((prev) => ({
+  //       ...prev,
+  //       attendanceData: response.data,
+  //       loading: false,
+  //     }))
+  //   } catch (error) {
+  //     console.error('Error fetching attendance:', error)
+  //     toast.error('Failed to fetch attendance data')
+  //     setProgressModal((prev) => ({ ...prev, loading: false }))
+  //   }
+  // }
 
   const ListView = () => (
     <>
@@ -1317,7 +1820,7 @@ const StudentSearch = () => {
             <CTableHeaderCell>Year</CTableHeaderCell>
             <CTableHeaderCell>Division</CTableHeaderCell>
             <CTableHeaderCell>Batch</CTableHeaderCell>
-            <CTableHeaderCell>Designation</CTableHeaderCell> {/* Add this line */}
+            <CTableHeaderCell>Designation</CTableHeaderCell>
             <CTableHeaderCell>Actions</CTableHeaderCell>
           </CTableRow>
         </CTableHead>
@@ -1332,8 +1835,7 @@ const StudentSearch = () => {
                 <CTableDataCell>{student.year_id?.name || 'N/A'}</CTableDataCell>
                 <CTableDataCell>{student.division_id?.name || 'N/A'}</CTableDataCell>
                 <CTableDataCell>{student.batch_id?.name || 'N/A'}</CTableDataCell>
-                <CTableDataCell>{student.designation_id?.name || 'N/A'}</CTableDataCell>{' '}
-                {/* Add this line */}
+                <CTableDataCell>{student.designation_id?.name || 'N/A'}</CTableDataCell>
                 <CTableDataCell className="text-center">
                   <CButton
                     color="warning"
@@ -1350,6 +1852,22 @@ const StudentSearch = () => {
                     onClick={() => setEditModal({ show: true, student })}
                   >
                     Edit
+                  </CButton>
+                  <CButton
+                    color="success"
+                    size="sm"
+                    className="me-2"
+                    onClick={() =>
+                      setProgressModal({
+                        show: true,
+                        student,
+                        attendanceData: null,
+                        loading: false,
+                        dateRange: { startDate: '', endDate: '' },
+                      })
+                    }
+                  >
+                    Progress
                   </CButton>
                   <CButton
                     color="danger"
@@ -1375,14 +1893,12 @@ const StudentSearch = () => {
           <span className="me-2">Show</span>
           <div style={{ minWidth: '120px' }}>
             {' '}
-            {/* Add fixed width container */}
             <CDropdown>
               <CDropdownToggle caret color="secondary" size="sm" className="w-100">
                 {pagination.pageSize} entries
               </CDropdownToggle>
               <CDropdownMenu style={{ minWidth: '100%' }}>
                 {' '}
-                {/* Ensure menu matches button width */}
                 {[5, 10, 25, 50, 100].map((size) => (
                   <CDropdownItem
                     key={size}
@@ -1639,6 +2155,16 @@ const StudentSearch = () => {
           <CButton color="secondary">Cancel</CButton>
         </CModalFooter>
       </CModal>
+
+      {progressModal.show && (
+        <ProgressModal
+          show={progressModal.show}
+          student={progressModal.student}
+          onClose={() => setProgressModal((prev) => ({ ...prev, show: false }))}
+          getAuthHeaders={getAuthHeaders}
+          institution={institution}
+        />
+      )}
     </CCard>
   )
 }

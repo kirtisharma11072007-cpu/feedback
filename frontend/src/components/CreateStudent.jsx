@@ -19,7 +19,8 @@ import {
   cilPencil,
   cilCloudUpload,
   cilArrowCircleBottom,
-  cilArrowCircleTop
+  cilArrowCircleTop,
+  cilCloudDownload,  // Add this import
 } from '@coreui/icons'
 import CIcon from '@coreui/icons-react'
 import { useDropzone } from 'react-dropzone'
@@ -324,6 +325,9 @@ const CreateStudent = () => {
         }))
       };
 
+      // Set SMS number to match mobile number
+      studentData.smsNumber = [studentData.mobileNumber];
+
       const response = await axios.post(
         "http://localhost:5000/api/student-registration/register",
         studentData,
@@ -620,31 +624,63 @@ const CreateStudent = () => {
     } catch (error) {
       console.error('Import error:', error.response?.data);
 
-      if (error.response?.data?.duplicates) {
-        // Show general error message
-        toast.error(error.response.data.message, {
-          autoClose: false,
-        });
+      if (error.response?.data?.errors) {
+        // Group errors by type for better display
+        const errorsByType = error.response.data.errors.reduce((acc, err) => {
+          const type = err.error.startsWith('Missing required fields') ? 'missing' : 'other';
+          if (!acc[type]) acc[type] = [];
+          acc[type].push(err);
+          return acc;
+        }, {});
 
-        // Show detailed duplicate errors
+        // Show missing fields errors in a consolidated way
+        if (errorsByType.missing) {
+          const affectedRows = errorsByType.missing.map(err => err.row).join(', ');
+          const missingFields = [...new Set(
+            errorsByType.missing.map(err =>
+              err.error.replace('Missing required fields: ', '').split(', ')
+            ).flat()
+          )].join(', ');
+
+          toast.error(
+            <div>
+              <strong>Missing Required Fields</strong>
+              <br />
+              Fields: {missingFields}
+              <br />
+              Rows affected: {affectedRows}
+            </div>,
+            { autoClose: false }
+          );
+        }
+
+        // Show other errors individually
+        if (errorsByType.other) {
+          errorsByType.other.forEach(err => {
+            toast.error(
+              <div>
+                <strong>Row {err.row}:</strong> {err.error}
+              </div>,
+              { autoClose: 7000 }
+            );
+          });
+        }
+      } else if (error.response?.data?.duplicates) {
+        toast.error(error.response.data.message);
+
         error.response.data.duplicates.forEach(duplicate => {
-          const errorMessage = (
+          toast.error(
             <div>
               <strong>{duplicate.field === 'database' ? 'Database Conflict' : `Duplicate ${duplicate.field}`}</strong>
               <br />
               Rows affected: {duplicate.rows.join(', ')}
               <br />
               Value: {duplicate.value}
-            </div>
+            </div>,
+            { autoClose: 7000 }
           );
-
-          toast.error(errorMessage, {
-            autoClose: 7000,
-            position: "top-right",
-          });
         });
 
-        // Show summary if available
         if (error.response.data.summary) {
           toast.warn(
             <div>
@@ -654,24 +690,9 @@ const CreateStudent = () => {
               <br />
               Affected rows: {error.response.data.summary.affectedRows.join(', ')}
             </div>,
-            {
-              autoClose: false,
-              position: "top-center",
-            }
+            { autoClose: false }
           );
         }
-      } else if (error.response?.data?.errors) {
-        error.response.data.errors.forEach(err => {
-          toast.error(
-            <div>
-              <strong>Row {err.row + 2}:</strong> {err.error}
-            </div>,
-            {
-              autoClose: 7000,
-              position: "top-right",
-            }
-          );
-        });
       } else {
         toast.error(error.response?.data?.message || 'Error importing students');
       }
@@ -681,14 +702,127 @@ const CreateStudent = () => {
     }
   };
 
+  const generateExcelTemplate = () => {
+    try {
+      const headers = [
+        'firstName',
+        'surName',
+        'fatherName',
+        'motherName',
+        'fullName',
+        'dob',
+        'gender',
+        'age',
+        'placeOfBirth',
+        'motherTongue',
+        'bloodGroup',
+        'nationality',
+        'religion',
+        'caste',
+        'category',
+        'aadharNumber',
+        'panNumber',
+        'mobileNumber',
+        'alternateNumbers',
+        'fatherNumbers',
+        'motherNumbers',
+        'fatherOccupation',
+        'motherOccupation',
+        'familyAnnualIncome',
+        'email',
+        'permanentAddress',
+        'temporaryAddress',
+        'mentor',
+        'universityRollNumber',
+        'universityAdditionalNumber',
+        'rollNumber',
+        'branch',
+        'year',
+        'batch',
+        'division',
+        'designation',
+        'username',
+        'password',
+        'documentsComplete',
+        'remarks',
+        'mainSubjects',
+        'electiveSubjects'
+      ];
+
+      const sampleRow = [
+        'John',           // firstName*
+        'Doe',            // surName*
+        'James',          // fatherName*
+        'Jane',           // motherName
+        'John James Doe', // fullName
+        '2000-01-01',    // dob
+        'Male',          // gender
+        '23',            // age
+        'New York',      // placeOfBirth
+        'English',       // motherTongue
+        'O+',           // bloodGroup
+        'Indian',       // nationality
+        'Christianity', // religion
+        'General',      // caste
+        'General',      // category
+        '123456789012', // aadharNumber
+        'ABCDE1234F',   // panNumber
+        '919876543210', // mobileNumber
+        '919876543211', // alternateNumbers
+        '919876543212', // fatherNumbers
+        '919876543213', // motherNumbers
+        'Engineer',     // fatherOccupation
+        'Doctor',       // motherOccupation
+        '1200000',      // familyAnnualIncome
+        'john.doe@example.com', // email
+        '123 Main St',   // permanentAddress
+        '456 Second St', // temporaryAddress
+        'Mrs. Anubha',   // mentor
+        'UNI123456',     // universityRollNumber
+        'ADD123456',     // universityAdditionalNumber
+        'ROLL123',       // rollNumber
+        'Mechanical Engineering', // branch
+        '1st Year',      // year
+        'A1',            // batch
+        'A',             // division
+        'Student',       // designation
+        'johndoe123',    // username
+        'password123',   // password
+        'pending',       // documentsComplete
+        'Sample remarks', // remarks
+        'Data Structures And Algorithms,Database Managaement System', // mainSubjects
+        'Cloud Computing' // electiveSubjects
+      ];
+
+      const workbook = XLSX.utils.book_new();
+      const worksheet = XLSX.utils.aoa_to_sheet([headers, sampleRow]);
+
+      // Add note about required fields
+      worksheet['!cols'] = headers.map(() => ({ wch: 15 })); // Set column width
+      const requiredFields = [
+
+      ];
+
+
+      const wsName = "Template";
+      XLSX.utils.book_append_sheet(workbook, worksheet, wsName);
+
+      XLSX.writeFile(workbook, 'student_import_template.xlsx');
+      toast.success('Template downloaded successfully');
+    } catch (error) {
+      console.error('Error generating template:', error);
+      toast.error('Error generating template');
+    }
+  };
+
   const [showImport, setShowImport] = useState(false)  // Add this state
 
   return (
     <div className="p-4">
       <CCard className="mb-4">
         <CCardHeader className="d-flex justify-content-between align-items-center cursor-pointer"
-                    onClick={() => setShowImport(!showImport)}
-                    style={{ cursor: 'pointer' }}>
+          onClick={() => setShowImport(!showImport)}
+          style={{ cursor: 'pointer' }}>
           <strong>Import Students</strong>
           <CButton
             color="link"
@@ -703,12 +837,32 @@ const CreateStudent = () => {
         </CCardHeader>
 
         <div className={`form-collapse ${showImport ? 'show' : ''}`}
-             style={{
-               maxHeight: showImport ? '5000px' : '0',
-               overflow: 'hidden',
-               transition: 'max-height 0.5s ease-in-out'
-             }}>
+          style={{
+            maxHeight: showImport ? '5000px' : '0',
+            overflow: 'hidden',
+            transition: 'max-height 0.5s ease-in-out'
+          }}>
           <CCardBody className="p-4">
+            <div className="d-flex justify-content-between mb-4">
+              <div>
+                <h5>Before importing:</h5>
+                <ul className="text-muted">
+                  <li>Download the template for correct format</li>
+                  <li>Required fields: Roll Number, University Roll Number, Batch, Branch, Year, Division</li>
+                  <li>Follow the sample data format in the template</li>
+                </ul>
+              </div>
+              <CButton
+                color="primary"
+                variant="outline"
+                onClick={generateExcelTemplate}
+                className="d-flex align-items-center gap-2"
+              >
+                <CIcon icon={cilCloudDownload} />
+                Download Template
+              </CButton>
+            </div>
+
             <div
               {...getRootProps()}
               className={`
@@ -731,9 +885,8 @@ const CreateStudent = () => {
                 <CIcon
                   icon={cilCloudUpload}
                   size="3xl"
-                  className={`mb-3 ${
-                    selectedFile ? 'text-success' : isDragActive ? 'text-primary' : 'text-secondary'
-                  }`}
+                  className={`mb-3 ${selectedFile ? 'text-success' : isDragActive ? 'text-primary' : 'text-secondary'
+                    }`}
                   style={{
                     width: '64px',
                     height: '64px',
@@ -976,7 +1129,6 @@ const CreateStudent = () => {
               </div>
             </div>
 
-            {/* Add Aadhar and PAN fields after personal details */}
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>Aadhar Number</CFormLabel>
@@ -1157,7 +1309,6 @@ const CreateStudent = () => {
               </div>
             </div>
 
-            {/* Username and Password in one line */}
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>Username</CFormLabel>
@@ -1174,7 +1325,6 @@ const CreateStudent = () => {
                       value={formData.username}
                       onChange={(e) => {
                         handleUsernameChange(e)
-                        // Check availability when a suggestion is selected
                         debouncedCheckUsername(e.target.value)
                       }}
                       required
@@ -1218,7 +1368,6 @@ const CreateStudent = () => {
               </div>
             </div>
 
-            {/* Branch and Year in one line */}
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>Branch</CFormLabel>
@@ -1246,7 +1395,6 @@ const CreateStudent = () => {
               </div>
             </div>
 
-            {/* Batch and Division in one line */}
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>Batch</CFormLabel>
@@ -1318,7 +1466,6 @@ const CreateStudent = () => {
               </div>
             </div>
 
-            {/* Remarks */}
             <div className="mb-3">
               <CFormLabel>Remarks</CFormLabel>
               <CFormTextarea
@@ -1326,10 +1473,11 @@ const CreateStudent = () => {
                 onChange={(e) => handleInputChange('remarks', e.target.value)}
                 placeholder="Enter any remarks or comments"
                 rows={3}
-                style={{ resize: 'none' }} />
+                style={{ resize: 'none' }}
+              />
             </div>
 
-            {/* Main and Elective Subjects */}
+
             <div className="mb-3">
               <CFormLabel>Main Subjects *</CFormLabel>
               <Select
@@ -1365,7 +1513,6 @@ const CreateStudent = () => {
               />
             </div>
 
-            {/* Replace the existing button code with this */}
             <div className="d-flex justify-content-end">
               <CButton
                 type="submit"
@@ -1382,9 +1529,11 @@ const CreateStudent = () => {
                 )}
               </CButton>
             </div>
+
           </CForm>
+
         </CCardBody>
-      </CCard>
+      </CCard >
 
       <style>
         {`
@@ -1409,7 +1558,7 @@ const CreateStudent = () => {
           }
         `}
       </style>
-    </div>
+    </div >
   )
 }
 
