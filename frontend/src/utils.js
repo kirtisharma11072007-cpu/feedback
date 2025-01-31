@@ -21,7 +21,6 @@ const publicRoutes = [
 
 instance.interceptors.request.use(
   (config) => {
-    // Skip token for public routes
     if (publicRoutes.some((route) => config.url.includes(route))) {
       return config
     }

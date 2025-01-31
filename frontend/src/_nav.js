@@ -168,6 +168,18 @@ const _nav = [
     to: '/consolidated-marks',
     icon: <CIcon icon={cilBarChart} customClassName="nav-icon" />,
   },
+  {
+    component: CNavItem,
+    name: ' Institution',
+    to: '/institution',
+    icon: <CIcon icon={cilBuilding} customClassName="nav-icon" />,
+  },
+  {
+    component: CNavItem,
+    name: 'Marks Statement',
+    to: '/marks-statement',
+    icon: <CIcon icon={cilList} customClassName="nav-icon" />,
+  },
 ]
 
 export default _nav

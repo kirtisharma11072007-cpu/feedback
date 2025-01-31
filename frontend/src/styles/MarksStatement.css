@@ -1,0 +1,36 @@
+.marks-table {
+  font-size: 0.9rem;
+}
+
+.marks-table th {
+  vertical-align: middle;
+  background-color: #f8f9fa;
+}
+
+.signature-line {
+  border-bottom: 1px solid #000;
+  width: 200px;
+  margin: 0 auto;
+}
+
+.student-details, .result-summary {
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.institution-header {
+  margin-bottom: 2rem;
+}
+
+.student-record {
+  page-break-inside: avoid;
+}
+
+@media print {
+  .student-record {
+    page-break-after: always;
+  }
+
+  .form-section {
+    display: none;
+  }
+}
