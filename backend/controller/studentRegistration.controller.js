@@ -437,3 +437,26 @@ export const updateStudent = async (req, res) => {
     });
   }
 };
+
+export const getStudentByRollNumber = async (req, res) => {
+  try {
+    const { rollNumber } = req.params;
+    const student = await StudentRegistration.findOne({ 
+      rollNumber,
+      is_deleted: false 
+    })
+    .select('name fatherName motherName universityRollNumber');
+
+    if (!student) {
+      return res.status(404).json({ message: 'Student not found' });
+    }
+
+    res.json(student);
+  } catch (error) {
+    console.error('Error fetching student by roll number:', error);
+    res.status(500).json({
+      message: 'Error fetching student details',
+      error: error.message
+    });
+  }
+};

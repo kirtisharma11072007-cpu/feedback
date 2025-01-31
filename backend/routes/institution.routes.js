@@ -1,13 +1,11 @@
 import express from 'express';
-import {
-getInstitutionDetails,
-createInstitution
-}
-from '../controller/institution.controller.js';
+import { getInstitutionDetails, updateInstitution, uploadLogo } from '../controller/institution.controller.js';
+import authenticate from '../middleware/adminOnly.js';
 
 const router = express.Router();
 
 router.get('/', getInstitutionDetails);
-router.post('/', createInstitution);
+router.put('/', authenticate, updateInstitution);
+router.post('/upload-logo', authenticate, uploadLogo);
 
 export default router;
