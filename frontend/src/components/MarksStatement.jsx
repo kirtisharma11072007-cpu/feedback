@@ -108,16 +108,31 @@ const MarksStatement = () => {
   const fetchStudentDetails = async (rollNumber) => {
     try {
       const headers = getAuthHeaders()
-      const response = await axios.get(`/api/students/roll/${rollNumber}`, headers)
+      // Updated to use the correct endpoint and query parameters
+      const response = await axios.get('/api/student-registration/search', {
+        ...headers,
+        params: {
+          rollNumber,
+          branch_id: formData.branch,
+          year_id: formData.year,
+          division_id: formData.division,
+          limit: 1,
+        },
+      })
+
+      const student = response.data.students[0]
+      if (!student) {
+        return null
+      }
+
       return {
-        universityRollNumber: response.data.universityRollNumber,
-        fatherName: response.data.fatherName,
-        motherName: response.data.motherName,
-        name: response.data.name,
+        universityRollNumber: student.universityRollNumber,
+        fatherName: student.fatherName,
+        motherName: student.motherName,
+        name: `${student.firstName} ${student.surName}`.trim(),
       }
     } catch (error) {
       console.error('Error fetching student details:', error)
-      toast.error('Failed to fetch student details')
       return null
     }
   }
@@ -141,7 +156,7 @@ const MarksStatement = () => {
           const details = await fetchStudentDetails(student.rollNumber)
           return {
             ...student,
-            universityRollNumber: details?.universityRollNumber || student.universityRollNumber,
+            universityRollNumber: details?.universityRollNumber || 'Not Available',
             fatherName: details?.fatherName || 'Not Available',
             motherName: details?.motherName || 'Not Available',
             studentName: details?.name || student.studentName,
