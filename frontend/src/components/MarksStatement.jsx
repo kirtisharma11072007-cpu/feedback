@@ -108,7 +108,6 @@ const MarksStatement = () => {
   const fetchStudentDetails = async (rollNumber) => {
     try {
       const headers = getAuthHeaders()
-      // Updated to use the correct endpoint and query parameters
       const response = await axios.get('/api/student-registration/search', {
         ...headers,
         params: {
@@ -175,185 +174,363 @@ const MarksStatement = () => {
   }
 
   const convertToWords = (num) => {
-    return new Intl.NumberFormat('en-IN', { style: 'decimal' }).format(num)
+    if (num === 'AB') return 'Absent'
+
+    const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine']
+    const tens = [
+      '',
+      '',
+      'Twenty',
+      'Thirty',
+      'Forty',
+      'Fifty',
+      'Sixty',
+      'Seventy',
+      'Eighty',
+      'Ninety',
+    ]
+    const teens = [
+      'Ten',
+      'Eleven',
+      'Twelve',
+      'Thirteen',
+      'Fourteen',
+      'Fifteen',
+      'Sixteen',
+      'Seventeen',
+      'Eighteen',
+      'Nineteen',
+    ]
+
+    num = parseInt(num)
+    if (isNaN(num)) return 'Zero'
+    if (num === 0) return 'Zero'
+    if (num < 0) return 'Negative ' + convertToWords(Math.abs(num))
+
+    let words = ''
+
+    if (num >= 1000) {
+      words += convertToWords(Math.floor(num / 1000)) + ' Thousand '
+      num %= 1000
+    }
+
+    if (num >= 100) {
+      words += ones[Math.floor(num / 100)] + ' Hundred '
+      num %= 100
+    }
+
+    if (num > 0) {
+      if (words !== '') {
+        words += 'and '
+      }
+
+      if (num < 10) {
+        words += ones[num]
+      } else if (num < 20) {
+        words += teens[num - 10]
+      } else {
+        words += tens[Math.floor(num / 10)]
+        if (num % 10 > 0) {
+          words += ' ' + ones[num % 10]
+        }
+      }
+    }
+
+    return words.trim()
+  }
+
+  const calculateTotalForSubject = (marks) => {
+    if (!marks) return '0'
+    if (marks.theory === 'AB' || marks.practical === 'AB' || marks.assignment === 'AB') return 'AB'
+
+    const theory = parseInt(marks.theory || '0')
+    const practical = parseInt(marks.practical || '0')
+    const assignment = parseInt(marks.assignment || '0')
+
+    return (theory + practical + assignment).toString()
   }
 
   const renderStudentMarksTable = (student, subjects) => {
-    return (
-      <CTable bordered responsive className="marks-table mt-4">
-        <CTableHead>
-          <CTableRow className="text-center bg-light">
-            <CTableHeaderCell style={{ width: '25%' }} rowSpan={2}>
-              Subject Name
-            </CTableHeaderCell>
-            <CTableHeaderCell style={{ width: '15%' }} rowSpan={2}>
-              Max Marks
-            </CTableHeaderCell>
-            <CTableHeaderCell colSpan={3}>Marks Obtained</CTableHeaderCell>
-            <CTableHeaderCell style={{ width: '15%' }} rowSpan={2}>
-              Total
-            </CTableHeaderCell>
-            <CTableHeaderCell style={{ width: '20%' }} rowSpan={2}>
-              In Words
-            </CTableHeaderCell>
-          </CTableRow>
-          <CTableRow className="text-center bg-light">
-            <CTableHeaderCell style={{ width: '10%' }}>Theory</CTableHeaderCell>
-            <CTableHeaderCell style={{ width: '10%' }}>Practical</CTableHeaderCell>
-            <CTableHeaderCell style={{ width: '10%' }}>Assignment</CTableHeaderCell>
-          </CTableRow>
-        </CTableHead>
-        <CTableBody>
-          {/* Part A Subjects */}
-          <CTableRow className="bg-light">
-            <CTableHeaderCell colSpan={7} className="fw-bold">
-              Part A - Main Subjects
-            </CTableHeaderCell>
-          </CTableRow>
-          {subjects.A.map((subject) => (
-            <CTableRow key={subject._id} className="text-center">
-              <CTableDataCell className="text-start">{subject.name}</CTableDataCell>
-              <CTableDataCell>100</CTableDataCell>
-              <CTableDataCell>
-                {student.marks[subject.subject_code]?.theory === 'AB'
-                  ? 'AB'
-                  : student.marks[subject.subject_code]?.theory || '-'}
-              </CTableDataCell>
-              <CTableDataCell>
-                {student.marks[subject.subject_code]?.practical === 'AB'
-                  ? 'AB'
-                  : student.marks[subject.subject_code]?.practical || '-'}
-              </CTableDataCell>
-              <CTableDataCell>
-                {student.marks[subject.subject_code]?.assignment === 'AB'
-                  ? 'AB'
-                  : student.marks[subject.subject_code]?.assignment || '-'}
-              </CTableDataCell>
-              <CTableDataCell className="fw-bold">
-                {student.marks[subject.subject_code]?.total || '-'}
-              </CTableDataCell>
-              <CTableDataCell>
-                {convertToWords(student.marks[subject.subject_code]?.total || 0)}
-              </CTableDataCell>
-            </CTableRow>
-          ))}
+    const totalMaxMarks = (subjects.A.length + subjects.B.length) * 100
+    const percentage = ((student.totalMarks / totalMaxMarks) * 100).toFixed(2)
 
-          {/* Part B Subjects */}
-          {subjects.B.length > 0 && (
-            <>
-              <CTableRow className="bg-light">
-                <CTableHeaderCell colSpan={7} className="fw-bold">
-                  Part B - Elective Subjects
-                </CTableHeaderCell>
-              </CTableRow>
-              {subjects.B.map((subject) => (
+    return (
+      <>
+        <CTable
+          bordered
+          responsive
+          className="marks-table mt-4"
+          style={{ borderCollapse: 'collapse' }}
+        >
+          <CTableHead>
+            <CTableRow className="text-center" style={{ backgroundColor: '#f8f9fa' }}>
+              <CTableHeaderCell
+                style={{ width: '35%', fontWeight: 'bold' }}
+                rowSpan={2}
+                colSpan={1}
+              >
+                Subjects
+              </CTableHeaderCell>
+              <CTableHeaderCell style={{ width: '4%', fontWeight: 'bold' }} rowSpan={2} colSpan={1}>
+                Month/ Year
+              </CTableHeaderCell>
+              <CTableHeaderCell style={{ width: '4%', fontWeight: 'bold' }} rowSpan={2} colSpan={1}>
+                Max Marks
+              </CTableHeaderCell>
+              <CTableHeaderCell style={{ width: '1%', fontWeight: 'bold' }} rowSpan={3} colSpan={1}>
+                Theory Marks
+              </CTableHeaderCell>
+              <CTableHeaderCell style={{ width: '4%', fontWeight: 'bold' }} rowSpan={2} colSpan={1}>
+                IA/ Practical Marks
+              </CTableHeaderCell>
+              <CTableHeaderCell style={{ width: '4%', fontWeight: 'bold' }} rowSpan={2} colSpan={1}>
+                Assignment Marks
+              </CTableHeaderCell>
+              <CTableHeaderCell style={{ width: '25%', fontWeight: 'bold' }} colSpan={2}>
+                Marks Obtained
+              </CTableHeaderCell>
+            </CTableRow>
+            <CTableRow className="text-center" style={{ backgroundColor: '#f8f9fa' }}>
+              <CTableHeaderCell style={{ width: '10%', fontWeight: 'bold' }}>
+                In Figures
+              </CTableHeaderCell>
+              <CTableHeaderCell style={{ width: '15%', fontWeight: 'bold' }}>
+                In Words
+              </CTableHeaderCell>
+            </CTableRow>
+          </CTableHead>
+
+          <CTableBody>
+            <CTableRow className="bg-light">
+              <CTableHeaderCell colSpan={1} className="fw-bold">
+                Part A - Language
+              </CTableHeaderCell>
+            </CTableRow>
+            {subjects.A.map((subject) => {
+              const subjectMarks = student.marks[subject.subject_code]
+              const total = calculateTotalForSubject(subjectMarks)
+
+              return (
                 <CTableRow key={subject._id} className="text-center">
-                  <CTableDataCell className="text-start">{subject.name}</CTableDataCell>
+                  <CTableDataCell className="text-start fw-bold">{subject.name}</CTableDataCell>
+                  <CTableDataCell>{formData.examPeriod}</CTableDataCell>
                   <CTableDataCell>100</CTableDataCell>
                   <CTableDataCell>
-                    {student.marks[subject.subject_code]?.theory === 'AB'
-                      ? 'AB'
-                      : student.marks[subject.subject_code]?.theory || '-'}
+                    {subjectMarks?.theory === 'AB' ? 'AB' : subjectMarks?.theory || '-'}
                   </CTableDataCell>
                   <CTableDataCell>
-                    {student.marks[subject.subject_code]?.practical === 'AB'
-                      ? 'AB'
-                      : student.marks[subject.subject_code]?.practical || '-'}
+                    {subjectMarks?.practical === 'AB' ? 'AB' : subjectMarks?.practical || '-'}
                   </CTableDataCell>
                   <CTableDataCell>
-                    {student.marks[subject.subject_code]?.assignment === 'AB'
-                      ? 'AB'
-                      : student.marks[subject.subject_code]?.assignment || '-'}
+                    {subjectMarks?.assignment === 'AB' ? 'AB' : subjectMarks?.assignment || '-'}
                   </CTableDataCell>
-                  <CTableDataCell className="fw-bold">
-                    {student.marks[subject.subject_code]?.total || '-'}
-                  </CTableDataCell>
-                  <CTableDataCell>
-                    {convertToWords(student.marks[subject.subject_code]?.total || 0)}
-                  </CTableDataCell>
+                  <CTableDataCell>{total}</CTableDataCell>
+                  <CTableDataCell>{convertToWords(total === 'AB' ? 0 : total)}</CTableDataCell>
                 </CTableRow>
-              ))}
-            </>
-          )}
+              )
+            })}
 
-          {/* Summary Row */}
-          <CTableRow className="bg-light text-center fw-bold">
-            <CTableDataCell colSpan={5}>Grand Total</CTableDataCell>
-            <CTableDataCell>{student.totalMarks}</CTableDataCell>
-            <CTableDataCell>{convertToWords(student.totalMarks)}</CTableDataCell>
-          </CTableRow>
-        </CTableBody>
-      </CTable>
+            <CTableRow className="bg-light">
+              <CTableHeaderCell colSpan={1} className="fw-bold">
+                Part B - Optionals
+              </CTableHeaderCell>
+            </CTableRow>
+            {subjects.B.map((subject) => (
+              <CTableRow key={subject._id} className="text-center">
+                <CTableDataCell className="text-start fw-bold">{subject.name}</CTableDataCell>
+                <CTableDataCell>{formData.examPeriod}</CTableDataCell>
+                <CTableDataCell>100</CTableDataCell>
+                <CTableDataCell>
+                  {student.marks[subject.subject_code]?.theory === 'AB'
+                    ? 'AB'
+                    : student.marks[subject.subject_code]?.theory || '-'}
+                </CTableDataCell>
+                <CTableDataCell>
+                  {student.marks[subject.subject_code]?.practical === 'AB'
+                    ? 'AB'
+                    : student.marks[subject.subject_code]?.practical || '-'}
+                </CTableDataCell>
+                <CTableDataCell>
+                  {student.marks[subject.subject_code]?.assignment === 'AB'
+                    ? 'AB'
+                    : student.marks[subject.subject_code]?.assignment || '-'}
+                </CTableDataCell>
+                <CTableDataCell>{student.marks[subject.subject_code]?.total || '0'}</CTableDataCell>
+                <CTableDataCell>
+                  {convertToWords(student.marks[subject.subject_code]?.total || 0)}
+                </CTableDataCell>
+              </CTableRow>
+            ))}
+
+            <CTableRow className="bg-light">
+              <CTableDataCell colSpan={1} className="text-start fw-bold   ">
+                Enrollment No. {student.universityRollNumber}
+              </CTableDataCell>
+              <CTableDataCell colSpan={1} className="text-start fw-bold">
+                Total Marks
+              </CTableDataCell>
+              <CTableDataCell colSpan={1} className="text-start fw-bold">
+                {totalMaxMarks}
+              </CTableDataCell>
+              <CTableDataCell colSpan={3} className="text-start"></CTableDataCell>
+              <CTableDataCell colSpan={1} className="text-start fw-bold">
+                {student.totalMarks}
+              </CTableDataCell>
+              <CTableDataCell colSpan={1} className="text-start fw-bold">
+                Percentage: {percentage}%
+              </CTableDataCell>
+            </CTableRow>
+
+            <CTableRow className="bg-light">
+              <CTableDataCell colSpan={5} className="text-start fw-bold">
+                Marks in Words
+              </CTableDataCell>
+              <CTableDataCell colSpan={2} className="text-start fw-bold">
+                Class Obtained
+              </CTableDataCell>
+              <CTableDataCell colSpan={4} className="text-start fw-bold">
+                {student.result}
+              </CTableDataCell>
+            </CTableRow>
+
+            <CTableRow className="bg-light">
+              <CTableDataCell colSpan={1} className="text-start fw-bold">
+                College Code No:
+              </CTableDataCell>
+              <CTableDataCell colSpan={2} className="text-start fw-bold">
+                {institution?.college_code || 'N/A'}
+              </CTableDataCell>
+              <CTableDataCell colSpan={1} className="text-start fw-bold">
+                College Address:
+              </CTableDataCell>
+              <CTableDataCell colSpan={4} className="text-start fw-bold">
+                {institution?.college_address || 'N/A'}
+              </CTableDataCell>
+            </CTableRow>
+          </CTableBody>
+        </CTable>
+
+        <div className="d-flex justify-content-between mt-3 mb-4">
+          <div>
+            <span className="fw-bold">Student Type:</span>{' '}
+            <span className="fw-bold">{student.studentType || 'FRESHER'}</span>
+          </div>
+          <div>
+            <span className="fw-bold">Medium:</span>{' '}
+            <span className="fw-bold">{student.medium || 'ENGLISH'}</span>
+          </div>
+        </div>
+      </>
     )
   }
 
   const renderStudentDetails = (student) => (
-    <div className="student-details p-4 mb-4 border rounded bg-white">
-      <CRow className="mb-4">
+    <div
+      className="student-details p-4 mb-4 bg-white"
+      style={{
+        borderRadius: '10px',
+        border: '1px solid #e9ecef',
+      }}
+    >
+      <CRow>
         <CCol md={12} className="text-center mb-4">
-          <h4 className="text-decoration-underline">Student Details</h4>
+          <CImage
+            src={institution?.logo_path || '/assets/custom/logo.jpg'}
+            className="mx-auto d-block mb-3"
+            style={{ width: '100px', height: '100px', objectFit: 'contain' }}
+            onError={(e) => {
+              e.target.onerror = null
+              e.target.src = '/assets/custom/logo.jpg'
+            }}
+          />
+          <h3
+            className="society-name fw-bold mb-2"
+            style={{
+              fontSize: '1rem',
+              fontWeight: 'bold',
+            }}
+          >
+            {institution?.marks_statement?.society_name || institution?.society_name}
+          </h3>
+          <h2 className="institution-name fw-bold mb-2" style={{ fontSize: '1.8rem' }}>
+            {institution?.marks_statement?.college_name || institution?.college_name}
+          </h2>
+          <p
+            className="address mb-3"
+            style={{
+              fontSize: '1rem',
+              fontWeight: 'bold',
+            }}
+          >
+            {institution?.marks_statement?.full_address || institution?.college_address}
+          </p>
+          <div className="certificate-title my-4">
+            <h3
+              className="fw-bold"
+              style={{
+                fontSize: '1.4rem',
+                letterSpacing: '1px',
+                border: '2px solid #000',
+                borderRadius: '25px',
+                padding: '10px 30px',
+                display: 'inline-block',
+                backgroundColor: '#fff',
+              }}
+            >
+              CERTIFICATE
+            </h3>
+          </div>
+          <p className="certificate-text text-justify mb-4" style={{ fontSize: '1.1rem' }}>
+            This is to certify that the candidate mentioned below has passed the Annual Examination
+            with the following details:
+          </p>
+        </CCol>
+
+        <CCol md={6}>
+          <div className="detail-row mb-3" style={{ display: 'flex' }}>
+            <span className="detail-label" style={{ width: '150px' }}>
+              Candidate&apos;s Name:
+            </span>
+            <span className="detail-value fw-bold">{student.studentName}</span>
+          </div>
+          <div className="detail-row mb-3" style={{ display: 'flex' }}>
+            <span className="detail-label" style={{ width: '150px' }}>
+              Mother&apos;s Name:
+            </span>
+            <span className="detail-value fw-bold">{student.motherName}</span>
+          </div>
+          <div className="detail-row mb-3" style={{ display: 'flex' }}>
+            <span className="detail-label" style={{ width: '150px' }}>
+              Father&apos;s Name:
+            </span>
+            <span className="detail-value  fw-bold">{student.fatherName}</span>
+          </div>
         </CCol>
         <CCol md={6}>
-          <div className="mb-3">
-            <strong>Name:</strong> {student.studentName}
+          <div className="detail-row mb-3" style={{ display: 'flex' }}>
+            <span className="detail-label" style={{ width: '150px' }}>
+              SATS Number:
+            </span>
+            <span className="detail-value fw-bold">{student.universityRollNumber}</span>
           </div>
-          <div className="mb-3">
-            <strong>Roll Number:</strong> {student.rollNumber}
+          <div className="detail-row mb-3" style={{ display: 'flex' }}>
+            <span className="detail-label" style={{ width: '150px' }}>
+              Exam Year/Month:
+            </span>
+            <span className="detail-value  fw-bold">{formData.examPeriod}</span>
           </div>
-          <div className="mb-3">
-            <strong>Father&apos;s Name:</strong> {student.fatherName}
-          </div>
-        </CCol>
-        <CCol md={6}>
-          <div className="mb-3">
-            <strong>SATS/University Number:</strong> {student.universityRollNumber}
-          </div>
-          <div className="mb-3">
-            <strong>Mother&apos;s Name:</strong> {student.motherName}
-          </div>
-          <div className="mb-3">
-            <strong>Exam Period:</strong> {formData.examPeriod}
+          <div className="detail-row mb-3" style={{ display: 'flex' }}>
+            <span className="detail-label" style={{ width: '150px' }}>
+              Roll Number:
+            </span>
+            <span className="detail-value  fw-bold">{student.rollNumber}</span>
           </div>
         </CCol>
       </CRow>
     </div>
   )
 
-  const renderResultSummary = (student) => (
-    <div className="result-summary p-4 border rounded bg-light mb-4">
-      <CRow>
-        <CCol md={12} className="text-center mb-4">
-          <h4 className="text-decoration-underline">Result Summary</h4>
-        </CCol>
-        <CCol md={6}>
-          <div className="mb-3">
-            <strong>Total Marks Obtained:</strong> {student.totalMarks}/600
-          </div>
-          <div className="mb-3">
-            <strong>Percentage:</strong> {((student.totalMarks / 600) * 100).toFixed(2)}%
-          </div>
-        </CCol>
-        <CCol md={6}>
-          <div className="mb-3">
-            <strong>Result:</strong>{' '}
-            <span className={`badge bg-${student.result === 'Pass' ? 'success' : 'danger'}`}>
-              {student.result}
-            </span>
-          </div>
-          <div className="mb-3">
-            <strong>Division:</strong>{' '}
-            {student.totalMarks >= 480
-              ? 'First'
-              : student.totalMarks >= 360
-                ? 'Second'
-                : student.totalMarks >= 300
-                  ? 'Third'
-                  : 'Fail'}
-          </div>
-        </CCol>
-      </CRow>
-    </div>
-  )
+  const renderResultSummary = () => null
 
   if (loading) {
     return <div>Loading...</div>
@@ -448,6 +625,7 @@ const MarksStatement = () => {
                     onChange={handleInputChange}
                     label="Exam Year/Month"
                     placeholder="e.g., Apr. 2023-24"
+                    required
                   />
                 </CCol>
 
@@ -469,49 +647,34 @@ const MarksStatement = () => {
 
             {marksData && institution && (
               <div className="marks-statement mt-5">
-                <div className="institution-header text-center mb-5">
-                  <CImage
-                    src={institution.logo_path}
-                    className="mx-auto d-block mb-3"
-                    style={{ width: '120px', height: '120px', objectFit: 'contain' }}
-                  />
-                  <h3 className="text-uppercase mb-1" style={{ fontSize: '1.2rem' }}>
-                    {institution.society_name}
-                  </h3>
-                  <h2 className="fw-bold mb-1" style={{ fontSize: '1.5rem' }}>
-                    {institution.college_name}
-                  </h2>
-                  <p className="mb-4">{institution.college_address}</p>
-
-                  <div className="certificate-title border border-dark p-2 d-inline-block mb-3">
-                    <h4 className="m-0">CERTIFICATE</h4>
-                  </div>
-
-                  <p className="certificate-text">
-                    This is to certify that the candidate mentioned below has passed the 1st Year
-                    Annual Examination with the following details:
-                  </p>
-                </div>
+                <div className="institution-header text-center mb-5"></div>
 
                 {marksData.students.map((student) => (
-                  <div key={student.rollNumber} className="student-record mb-5">
+                  <div
+                    key={student.rollNumber}
+                    className="student-record mb-5"
+                    style={{
+                      border: '2px solid #dee2e6',
+                      borderRadius: '15px',
+                      padding: '20px',
+                      boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                    }}
+                  >
                     {renderStudentDetails(student)}
                     {renderStudentMarksTable(student, marksData.subjects)}
-                    {renderResultSummary(student)}
-
-                    <div className="signature-section mt-5 d-flex justify-content-between">
-                      <div className="text-center">
-                        <div className="signature-line">____________________</div>
-                        <div className="mt-2">Prepared By</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="signature-line">____________________</div>
-                        <div className="mt-2">Checked By</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="signature-line">____________________</div>
-                        <div className="mt-2">Principal</div>
-                        <div>(With Seal)</div>
+                    <div
+                      className="d-flex justify-content-end mt-5 me-4 p-3"
+                      style={{
+                        borderTop: '1px solid #dee2e6',
+                        borderRadius: '0 0 15px 15px',
+                      }}
+                    >
+                      <div className="text-center" style={{ minWidth: '200px' }}>
+                        <div className="signature-line" style={{ fontWeight: 'bold' }}>
+                          {' '}
+                        </div>
+                        <div className="mt-2 fw-bold">Signature of Principal</div>
+                        <div className="fw-bold">(With Seal)</div>
                       </div>
                     </div>
                   </div>
@@ -520,9 +683,8 @@ const MarksStatement = () => {
             )}
           </CContainer>
         </CCardBody>
-      </CCard>
+      </CCard>{' '}
     </div>
   )
 }
-
 export default MarksStatement
