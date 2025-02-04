@@ -8,8 +8,6 @@ import {
   CFormInput,
   CFormSelect,
   CButton,
-  CListGroup,
-  CListGroupItem,
   CSpinner,
   CAlert,
   CModal,
@@ -93,42 +91,21 @@ const CreateTeacher = () => {
     setIsSubmitting(true)
     try {
       // Validate all required fields
-      if (!newTeacher.name.trim()) {
-        throw new Error('Teacher name is required')
-      }
-      if (!newTeacher.email.trim()) {
-        throw new Error('Email is required')
-      }
-      if (!newTeacher.password.trim()) {
-        throw new Error('Password is required')
-      }
-      if (!newTeacher.dateOfBirth) {
-        throw new Error('Date of Birth is required')
-      }
-      if (!newTeacher.mobileNumber.trim()) {
-        throw new Error('Mobile number is required')
-      }
-      if (!newTeacher.department.trim()) {
-        throw new Error('Department is required')
-      }
-      if (newTeacher.subject_ids.length === 0) {
-        throw new Error('Please select at least one subject')
+      if (!newTeacher.name.trim()) throw new Error('Teacher name is required')
+      if (!newTeacher.email.trim()) throw new Error('Email is required')
+      if (!newTeacher.password.trim()) throw new Error('Password is required')
+      if (!newTeacher.dateOfBirth) throw new Error('Date of Birth is required')
+      if (!newTeacher.mobileNumber.trim()) throw new Error('Mobile number is required')
+      if (!newTeacher.department.trim()) throw new Error('Department is required')
+      if (!newTeacher.subject_ids?.length) throw new Error('Please select at least one subject')
+
+      const formattedData = {
+        ...newTeacher,
+        dateOfBirth: new Date(newTeacher.dateOfBirth).toISOString(),
+        subject_ids: newTeacher.subject_ids.map((id) => id.toString()),
       }
 
-      const response = await axios.post(
-        '/api/registers/teachers',
-        {
-          name: newTeacher.name.trim(),
-          email: newTeacher.email.trim(),
-          password: newTeacher.password,
-          dateOfBirth: newTeacher.dateOfBirth,
-          mobileNumber: newTeacher.mobileNumber.trim(),
-          comment: newTeacher.comment.trim(),
-          department: newTeacher.department.trim(),
-          subject_ids: newTeacher.subject_ids,
-        },
-        getAuthHeaders(),
-      )
+      const response = await axios.post('/api/registers/teachers', formattedData, getAuthHeaders())
 
       setTeachers((prev) => [...prev, response.data].sort((a, b) => a.name.localeCompare(b.name)))
       setNewTeacher({
@@ -143,7 +120,8 @@ const CreateTeacher = () => {
       })
       toast.success('Teacher created successfully')
     } catch (error) {
-      toast.error(error.message || 'Error creating teacher')
+      console.error('Create teacher error:', error)
+      toast.error(error.response?.data?.message || error.message || 'Error creating teacher')
     } finally {
       setIsSubmitting(false)
     }

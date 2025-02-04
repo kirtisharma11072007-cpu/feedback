@@ -34,6 +34,7 @@ const Login = () => {
 
   const handleLogin = async (e) => {
     e.preventDefault()
+    setError('')
 
     if (!email || !password) {
       setError('Both email and password are required.')
@@ -41,21 +42,27 @@ const Login = () => {
     }
 
     try {
-      const response = await axios.post('/api/admin/login', {
-        email: email,
+      const response = await axios.post('/api/registers/login', {  // Changed from /api/register/login
+        email: email.trim(),
         password: password,
       })
 
+      console.log('Login response:', response.data)
+
       if (response.data.token) {
         localStorage.setItem('token', response.data.token)
-        login({ token: response.data.token, email: email })
+        login({
+          token: response.data.token,
+          email: response.data.email,
+          role: response.data.role,
+        })
         navigate('/dashboard')
       } else {
-        setError('Invalid credentials. Please try again.')
+        setError('Invalid login response')
       }
     } catch (err) {
-      console.error('Login error', err)
-      setError('An error occurred. Please check your credentials.')
+      console.error('Login error', err.response || err)
+      setError(err.response?.data?.message || 'An error occurred. Please check your credentials.')
     }
   }
 

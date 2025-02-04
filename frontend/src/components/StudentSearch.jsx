@@ -762,10 +762,7 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
   useEffect(() => {
     const fetchMentors = async () => {
       try {
-        const response = await axios.get(
-          '/api/registers/teachers',
-          getAuthHeaders(),
-        )
+        const response = await axios.get('/api/registers/teachers', getAuthHeaders())
         setMentors(response.data)
       } catch (error) {
         console.error('Error fetching mentors:', error)
@@ -1529,10 +1526,7 @@ const StudentSearch = () => {
           queryParams.append('limit', pageSize)
         }
 
-        const response = await axios.get(
-          `/api/student-registration/search?${queryParams}`,
-          headers,
-        )
+        const response = await axios.get(`/api/student-registration/search?${queryParams}`, headers)
 
         if (response.data) {
           const { students, currentPage, totalPages, total } = response.data

@@ -10,7 +10,6 @@ import 'react-toastify/dist/ReactToastify.css'
 const SubjectSelection = () => {
   const [institution, setInstitution] = useState(null)
   const { studentDetails, setStudentDetails } = useContext(StudentContext)
-  const { name, rollNo, universityRollNo, batch, division, branch, year } = studentDetails
   const [subjects, setSubjects] = useState([])
   const [selectedSubjects, setSelectedSubjects] = useState({
     main: studentDetails.subjects?.main || [],
@@ -107,13 +106,13 @@ const SubjectSelection = () => {
       }
 
       let response
-
       if (studentDetails._id) {
-        response = await axios.put(
-          `/api/registers/students/${studentDetails._id}/subjects`,
-          { subjects: studentData.subjects },
-        )
+        // Update existing student
+        response = await axios.put(`/api/registers/students/${studentDetails._id}/subjects`, {
+          subjects: studentData.subjects,
+        })
       } else {
+        // Create new student
         response = await axios.post('/api/registers/students', studentData)
       }
 
@@ -131,8 +130,7 @@ const SubjectSelection = () => {
       }
     } catch (error) {
       console.error('Error saving student data:', error)
-      const errorMsg =
-        error.response?.data?.message || 'Error saving student data. Please try again.'
+      const errorMsg = error.response?.data?.message || 'Error saving student data. Please try again.'
       setErrorMessage(errorMsg)
       toast.error(errorMsg)
     }
