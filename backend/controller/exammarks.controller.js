@@ -1,6 +1,7 @@
 import ExamMarks from '../models/ExamMarks.model.js';
 import Allocation from '../models/Allocation.model.js';
 import SubjectEnrollment from '../models/SubjectEnrollment.model.js';
+import StudentRegistration from '../models/StudentRegistration.model.js';
 import mongoose from 'mongoose';
 import { createMetadataObject, extractRequestMetadata } from '../utils/metadata.utils.js';
 
@@ -447,145 +448,156 @@ export const getMarksBySubject = async (req, res) => {
 
 export const getConsolidatedMarks = async (req, res) => {
   try {
-    const { branch, year, division, examCategory, page = 1, limit = 1, downloadAll = false } = req.query;
+    const { branch, year, division, examCategory, page = 1, limit = 10 } = req.query;
     
-    if (!branch || !year || !division || !examCategory) {
-      return res.status(400).json({ message: 'All parameters are required' });
-    }
+    // Calculate skip value for pagination
+    const skip = (parseInt(page) - 1) * parseInt(limit);
 
-    if (!mongoose.Types.ObjectId.isValid(branch) || 
-        !mongoose.Types.ObjectId.isValid(year) || 
-        !mongoose.Types.ObjectId.isValid(division) || 
-        !mongoose.Types.ObjectId.isValid(examCategory)) {
-      return res.status(400).json({ message: 'Invalid parameter format' });
-    }
+    // Get total count first
+    const totalStudents = await StudentRegistration.countDocuments({
+      branch_id: branch,
+      year_id: year,
+      division_id: division,
+      is_deleted: false,
+      is_disabled: false
+    });
 
-    // Get unique students first with sorting by roll number
-    const uniqueStudents = await SubjectEnrollment.find({
+    // Get paginated students
+    const students = await StudentRegistration.find({
+      branch_id: branch,
+      year_id: year,
+      division_id: division,
+      is_deleted: false,
+      is_disabled: false
+    })
+      .select('firstName surName rollNumber')
+      .sort({ rollNumber: 1 })
+      .skip(skip)
+      .limit(parseInt(limit))
+      .lean();
+
+    // 2. Get all subject enrollments for these students
+    const subjectEnrollments = await SubjectEnrollment.find({
       branch_id: branch,
       year_id: year,
       division_id: division,
       is_deleted: false
     })
-    .populate('student_id', 'firstName surName rollNumber')
-    .sort({ 'student_id.rollNumber': 1 })
-    .distinct('student_id');
+      .populate('subject_id', 'name subject_code part')
+      .lean();
 
-    const totalStudents = uniqueStudents.length;
-    
-    // If downloadAll is true, process all students, otherwise use pagination
-    const currentPageStudents = downloadAll ? 
-      uniqueStudents : 
-      uniqueStudents.slice((parseInt(page) - 1) * parseInt(limit), (parseInt(page) - 1) * parseInt(limit) + parseInt(limit));
-
-    // Get all subjects
-    const subjects = await SubjectEnrollment.find({
-      branch_id: branch,
-      year_id: year,
-      division_id: division,
-      is_deleted: false
-    }).populate('subject_id', 'name subject_code part').lean();
-
-    // Get marks only for current page students
+    // 3. Get all marks for these students in this exam category
     const marks = await ExamMarks.find({
       branch,
       year,
       division,
       examcategory: examCategory,
-      student_id: { $in: currentPageStudents },
       is_deleted: false,
       is_disabled: false
     })
-    .populate('student_id', 'firstName surName rollNumber')
-    .populate('subject', 'name subject_code part')
-    .lean();
+      .populate('subject', 'name subject_code part')
+      .lean();
 
-    // Create subject map from enrollments
-    const subjectMap = new Map();
-    subjects.forEach(enrollment => {
-      if (enrollment.subject_id && !subjectMap.has(enrollment.subject_id._id.toString())) {
-        subjectMap.set(enrollment.subject_id._id.toString(), {
-          subject_code: enrollment.subject_id.subject_code,
-          name: enrollment.subject_id.name || '',
-          _id: enrollment.subject_id._id,
-          category: enrollment.subject_id.part || 'A'
-        });
-      }
-    });
-
+    // Organize subjects by part (A/B)
     const processedSubjects = {
       A: [],
       B: []
     };
 
-    Array.from(subjectMap.values()).forEach(subject => {
-      const category = subject.category.toUpperCase();
-      if (category === 'A' || category === 'B') {
-        processedSubjects[category].push(subject);
-      } else {
-        processedSubjects['A'].push(subject);
+    // Create unique subject map
+    const uniqueSubjects = new Map();
+    subjectEnrollments.forEach(enrollment => {
+      if (enrollment.subject_id && !uniqueSubjects.has(enrollment.subject_id._id.toString())) {
+        const subject = {
+          _id: enrollment.subject_id._id,
+          subject_code: enrollment.subject_id.subject_code,
+          name: enrollment.subject_id.name,
+          part: (enrollment.subject_id.part || 'A').toUpperCase()
+        };
+        uniqueSubjects.set(subject._id.toString(), subject);
+
+        if (subject.part === 'B') {
+          processedSubjects.B.push(subject);
+        } else {
+          processedSubjects.A.push(subject);
+        }
       }
     });
 
+    // Sort subjects by subject code
     processedSubjects.A.sort((a, b) => a.subject_code.localeCompare(b.subject_code));
     processedSubjects.B.sort((a, b) => a.subject_code.localeCompare(b.subject_code));
 
-    // Process only current page students
-    const studentsData = await Promise.all(currentPageStudents.map(async (studentId) => {
-      const studentMarks = marks.filter(mark => 
-        mark.student_id._id.toString() === studentId.toString()
+    // Process student marks
+    const studentsData = students.map(student => {
+      // Get all marks for this student
+      const studentMarks = marks.filter(mark =>
+        mark.student_id.toString() === student._id.toString()
       );
-      
-      const studentEnrollment = await SubjectEnrollment.findOne({
-        student_id: studentId,
-        branch_id: branch,
-        year_id: year,
-        division_id: division
-      }).populate('student_id', 'firstName surName rollNumber');
 
-      return {
-        rollNumber: studentEnrollment.student_id.rollNumber,
-        studentName: `${studentEnrollment.student_id.firstName} ${studentEnrollment.student_id.surName}`.trim(),
-        marks: studentMarks.reduce((acc, mark) => {
-          if (mark.subject && mark.subject.subject_code) {
-            const total = calculateTotalMarks({
-              theory: mark.theory,
-              practical: mark.practical,
-              assignment: mark.assignment
-            });
-            
-            acc[mark.subject.subject_code] = {
-              theory: mark.theory?.isAbsent ? 'AB' : (mark.theory?.marks || '-'),
-              practical: mark.practical?.isAbsent ? 'AB' : (mark.practical?.marks || '-'),
-              assignment: mark.assignment?.isAbsent ? 'AB' : (mark.assignment?.marks || '-'),
-              total: total
-            };
-          }
-          return acc;
-        }, {}),
-        totalMarks: studentMarks.reduce((total, mark) => 
-          total + calculateTotalMarks({
+      // Create marks map for easy access
+      const marksMap = new Map(
+        studentMarks.map(mark => [mark.subject._id.toString(), mark])
+      );
+
+      // Initialize marks object with all subjects
+      const marksObject = {};
+      uniqueSubjects.forEach(subject => {
+        const mark = marksMap.get(subject._id.toString());
+        if (mark) {
+          const total = calculateTotalMarks({
             theory: mark.theory,
             practical: mark.practical,
             assignment: mark.assignment
-          }), 0),
-        result: studentMarks.some(mark => mark.result === 'Fail' || mark.result === 'Absent') 
-          ? 'Fail' 
-          : 'Pass'
-      };
-    }));
+          });
 
-    const response = {
+          marksObject[subject.subject_code] = {
+            total,
+            theory: mark.theory?.isAbsent ? 'AB' : (mark.theory?.marks ?? '-'),
+            practical: mark.practical?.isAbsent ? 'AB' : (mark.practical?.marks ?? '-'),
+            assignment: mark.assignment?.isAbsent ? 'AB' : (mark.assignment?.marks ?? '-')
+          };
+        } else {
+          marksObject[subject.subject_code] = {
+            total: 0,
+            theory: '-',
+            practical: '-',
+            assignment: '-'
+          };
+        }
+      });
+
+      // Calculate total marks and result
+      const totalMarks = Object.values(marksObject).reduce((sum, mark) =>
+        sum + (typeof mark.total === 'number' ? mark.total : 0), 0
+      );
+
+      const hasFailOrAbsent = studentMarks.some(mark =>
+        mark.result === 'Fail' || mark.result === 'Absent'
+      );
+
+      return {
+        rollNumber: student.rollNumber,
+        studentName: `${student.firstName} ${student.surName}`.trim(),
+        marks: marksObject,
+        totalMarks,
+        result: hasFailOrAbsent ? 'Fail' : 'Pass'
+      };
+    });
+
+    res.json({
       subjects: processedSubjects,
       students: studentsData,
       totalStudents,
       currentPage: parseInt(page),
       totalPages: Math.ceil(totalStudents / parseInt(limit))
-    };
+    });
 
-    res.json(response);
   } catch (error) {
     console.error('Error in getConsolidatedMarks:', error);
-    res.status(500).json({ message: error.message });
+    res.status(500).json({
+      message: 'Failed to fetch consolidated marks',
+      error: error.message
+    });
   }
 };

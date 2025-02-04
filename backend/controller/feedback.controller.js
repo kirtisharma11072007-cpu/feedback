@@ -1,9 +1,8 @@
 import mongoose from "mongoose";
 
 import Feedback from "../models/Feedback.model.js";
-import { Student } from "../models/Registers.model.js";
 import Question from "../models/Question.model.js";
-import { initializeMetadata, updateDocumentMetadata } from './metadata.controller.js';
+import { updateDocumentMetadata } from './metadata.controller.js';
 
 export const getFeedbacks = async (req, res) => {
     try {

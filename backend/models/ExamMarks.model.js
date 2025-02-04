@@ -33,7 +33,7 @@ const marksSchema = new mongoose.Schema({
   },
   faculty_ids: [{
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Teacher',
+    ref: 'Registers',
     required: true
   }],
   theory: {

@@ -1,4 +1,3 @@
-import mongoose from "mongoose";
 
 import Subject from "../models/Subject.model.js";
 import { initializeMetadata, updateDocumentMetadata } from './metadata.controller.js';

@@ -13,7 +13,7 @@ const absentSchema = new Schema({
     year_id: { type: Schema.Types.ObjectId, ref: 'Year', required: true },
     division_id: { type: Schema.Types.ObjectId, ref: 'Division', required: true },
     subject_id: { type: Schema.Types.ObjectId, ref: 'Subject', required: true },
-    faculty_id: { type: Schema.Types.ObjectId, ref: 'Teacher', required: true },
+    faculty_id: { type: Schema.Types.ObjectId, ref: 'Registers', required: true },
     batch_id: { type: Schema.Types.ObjectId, ref: 'Batch', required: false },
     allocation_id: { type: Schema.Types.ObjectId, ref: 'Allocation', required: true },
     conducted_class_id: { type: Schema.Types.ObjectId, ref: 'ConductedClass', required: true },

@@ -4,9 +4,9 @@ import bcrypt from 'bcrypt';
 import Branch from '../models/Branch.model.js';
 import Year from '../models/Year.model.js';
 import Division from '../models/Division.model.js';
+import Registers from '../models/Registers.model.js';
 import Batch from '../models/Batch.model.js';
 import Subject from '../models/Subject.model.js';
-import { Teacher } from '../models/Registers.model.js';
 import Designation from '../models/Designation.model.js';
 import { initializeMetadata } from '../controller/metadata.controller.js';
 import { validateStudentRegistration } from '../middleware/validateStudent.js';
@@ -44,7 +44,6 @@ router.get('/search', authenticate, async (req, res) => {
     
     const query = { is_deleted: { $ne: true } };
 
-    // Add search conditions
     if (fullName) {
       query.$or = [
         { fullName: { $regex: new RegExp(fullName, 'i') } },
@@ -259,7 +258,7 @@ router.post('/import', authenticate, upload.single('file'), async (req, res) => 
         const division = await Division.findOne({ name: { $regex: new RegExp(`^${rowData.division}$`, 'i') } });
         const batch = await Batch.findOne({ name: { $regex: new RegExp(`^${rowData.batch}$`, 'i') } });
         const designation = await Designation.findOne({ name: { $regex: new RegExp(`^${rowData.designation}$`, 'i') } });
-        const mentor = rowData.mentor ? await Teacher.findOne({ name: { $regex: new RegExp(`^${rowData.mentor}$`, 'i') } }) : null;
+        const mentor = rowData.mentor ? await Registers.findOne({ name: { $regex: new RegExp(`^${rowData.mentor}$`, 'i') } }) : null;
 
         const mainSubjects = await Promise.all((rowData.mainSubjects || '').split(',')
           .map(name => name.trim())

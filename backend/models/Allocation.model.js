@@ -6,7 +6,7 @@ const allocationSchema = new Schema({
     subject_id: { type: Schema.Types.ObjectId, ref: 'Subject', required: true },
     subject_name: { type: String, required: true },
     category: { type: String, enum: ['Theory', 'Practical'], required: true },
-    register_ids: { type: Schema.Types.ObjectId, ref: 'Teacher', required: true }, // Note: This is already correct for single teacher
+    register_ids: { type: Schema.Types.ObjectId, ref: 'Registers', required: true }, // Note: This is already correct for single teacher
     batch_id: { type: Schema.Types.ObjectId, ref: 'Batch', required: false },
     branch_id: { type: Schema.Types.ObjectId, ref: 'Branch', required: true },
     division_id: { type: Schema.Types.ObjectId, ref: 'Division', required: true },

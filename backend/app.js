@@ -9,7 +9,6 @@ import branchRoutes from './routes/branch.routes.js';
 import batchRoutes from './routes/batch.routes.js';
 import yearsRoutes from './routes/year.routes.js';
 import divisionRoutes from './routes/division.routes.js';
-import adminRoutes from './routes/admin.routes.js';
 import allocationRoutes from './routes/allocation.routes.js';
 import questionRoutes from './routes/question.routes.js';
 import institution from './routes/institution.routes.js';
@@ -42,7 +41,6 @@ app.use(cors({
 }));
 
 app.use('/api/allocations', allocationRoutes);
-app.use("/api/admin", adminRoutes);
 app.use('/api/registers', registerRoutes);
 app.use('/api/subjects', subjectRoutes);
 app.use('/api/feedbacks', feedbackRoutes);

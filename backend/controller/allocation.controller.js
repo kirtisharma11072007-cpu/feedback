@@ -119,47 +119,43 @@ export const createAllocation = async (req, res) => {
 
 export const getAllocations = async (req, res) => {
     try {
+        // Verify admin exists in request
+        if (!req.admin) {
+            return res.status(401).json({ message: 'Authentication required' });
+        }
+
         const { branch_id, year_id, division_id, register_ids, day } = req.query;
         
         // Build the query object
         let query = { is_deleted: false };
         
         // Add conditions if parameters are provided
-        const conditions = [];
-        if (branch_id) conditions.push({ branch_id: new mongoose.Types.ObjectId(branch_id) });
-        if (year_id) conditions.push({ year_id: new mongoose.Types.ObjectId(year_id) });
-        if (division_id) conditions.push({ division_id: new mongoose.Types.ObjectId(division_id) });
-        if (register_ids) conditions.push({ register_ids: new mongoose.Types.ObjectId(register_ids) });
-        if (day) conditions.push({ day: day });
-
-        // Add $and operator if there are conditions
-        if (conditions.length > 0) {
-            query.$and = conditions;
-        }
+        if (branch_id) query.branch_id = new mongoose.Types.ObjectId(branch_id);
+        if (year_id) query.year_id = new mongoose.Types.ObjectId(year_id);
+        if (division_id) query.division_id = new mongoose.Types.ObjectId(division_id);
+        if (register_ids) query.register_ids = new mongoose.Types.ObjectId(register_ids);
+        if (day) query.day = day;
 
         const allocations = await Allocation.find(query)
             .populate('branch_id', 'name')
             .populate('subject_id', 'name')
-            .populate({
-                path: 'register_ids',
-                select: 'name',
-                match: { is_deleted: { $ne: true } }
-            })
+            .populate('register_ids', 'name')
             .populate('batch_id', 'name')
             .populate('division_id', 'name')
             .populate('year_id', 'name')
             .lean();
 
+        // Filter out allocations with deleted teachers
         const validAllocations = allocations.filter(allocation => 
             allocation.register_ids != null
         );
 
         res.status(200).json(validAllocations);
     } catch (err) {
-        console.error('Error fetching allocations:', err);
-        res.status(500).json({ 
+        console.error('Error in getAllocations:', err);
+        res.status(500).json({
             message: 'Error fetching allocations',
-            error: err.message 
+            error: process.env.NODE_ENV === 'development' ? err.message : 'Internal server error'
         });
     }
 };
