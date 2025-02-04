@@ -18,10 +18,35 @@ import {
   CTableRow,
   CTableHeaderCell,
   CTableDataCell,
+  CPagination,
+  CPaginationItem,
 } from '@coreui/react'
 import axios from '../utils'
 import { toast } from 'react-toastify'
 import { useNavigate } from 'react-router-dom'
+import html2canvas from 'html2canvas'
+import jsPDF from 'jspdf'
+
+const pdfStyles = `
+  @media print {
+    .student-record {
+      page-break-inside: avoid !important;
+      page-break-after: always !important;
+      margin: 0 !important;
+      padding: 10px !important;
+    }
+
+    .marks-table {
+      width: 100% !important;
+      margin: 10px 0 !important;
+      font-size: 9px !important;
+    }
+
+    .marks-table td, .marks-table th {
+      padding: 4px !important;
+    }
+  }
+`
 
 const MarksStatement = () => {
   const [options, setOptions] = useState({
@@ -43,6 +68,9 @@ const MarksStatement = () => {
   const [marksData, setMarksData] = useState(null)
   const navigate = useNavigate()
   const [studentDetails, setStudentDetails] = useState({})
+  const [currentPage, setCurrentPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(0)
+  const [pageSize] = useState(1) // Show one student per page
 
   const getAuthHeaders = () => {
     const token = localStorage.getItem('token')
@@ -138,38 +166,56 @@ const MarksStatement = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setCurrentPage(1) // Reset to first page on new search
     try {
-      const headers = getAuthHeaders()
-      const response = await axios.get('/api/marks/consolidated', {
-        params: {
-          branch: formData.branch,
-          year: formData.year,
-          division: formData.division,
-          examCategory: formData.examCategory,
-        },
-        headers: headers.headers,
-      })
-
-      const studentsWithDetails = await Promise.all(
-        response.data.students.map(async (student) => {
-          const details = await fetchStudentDetails(student.rollNumber)
-          return {
-            ...student,
-            universityRollNumber: details?.universityRollNumber || 'Not Available',
-            fatherName: details?.fatherName || 'Not Available',
-            motherName: details?.motherName || 'Not Available',
-            studentName: details?.name || student.studentName,
-          }
-        }),
-      )
-
-      setMarksData({
-        ...response.data,
-        students: studentsWithDetails,
-      })
+      await fetchMarksData(1)
     } catch (error) {
       console.error('Error fetching marks:', error)
       toast.error('Failed to fetch marks data')
+    }
+  }
+
+  const fetchMarksData = async (pageNumber) => {
+    const headers = getAuthHeaders()
+    const response = await axios.get('/api/marks/consolidated', {
+      params: {
+        branch: formData.branch,
+        year: formData.year,
+        division: formData.division,
+        examCategory: formData.examCategory,
+        page: pageNumber,
+        limit: 1,
+      },
+      headers: headers.headers,
+    })
+
+    setTotalPages(response.data.totalPages)
+
+    // Since we're getting one student at a time
+    const student = response.data.students[0]
+    const details = await fetchStudentDetails(student.rollNumber)
+    const studentWithDetails = {
+      ...student,
+      universityRollNumber: details?.universityRollNumber || 'Not Available',
+      fatherName: details?.fatherName || 'Not Available',
+      motherName: details?.motherName || 'Not Available',
+      studentName: details?.name || student.studentName,
+    }
+
+    setMarksData({
+      ...response.data,
+      students: [studentWithDetails],
+    })
+  }
+
+  const handlePageChange = async (newPage) => {
+    if (newPage === currentPage) return
+    setCurrentPage(newPage)
+    try {
+      await fetchMarksData(newPage)
+    } catch (error) {
+      console.error('Error changing page:', error)
+      toast.error('Failed to fetch student data')
     }
   }
 
@@ -260,41 +306,114 @@ const MarksStatement = () => {
           bordered
           responsive
           className="marks-table mt-4"
-          style={{ borderCollapse: 'collapse' }}
+          style={{
+            borderCollapse: 'collapse',
+            border: '1px solid #000',
+            width: '100%',
+          }}
         >
           <CTableHead>
-            <CTableRow className="text-center" style={{ backgroundColor: '#f8f9fa' }}>
+            <CTableRow className="text-center">
               <CTableHeaderCell
-                style={{ width: '35%', fontWeight: 'bold' }}
+                style={{
+                  width: '35%',
+                  fontWeight: 'bold',
+                  border: '1px solid #000',
+                  backgroundColor: '#f8f9fa',
+                  padding: '8px',
+                  verticalAlign: 'middle',
+                }}
                 rowSpan={2}
-                colSpan={1}
               >
                 Subjects
               </CTableHeaderCell>
-              <CTableHeaderCell style={{ width: '4%', fontWeight: 'bold' }} rowSpan={2} colSpan={1}>
+              <CTableHeaderCell
+                style={{
+                  width: '10%',
+                  fontWeight: 'bold',
+                  border: '1px solid #000',
+                  backgroundColor: '#f8f9fa',
+                  padding: '8px',
+                  verticalAlign: 'middle',
+                }}
+                rowSpan={2}
+              >
                 Month/ Year
               </CTableHeaderCell>
-              <CTableHeaderCell style={{ width: '4%', fontWeight: 'bold' }} rowSpan={2} colSpan={1}>
+              <CTableHeaderCell
+                style={{
+                  width: '8%',
+                  fontWeight: 'bold',
+                  border: '1px solid #000',
+                  backgroundColor: '#f8f9fa',
+                  padding: '8px',
+                  verticalAlign: 'middle',
+                }}
+                rowSpan={2}
+              >
                 Max Marks
               </CTableHeaderCell>
-              <CTableHeaderCell style={{ width: '1%', fontWeight: 'bold' }} rowSpan={3} colSpan={1}>
+              <CTableHeaderCell
+                style={{
+                  width: '10%',
+                  fontWeight: 'bold',
+                  border: '1px solid #000',
+                  backgroundColor: '#f8f9fa',
+                  padding: '8px',
+                  verticalAlign: 'middle',
+                }}
+                rowSpan={2}
+              >
                 Theory Marks
               </CTableHeaderCell>
-              <CTableHeaderCell style={{ width: '4%', fontWeight: 'bold' }} rowSpan={2} colSpan={1}>
+              <CTableHeaderCell
+                style={{
+                  width: '12%',
+                  fontWeight: 'bold',
+                  border: '1px solid #000',
+                  backgroundColor: '#f8f9fa',
+                  padding: '8px',
+                  verticalAlign: 'middle',
+                }}
+                rowSpan={2}
+              >
                 IA/ Practical Marks
               </CTableHeaderCell>
-              <CTableHeaderCell style={{ width: '4%', fontWeight: 'bold' }} rowSpan={2} colSpan={1}>
+              <CTableHeaderCell
+                style={{
+                  width: '12%',
+                  fontWeight: 'bold',
+                  border: '1px solid #000',
+                  backgroundColor: '#f8f9fa',
+                  padding: '8px',
+                  verticalAlign: 'middle',
+                }}
+                rowSpan={2}
+              >
                 Assignment Marks
               </CTableHeaderCell>
-              <CTableHeaderCell style={{ width: '25%', fontWeight: 'bold' }} colSpan={2}>
-                Marks Obtained
-              </CTableHeaderCell>
             </CTableRow>
-            <CTableRow className="text-center" style={{ backgroundColor: '#f8f9fa' }}>
-              <CTableHeaderCell style={{ width: '10%', fontWeight: 'bold' }}>
+            <CTableRow className="text-center">
+              <CTableHeaderCell
+                style={{
+                  width: '10%',
+                  fontWeight: 'bold',
+                  border: '1px solid #000',
+                  backgroundColor: '#f8f9fa',
+                  padding: '8px',
+                }}
+              >
                 In Figures
               </CTableHeaderCell>
-              <CTableHeaderCell style={{ width: '15%', fontWeight: 'bold' }}>
+              <CTableHeaderCell
+                style={{
+                  width: '15%',
+                  fontWeight: 'bold',
+                  border: '1px solid #000',
+                  backgroundColor: '#f8f9fa',
+                  padding: '8px',
+                }}
+              >
                 In Words
               </CTableHeaderCell>
             </CTableRow>
@@ -410,7 +529,7 @@ const MarksStatement = () => {
           </CTableBody>
         </CTable>
 
-        <div className="d-flex justify-content-between mt-3 mb-4">
+        <div className="d-flex justify-content-between">
           <div>
             <span className="fw-bold">Student Type:</span>{' '}
             <span className="fw-bold">{student.studentType || 'FRESHER'}</span>
@@ -532,6 +651,204 @@ const MarksStatement = () => {
 
   const renderResultSummary = () => null
 
+  const renderPagination = () => {
+    if (!marksData || !marksData.totalPages || marksData.totalPages <= 1) return null
+
+    const MAX_VISIBLE_PAGES = 5
+    let startPage = Math.max(1, currentPage - Math.floor(MAX_VISIBLE_PAGES / 2))
+    let endPage = Math.min(marksData.totalPages, startPage + MAX_VISIBLE_PAGES - 1)
+
+    // Adjust start if we're near the end
+    if (endPage - startPage + 1 < MAX_VISIBLE_PAGES) {
+      startPage = Math.max(1, endPage - MAX_VISIBLE_PAGES + 1)
+    }
+
+    // Create array of page numbers to display
+    const pages = Array.from({ length: endPage - startPage + 1 }, (_, i) => startPage + i)
+
+    return (
+      <CPagination className="mt-4 justify-content-center" aria-label="Page navigation">
+        <CPaginationItem
+          aria-label="Previous"
+          onClick={() => handlePageChange(currentPage - 1)}
+          disabled={currentPage === 1}
+        >
+          <span aria-hidden="true">&laquo;</span>
+        </CPaginationItem>
+
+        {startPage > 1 && (
+          <>
+            <CPaginationItem onClick={() => handlePageChange(1)}>1</CPaginationItem>
+            {startPage > 2 && <CPaginationItem disabled>...</CPaginationItem>}
+          </>
+        )}
+
+        {pages.map((pageNum) => (
+          <CPaginationItem
+            key={pageNum}
+            active={currentPage === pageNum}
+            onClick={() => handlePageChange(pageNum)}
+          >
+            {pageNum}
+          </CPaginationItem>
+        ))}
+
+        {endPage < marksData.totalPages && (
+          <>
+            {endPage < marksData.totalPages - 1 && <CPaginationItem disabled>...</CPaginationItem>}
+            <CPaginationItem onClick={() => handlePageChange(marksData.totalPages)}>
+              {marksData.totalPages}
+            </CPaginationItem>
+          </>
+        )}
+
+        <CPaginationItem
+          aria-label="Next"
+          onClick={() => handlePageChange(currentPage + 1)}
+          disabled={currentPage === marksData.totalPages}
+        >
+          <span aria-hidden="true">&raquo;</span>
+        </CPaginationItem>
+      </CPagination>
+    )
+  }
+
+  const generatePDF = async () => {
+    if (!marksData || !marksData.students.length) {
+      toast.error('No data available to generate PDF')
+      return
+    }
+    try {
+      toast.info('Generating PDF for all students, please wait...', { autoClose: false })
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4',
+        compress: true,
+        precision: 16,
+      })
+
+      const allStudentsResponse = await axios.get('/api/marks/consolidated', {
+        params: {
+          branch: formData.branch,
+          year: formData.year,
+          division: formData.division,
+          examCategory: formData.examCategory,
+          downloadAll: true,
+        },
+        headers: getAuthHeaders().headers,
+      })
+
+      const processedStudents = new Set() // Track processed students to avoid duplicates
+
+      for (let i = 0; i < allStudentsResponse.data.students.length; i++) {
+        const student = allStudentsResponse.data.students[i]
+
+        // Skip if student already processed
+        if (processedStudents.has(student.rollNumber)) {
+          continue
+        }
+        processedStudents.add(student.rollNumber)
+
+        // Fetch student details for each student
+        const details = await fetchStudentDetails(student.rollNumber)
+        const studentWithDetails = {
+          ...student,
+          universityRollNumber: details?.universityRollNumber || 'Not Available',
+          fatherName: details?.fatherName || 'Not Available',
+          motherName: details?.motherName || 'Not Available',
+          studentName: details?.name || student.studentName,
+        }
+
+        setMarksData({
+          ...allStudentsResponse.data,
+          students: [studentWithDetails],
+        })
+
+        await new Promise((resolve) => setTimeout(resolve, 1)) // Increased wait time for DOM update
+
+        const studentRecord = document.querySelector('.student-record')
+        if (!studentRecord) continue
+
+        if (i > 0) {
+          pdf.addPage()
+        }
+
+        const canvas = await html2canvas(studentRecord, {
+          scale: 4,
+          useCORS: true,
+          logging: false,
+          allowTaint: true,
+          backgroundColor: '#ffffff',
+          onclone: (clonedDoc) => {
+            const element = clonedDoc.querySelector('.student-record')
+            if (element) {
+              element.style.border = 'none'
+              element.querySelectorAll('.institution-header').forEach((header) => {
+                header.style.borderBottom = 'none'
+                header.style.marginBottom = '0'
+                header.style.paddingBottom = '0'
+              })
+
+              element.querySelectorAll('table').forEach((table) => {
+                table.style.borderCollapse = 'collapse'
+                table.style.width = '100%'
+                table.querySelectorAll('th, td').forEach((cell) => {
+                  cell.style.border = '1px solid #000'
+                  cell.style.padding = '8px'
+                })
+              })
+
+              element.querySelectorAll('hr').forEach((hr) => hr.remove())
+            }
+          },
+        })
+
+        const imgData = canvas.toDataURL('image/jpeg', 1.0)
+        const pdfWidth = pdf.internal.pageSize.getWidth()
+        const pdfHeight = pdf.internal.pageSize.getHeight()
+        const imgWidth = canvas.width
+        const imgHeight = canvas.height
+        const ratio = Math.min(pdfWidth / imgWidth, pdfHeight / imgHeight)
+        const imgX = (pdfWidth - imgWidth * ratio) / 2
+        const imgY = (pdfHeight - imgHeight * ratio) / 2
+
+        pdf.addImage(imgData, 'JPEG', imgX, imgY, imgWidth * ratio, imgHeight * ratio, '', 'FAST')
+      }
+
+      // Restore original page data
+      await fetchMarksData(currentPage)
+
+      pdf.save(`marks_statement_${formData.examPeriod}.pdf`)
+      toast.dismiss()
+      toast.success('PDF generated successfully!')
+    } catch (error) {
+      console.error('Error generating PDF:', error)
+      toast.dismiss()
+      toast.error('Failed to generate PDF')
+    }
+  }
+
+  const renderGeneratePDFButton = () => {
+    if (!marksData || !marksData.students.length) return null
+
+    return (
+      <CCol xs={12} className="text-center mt-4">
+        <CButton
+          onClick={generatePDF}
+          color="success"
+          size="lg"
+          style={{
+            minWidth: '200px',
+            marginLeft: '10px',
+          }}
+        >
+          Generate PDF
+        </CButton>
+      </CCol>
+    )
+  }
+
   if (loading) {
     return <div>Loading...</div>
   }
@@ -641,6 +958,7 @@ const MarksStatement = () => {
                   >
                     Generate Statement
                   </CButton>
+                  {renderGeneratePDFButton()}
                 </CCol>
               </CRow>
             </CForm>
@@ -665,20 +983,18 @@ const MarksStatement = () => {
                     <div
                       className="d-flex justify-content-end mt-5 me-4 p-3"
                       style={{
-                        borderTop: '1px solid #dee2e6',
                         borderRadius: '0 0 15px 15px',
                       }}
                     >
                       <div className="text-center" style={{ minWidth: '200px' }}>
-                        <div className="signature-line" style={{ fontWeight: 'bold' }}>
-                          {' '}
-                        </div>
                         <div className="mt-2 fw-bold">Signature of Principal</div>
                         <div className="fw-bold">(With Seal)</div>
                       </div>
                     </div>
                   </div>
                 ))}
+
+                {renderPagination()}
               </div>
             )}
           </CContainer>

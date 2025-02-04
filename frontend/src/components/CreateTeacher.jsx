@@ -31,6 +31,12 @@ const CreateTeacher = () => {
   const [subjects, setSubjects] = useState([])
   const [newTeacher, setNewTeacher] = useState({
     name: '',
+    email: '',
+    password: '',
+    dateOfBirth: '',
+    mobileNumber: '',
+    comment: '',
+    department: '',
     subject_ids: [],
   })
   const [loading, setLoading] = useState(true)
@@ -40,6 +46,12 @@ const CreateTeacher = () => {
   const [deleteModal, setDeleteModal] = useState({ show: false, teacher: null })
   const [editTeacherData, setEditTeacherData] = useState({
     name: '',
+    email: '',
+    password: '', // Optional during edit
+    dateOfBirth: '',
+    mobileNumber: '',
+    department: '',
+    comment: '',
     subject_ids: [],
   })
 
@@ -80,8 +92,24 @@ const CreateTeacher = () => {
     e.preventDefault()
     setIsSubmitting(true)
     try {
+      // Validate all required fields
       if (!newTeacher.name.trim()) {
         throw new Error('Teacher name is required')
+      }
+      if (!newTeacher.email.trim()) {
+        throw new Error('Email is required')
+      }
+      if (!newTeacher.password.trim()) {
+        throw new Error('Password is required')
+      }
+      if (!newTeacher.dateOfBirth) {
+        throw new Error('Date of Birth is required')
+      }
+      if (!newTeacher.mobileNumber.trim()) {
+        throw new Error('Mobile number is required')
+      }
+      if (!newTeacher.department.trim()) {
+        throw new Error('Department is required')
       }
       if (newTeacher.subject_ids.length === 0) {
         throw new Error('Please select at least one subject')
@@ -91,13 +119,28 @@ const CreateTeacher = () => {
         '/api/registers/teachers',
         {
           name: newTeacher.name.trim(),
+          email: newTeacher.email.trim(),
+          password: newTeacher.password,
+          dateOfBirth: newTeacher.dateOfBirth,
+          mobileNumber: newTeacher.mobileNumber.trim(),
+          comment: newTeacher.comment.trim(),
+          department: newTeacher.department.trim(),
           subject_ids: newTeacher.subject_ids,
         },
         getAuthHeaders(),
       )
 
       setTeachers((prev) => [...prev, response.data].sort((a, b) => a.name.localeCompare(b.name)))
-      setNewTeacher({ name: '', subject_ids: [] })
+      setNewTeacher({
+        name: '',
+        email: '',
+        password: '',
+        dateOfBirth: '',
+        mobileNumber: '',
+        comment: '',
+        department: '',
+        subject_ids: [],
+      })
       toast.success('Teacher created successfully')
     } catch (error) {
       toast.error(error.message || 'Error creating teacher')
@@ -106,13 +149,35 @@ const CreateTeacher = () => {
     }
   }
 
+  const handleEditClick = (teacher) => {
+    setEditModal({ show: true, teacher })
+    setEditTeacherData({
+      name: teacher.name,
+      email: teacher.email,
+      dateOfBirth: new Date(teacher.dateOfBirth).toISOString().split('T')[0],
+      mobileNumber: teacher.mobileNumber,
+      department: teacher.department,
+      comment: teacher.comment || '',
+      subject_ids: teacher.subject_ids?.map((s) => s._id) || [],
+    })
+  }
+
   const handleEdit = async () => {
     try {
+      if (!editTeacherData.name.trim()) throw new Error('Name is required')
+      if (!editTeacherData.email.trim()) throw new Error('Email is required')
+      if (!editTeacherData.dateOfBirth) throw new Error('Date of Birth is required')
+      if (!editTeacherData.mobileNumber.trim()) throw new Error('Mobile number is required')
+      if (!editTeacherData.department.trim()) throw new Error('Department is required')
+      if (editTeacherData.subject_ids.length === 0)
+        throw new Error('Please select at least one subject')
+
       const response = await axios.put(
         `/api/registers/teachers/${editModal.teacher._id}`,
         editTeacherData,
         getAuthHeaders(),
       )
+
       const updatedTeachers = teachers
         .map((t) => (t._id === editModal.teacher._id ? response.data : t))
         .sort((a, b) => a.name.localeCompare(b.name))
@@ -120,16 +185,13 @@ const CreateTeacher = () => {
       setEditModal({ show: false, teacher: null })
       toast.success('Teacher updated successfully')
     } catch (error) {
-      toast.error('Error updating teacher')
+      toast.error(error.message || 'Error updating teacher')
     }
   }
 
   const handleDelete = async () => {
     try {
-      await axios.delete(
-        `/api/registers/teachers/${deleteModal.teacher._id}`,
-        getAuthHeaders(),
-      )
+      await axios.delete(`/api/registers/teachers/${deleteModal.teacher._id}`, getAuthHeaders())
       setTeachers(teachers.filter((t) => t._id !== deleteModal.teacher._id))
       setDeleteModal({ show: false, teacher: null })
       toast.success('Teacher deleted successfully')
@@ -166,16 +228,76 @@ const CreateTeacher = () => {
         <CCardBody>
           <CForm onSubmit={handleCreateTeacher}>
             <div className="row mb-3">
-              <div className="col-md-6">
+              <div className="col-md-6 mb-3">
                 <CFormInput
                   type="text"
                   placeholder="Enter teacher name"
                   value={newTeacher.name}
                   onChange={(e) => setNewTeacher({ ...newTeacher, name: e.target.value })}
                   required
+                  label="Name"
                 />
               </div>
-              <div className="col-md-6">
+              <div className="col-md-6 mb-3">
+                <CFormInput
+                  type="email"
+                  placeholder="Enter email"
+                  value={newTeacher.email}
+                  onChange={(e) => setNewTeacher({ ...newTeacher, email: e.target.value })}
+                  required
+                  label="Email"
+                />
+              </div>
+              <div className="col-md-6 mb-3">
+                <CFormInput
+                  type="password"
+                  placeholder="Enter password"
+                  value={newTeacher.password}
+                  onChange={(e) => setNewTeacher({ ...newTeacher, password: e.target.value })}
+                  required
+                  label="Password"
+                />
+              </div>
+              <div className="col-md-6 mb-3">
+                <CFormInput
+                  type="date"
+                  value={newTeacher.dateOfBirth}
+                  onChange={(e) => setNewTeacher({ ...newTeacher, dateOfBirth: e.target.value })}
+                  required
+                  label="Date of Birth"
+                />
+              </div>
+              <div className="col-md-6 mb-3">
+                <CFormInput
+                  type="tel"
+                  placeholder="Enter mobile number"
+                  value={newTeacher.mobileNumber}
+                  onChange={(e) => setNewTeacher({ ...newTeacher, mobileNumber: e.target.value })}
+                  required
+                  label="Mobile Number"
+                />
+              </div>
+              <div className="col-md-6 mb-3">
+                <CFormInput
+                  type="text"
+                  placeholder="Enter department"
+                  value={newTeacher.department}
+                  onChange={(e) => setNewTeacher({ ...newTeacher, department: e.target.value })}
+                  required
+                  label="Department"
+                />
+              </div>
+              <div className="col-md-6 mb-3">
+                <CFormInput
+                  type="text"
+                  placeholder="Enter comments"
+                  value={newTeacher.comment}
+                  onChange={(e) => setNewTeacher({ ...newTeacher, comment: e.target.value })}
+                  label="Comments"
+                />
+              </div>
+              <div className="col-md-6 mb-3">
+                <label className="form-label">Subjects</label>
                 <SubjectsSelect
                   value={newTeacher.subject_ids}
                   onChange={(subject_ids) =>
@@ -232,13 +354,7 @@ const CreateTeacher = () => {
                         color="info"
                         size="sm"
                         className="me-2"
-                        onClick={() => {
-                          setEditModal({ show: true, teacher })
-                          setEditTeacherData({
-                            name: teacher.name,
-                            subject_ids: teacher.subjects?.map((s) => s._id) || [],
-                          })
-                        }}
+                        onClick={() => handleEditClick(teacher)}
                       >
                         Edit
                       </CButton>
@@ -262,21 +378,87 @@ const CreateTeacher = () => {
       <CModal visible={editModal.show} onClose={() => setEditModal({ show: false, teacher: null })}>
         <CModalHeader closeButton>Edit Teacher</CModalHeader>
         <CModalBody>
-          <CFormInput
-            type="text"
-            value={editTeacherData.name}
-            onChange={(e) => setEditTeacherData({ ...editTeacherData, name: e.target.value })}
-            className="mb-3"
-          />
-          <SubjectsSelect
-            value={editTeacherData.subject_ids}
-            onChange={(subject_ids) =>
-              setEditTeacherData({
-                ...editTeacherData,
-                subject_ids,
-              })
-            }
-          />
+          <div className="row">
+            <div className="col-12 mb-3">
+              <CFormInput
+                type="text"
+                value={editTeacherData.name}
+                onChange={(e) => setEditTeacherData({ ...editTeacherData, name: e.target.value })}
+                label="Name"
+                required
+              />
+            </div>
+            <div className="col-12 mb-3">
+              <CFormInput
+                type="email"
+                value={editTeacherData.email}
+                onChange={(e) => setEditTeacherData({ ...editTeacherData, email: e.target.value })}
+                label="Email"
+                required
+              />
+            </div>
+            <div className="col-12 mb-3">
+              <CFormInput
+                type="password"
+                value={editTeacherData.password}
+                onChange={(e) =>
+                  setEditTeacherData({ ...editTeacherData, password: e.target.value })
+                }
+                label="New Password (Leave empty to keep current)"
+                placeholder="Enter new password"
+              />
+            </div>
+            <div className="col-12 mb-3">
+              <CFormInput
+                type="date"
+                value={editTeacherData.dateOfBirth}
+                onChange={(e) =>
+                  setEditTeacherData({ ...editTeacherData, dateOfBirth: e.target.value })
+                }
+                label="Date of Birth"
+                required
+              />
+            </div>
+            <div className="col-12 mb-3">
+              <CFormInput
+                type="tel"
+                value={editTeacherData.mobileNumber}
+                onChange={(e) =>
+                  setEditTeacherData({ ...editTeacherData, mobileNumber: e.target.value })
+                }
+                label="Mobile Number"
+                required
+              />
+            </div>
+            <div className="col-12 mb-3">
+              <CFormInput
+                type="text"
+                value={editTeacherData.department}
+                onChange={(e) =>
+                  setEditTeacherData({ ...editTeacherData, department: e.target.value })
+                }
+                label="Department"
+                required
+              />
+            </div>
+            <div className="col-12 mb-3">
+              <CFormInput
+                type="text"
+                value={editTeacherData.comment}
+                onChange={(e) =>
+                  setEditTeacherData({ ...editTeacherData, comment: e.target.value })
+                }
+                label="Comments"
+              />
+            </div>
+            <div className="col-12 mb-3">
+              <label className="form-label">Subjects</label>
+              <SubjectsSelect
+                value={editTeacherData.subject_ids}
+                onChange={(subject_ids) => setEditTeacherData({ ...editTeacherData, subject_ids })}
+              />
+            </div>
+          </div>
         </CModalBody>
         <CModalFooter>
           <CButton color="secondary" onClick={() => setEditModal({ show: false, teacher: null })}>
@@ -288,7 +470,6 @@ const CreateTeacher = () => {
         </CModalFooter>
       </CModal>
 
-      {/* Delete Modal */}
       <CModal
         visible={deleteModal.show}
         onClose={() => setDeleteModal({ show: false, teacher: null })}
