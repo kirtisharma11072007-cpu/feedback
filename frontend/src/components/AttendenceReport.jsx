@@ -91,10 +91,10 @@ const AttendenceReport = () => {
       try {
         setLoading(true)
         const [branchRes, yearRes, divisionRes, institutionRes] = await Promise.all([
-          axios.get('http://localhost:5000/api/branches', getAuthHeaders()),
-          axios.get('http://localhost:5000/api/years', getAuthHeaders()),
-          axios.get('http://localhost:5000/api/divisions', getAuthHeaders()),
-          axios.get('http://localhost:5000/api/institution', getAuthHeaders()),
+          axios.get('/api/branches', getAuthHeaders()),
+          axios.get('/api/years', getAuthHeaders()),
+          axios.get('/api/divisions', getAuthHeaders()),
+          axios.get('/api/institution', getAuthHeaders()),
         ])
 
         setOptions({
@@ -125,7 +125,7 @@ const AttendenceReport = () => {
     e.preventDefault()
     try {
       setLoading(true)
-      const reportRes = await axios.get('http://localhost:5000/api/attendance/single-report', {
+      const reportRes = await axios.get('/api/attendance/single-report', {
         params: {
           startDate: formData.startDate,
           endDate: formData.endDate,

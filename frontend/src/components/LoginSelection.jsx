@@ -12,7 +12,7 @@ const LoginSelection = () => {
   useEffect(() => {
     const fetchInstitutionDetails = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/institution')
+        const response = await axios.get('/api/institution')
         setInstitution(response.data)
       } catch (error) {
         setError('Failed to load institution details')

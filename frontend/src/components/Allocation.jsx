@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import axios from 'axios'
+import axios from '../utils'
 import {
   CCard,
   CCardBody,
@@ -81,12 +81,12 @@ const AllocationForm = () => {
         setError(null)
         const [branchRes, subjectRes, teacherRes, batchRes, divisionRes, yearRes] =
           await Promise.all([
-            axios.get('http://localhost:5000/api/branches', getAuthHeaders()),
-            axios.get('http://localhost:5000/api/subjects', getAuthHeaders()),
-            axios.get('http://localhost:5000/api/registers/teachers', getAuthHeaders()),
-            axios.get('http://localhost:5000/api/batches', getAuthHeaders()),
-            axios.get('http://localhost:5000/api/divisions', getAuthHeaders()),
-            axios.get('http://localhost:5000/api/years', getAuthHeaders()),
+            axios.get('/api/branches', getAuthHeaders()),
+            axios.get('/api/subjects', getAuthHeaders()),
+            axios.get('/api/registers/teachers', getAuthHeaders()),
+            axios.get('/api/batches', getAuthHeaders()),
+            axios.get('/api/divisions', getAuthHeaders()),
+            axios.get('/api/years', getAuthHeaders()),
           ])
 
         if (
@@ -110,10 +110,7 @@ const AllocationForm = () => {
         })
 
         if (editMode) {
-          const allocationRes = await axios.get(
-            `http://localhost:5000/api/allocations/${id}`,
-            getAuthHeaders(),
-          )
+          const allocationRes = await axios.get(`/api/allocations/${id}`, getAuthHeaders())
           if (!allocationRes.data) {
             throw new Error('Failed to fetch allocation data')
           }
@@ -183,9 +180,7 @@ const AllocationForm = () => {
         hall: formData.hall || undefined,
       }
 
-      const url = editMode
-        ? `http://localhost:5000/api/allocations/${id}`
-        : 'http://localhost:5000/api/allocations'
+      const url = editMode ? `/api/allocations/${id}` : '/api/allocations'
 
       await axios({
         method: editMode ? 'put' : 'post',
@@ -388,11 +383,7 @@ const AllocationForm = () => {
 
           for (const allocation of validAllocations) {
             try {
-              await axios.post(
-                'http://localhost:5000/api/allocations',
-                allocation,
-                getAuthHeaders(),
-              )
+              await axios.post('/api/allocations', allocation, getAuthHeaders())
               successCount++
             } catch (error) {
               console.error('Error importing allocation:', error)

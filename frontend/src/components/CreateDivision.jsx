@@ -47,7 +47,7 @@ const CreateDivision = () => {
       setLoading(true)
       setError(null)
       try {
-        const response = await axios.get('http://localhost:5000/api/divisions', getAuthHeaders())
+        const response = await axios.get('/api/divisions', getAuthHeaders())
         const sortedDivisions = response.data.sort((a, b) => a.name.localeCompare(b.name))
         setDivisions(sortedDivisions)
       } catch (error) {
@@ -86,7 +86,7 @@ const CreateDivision = () => {
       }
 
       const response = await axios.post(
-        'http://localhost:5000/api/divisions',
+        '/api/divisions',
         {
           name: newDivision.trim(),
           adminId: localStorage.getItem('adminId'),
@@ -119,7 +119,7 @@ const CreateDivision = () => {
     try {
       const headers = getAuthHeaders()
       const response = await axios.put(
-        `http://localhost:5000/api/divisions/${editModal.division._id}`,
+        `/api/divisions/${editModal.division._id}`,
         { name: editDivisionName },
         headers,
       )
@@ -141,7 +141,7 @@ const CreateDivision = () => {
   const handleDelete = async () => {
     try {
       const headers = getAuthHeaders()
-      await axios.delete(`http://localhost:5000/api/divisions/${deleteModal.division._id}`, headers)
+      await axios.delete(`/api/divisions/${deleteModal.division._id}`, headers)
       setDivisions(divisions.filter((d) => d._id !== deleteModal.division._id))
       setDeleteModal({ show: false, division: null })
       toast.success('Division deleted successfully')

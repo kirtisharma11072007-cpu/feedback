@@ -38,7 +38,7 @@ const SuggestionsReport = () => {
       try {
         setLoading(true)
         const response = await axios.get(
-          'http://localhost:5000/api/feedbacks/suggestions',
+          '/api/feedbacks/suggestions',
           getAuthHeaders()
         )
         // Sort suggestions by roll number
@@ -61,7 +61,7 @@ const SuggestionsReport = () => {
     const fetchInstitution = async () => {
       try {
         const response = await axios.get(
-          'http://localhost:5000/api/institution',
+          '/api/institution',
           getAuthHeaders()
         )
         setInstitution(response.data)

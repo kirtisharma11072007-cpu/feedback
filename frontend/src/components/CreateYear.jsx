@@ -45,7 +45,7 @@ const CreateYear = () => {
     const fetchYears = async () => {
       setLoading(true)
       try {
-        const response = await axios.get('http://localhost:5000/api/years', getAuthHeaders())
+        const response = await axios.get('/api/years', getAuthHeaders())
         const sortedYears = response.data.sort((a, b) => a.name.localeCompare(b.name))
         setYears(sortedYears)
       } catch (error) {
@@ -70,7 +70,7 @@ const CreateYear = () => {
     setIsSubmitting(true)
     try {
       const response = await axios.post(
-        'http://localhost:5000/api/years',
+        '/api/years',
         { name: newYear },
         getAuthHeaders()
       )
@@ -95,7 +95,7 @@ const CreateYear = () => {
   const handleEdit = async () => {
     try {
       const response = await axios.put(
-        `http://localhost:5000/api/years/${editModal.year._id}`,
+        `/api/years/${editModal.year._id}`,
         { name: editYearName },
         getAuthHeaders()
       )
@@ -113,7 +113,7 @@ const CreateYear = () => {
   const handleDelete = async () => {
     try {
       await axios.delete(
-        `http://localhost:5000/api/years/${deleteModal.year._id}`,
+        `/api/years/${deleteModal.year._id}`,
         getAuthHeaders()
       )
       setYears(years.filter((y) => y._id !== deleteModal.year._id))

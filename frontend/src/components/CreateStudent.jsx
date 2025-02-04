@@ -180,7 +180,7 @@ const CreateStudent = () => {
   // Add useEffect to fetch mentors
   useEffect(() => {
     const fetchMentors = async () => {
-      const data = await makeAuthenticatedRequest('http://localhost:5000/api/registers/teachers')
+      const data = await makeAuthenticatedRequest('/api/registers/teachers')
       if (data) {
         setMentors(data)
       }
@@ -191,7 +191,7 @@ const CreateStudent = () => {
   // Update the useEffect that fetches subjects to sort them by type
   useEffect(() => {
     const fetchSubjects = async () => {
-      const data = await makeAuthenticatedRequest('http://localhost:5000/api/subjects')
+      const data = await makeAuthenticatedRequest('/api/subjects')
       if (data) {
         // Filter subjects by type
         const mainSubjects = data.filter(subject => subject.type === 'main')
@@ -208,7 +208,7 @@ const CreateStudent = () => {
   // Add new useEffect hooks to fetch data
   useEffect(() => {
     const fetchBranches = async () => {
-      const data = await makeAuthenticatedRequest('http://localhost:5000/api/branches')
+      const data = await makeAuthenticatedRequest('/api/branches')
       if (data) {
         setBranchOptions(
           data.map((branch) => ({
@@ -223,7 +223,7 @@ const CreateStudent = () => {
 
   useEffect(() => {
     const fetchDivisions = async () => {
-      const data = await makeAuthenticatedRequest('http://localhost:5000/api/divisions')
+      const data = await makeAuthenticatedRequest('/api/divisions')
       if (data) {
         setDivisionOptions(
           data.map((division) => ({
@@ -239,7 +239,7 @@ const CreateStudent = () => {
   useEffect(() => {
     const fetchBatches = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/batches', getAuthHeaders())
+        const response = await axios.get('/api/batches', getAuthHeaders())
         setBatchOptions(
           response.data.map((batch) => ({
             value: batch._id,
@@ -256,7 +256,7 @@ const CreateStudent = () => {
 
   useEffect(() => {
     const fetchYears = async () => {
-      const data = await makeAuthenticatedRequest('http://localhost:5000/api/years')
+      const data = await makeAuthenticatedRequest('/api/years')
       if (data) {
         setYearOptions(
           data.map((year) => ({
@@ -274,7 +274,7 @@ const CreateStudent = () => {
       try {
         console.log('Starting to fetch designations...');
         const response = await axios.get(
-          'http://localhost:5000/api/designations',
+          '/api/designations',
           getAuthHeaders()
         );
         console.log('Raw designation data:', response.data);
@@ -329,7 +329,7 @@ const CreateStudent = () => {
       studentData.smsNumber = [studentData.mobileNumber];
 
       const response = await axios.post(
-        "http://localhost:5000/api/student-registration/register",
+        "/api/student-registration/register",
         studentData,
         getAuthHeaders()
       );
@@ -541,7 +541,7 @@ const CreateStudent = () => {
     try {
       // Update to use the correct endpoint
       const response = await axios.get(
-        `http://localhost:5000/api/student-registration/check-username/${username}`,
+        `/api/student-registration/check-username/${username}`,
         getAuthHeaders()
       );
 
@@ -607,7 +607,7 @@ const CreateStudent = () => {
       formData.append('file', selectedFile);
 
       const response = await axios.post(
-        'http://localhost:5000/api/student-registration/import',
+        '/api/student-registration/import',
         formData,
         {
           headers: {

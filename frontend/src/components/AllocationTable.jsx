@@ -71,7 +71,7 @@ const AllocationTable = () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await axios.get('http://localhost:5000/api/allocations', getAuthHeaders())
+      const response = await axios.get('/api/allocations', getAuthHeaders())
       if (!response.data) {
         throw new Error('No data received from server')
       }
@@ -95,12 +95,12 @@ const AllocationTable = () => {
     try {
       const [branchRes, subjectRes, teacherRes, batchRes, divisionRes, yearRes] = await Promise.all(
         [
-          axios.get('http://localhost:5000/api/branches', getAuthHeaders()),
-          axios.get('http://localhost:5000/api/subjects', getAuthHeaders()),
-          axios.get('http://localhost:5000/api/registers/teachers', getAuthHeaders()),
-          axios.get('http://localhost:5000/api/batches', getAuthHeaders()),
-          axios.get('http://localhost:5000/api/divisions', getAuthHeaders()),
-          axios.get('http://localhost:5000/api/years', getAuthHeaders()),
+          axios.get('/api/branches', getAuthHeaders()),
+          axios.get('/api/subjects', getAuthHeaders()),
+          axios.get('/api/registers/teachers', getAuthHeaders()),
+          axios.get('/api/batches', getAuthHeaders()),
+          axios.get('/api/divisions', getAuthHeaders()),
+          axios.get('/api/years', getAuthHeaders()),
         ],
       )
 
@@ -127,7 +127,7 @@ const AllocationTable = () => {
     const fetchInstitution = async () => {
       try {
         const headers = getAuthHeaders()
-        const response = await axios.get('http://localhost:5000/api/institution', headers)
+        const response = await axios.get('/api/institution', headers)
         if (!response.data) {
           throw new Error('Invalid institution data received')
         }
@@ -219,7 +219,7 @@ const AllocationTable = () => {
       )
 
       const response = await axios.put(
-        `http://localhost:5000/api/allocations/${editModal.allocation._id}`,
+        `/api/allocations/${editModal.allocation._id}`,
         payload,
         getAuthHeaders(),
       )
@@ -239,7 +239,7 @@ const AllocationTable = () => {
 
   const handleDelete = async (id) => {
     try {
-      await axios.delete(`http://localhost:5000/api/allocations/${id}`, getAuthHeaders())
+      await axios.delete(`/api/allocations/${id}`, getAuthHeaders())
       toast.success('Allocation deleted successfully')
       setDeleteModal({ show: false, id: null })
       fetchAllocations()

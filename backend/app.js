@@ -42,7 +42,7 @@ app.use(cors({
 }));
 
 app.use('/api/allocations', allocationRoutes);
-app.use("/admin", adminRoutes);
+app.use("/api/admin", adminRoutes);
 app.use('/api/registers', registerRoutes);
 app.use('/api/subjects', subjectRoutes);
 app.use('/api/feedbacks', feedbackRoutes);

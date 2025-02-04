@@ -72,9 +72,9 @@ const CreateAttendence = () => {
       try {
         setLoading(true)
         const [branchRes, yearRes, divisionRes] = await Promise.all([
-          axios.get('http://localhost:5000/api/branches', getAuthHeaders()),
-          axios.get('http://localhost:5000/api/years', getAuthHeaders()),
-          axios.get('http://localhost:5000/api/divisions', getAuthHeaders()),
+          axios.get('/api/branches', getAuthHeaders()),
+          axios.get('/api/years', getAuthHeaders()),
+          axios.get('/api/divisions', getAuthHeaders()),
         ])
 
         setOptions({
@@ -115,7 +115,7 @@ const CreateAttendence = () => {
         date: formData.date,
       }
 
-      const response = await axios.get('http://localhost:5000/api/attendance/allocations', {
+      const response = await axios.get('/api/attendance/allocations', {
         ...headers,
         params: queryParams,
       })
@@ -163,7 +163,7 @@ const CreateAttendence = () => {
       const headers = getAuthHeaders()
       if (!headers) return
 
-      const response = await axios.get('http://localhost:5000/api/attendance/students', {
+      const response = await axios.get('/api/attendance/students', {
         ...headers,
         params: {
           branch_id: formData.branch,
@@ -268,7 +268,7 @@ const CreateAttendence = () => {
           endTime: selectedAllocationDetails.endTime,
         }
 
-        await axios.post('http://localhost:5000/api/conducted-classes', conductedClassData, headers)
+        await axios.post('/api/conducted-classes', conductedClassData, headers)
 
         toast.success('Attendance marked successfully')
         setShowSubmitConfirmation(false)

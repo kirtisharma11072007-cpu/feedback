@@ -66,7 +66,7 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
         const headers = getAuthHeaders()
         if (!headers) return
 
-        const response = await axios.get('http://localhost:5000/api/examcategory', headers)
+        const response = await axios.get('/api/examcategory', headers)
         setExamCategories(response.data)
       } catch (error) {
         console.error('Error fetching exam categories:', error)
@@ -93,7 +93,7 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
       const headers = getAuthHeaders()
       if (!headers) return
 
-      const response = await axios.get('http://localhost:5000/api/attendance/student-report', {
+      const response = await axios.get('/api/attendance/student-report', {
         ...headers,
         params: {
           startDate: progressState.dateRange.startDate,
@@ -133,7 +133,7 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
       const headers = getAuthHeaders()
       if (!headers) return
 
-      const response = await axios.get('http://localhost:5000/api/marks/subject', {
+      const response = await axios.get('/api/marks/subject', {
         ...headers,
         params: {
           examcategory: progressState.examCategory,
@@ -763,7 +763,7 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
     const fetchMentors = async () => {
       try {
         const response = await axios.get(
-          'http://localhost:5000/api/registers/teachers',
+          '/api/registers/teachers',
           getAuthHeaders(),
         )
         setMentors(response.data)
@@ -779,7 +779,7 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
   useEffect(() => {
     const fetchSubjects = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/subjects', getAuthHeaders())
+        const response = await axios.get('/api/subjects', getAuthHeaders())
         const mainSubjects = response.data
           .filter((s) => s.type === 'main')
           .map((s) => ({ value: s._id, label: s.name }))
@@ -855,7 +855,7 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
       }
 
       const response = await axios.put(
-        `http://localhost:5000/api/student-registration/update/${student._id}`,
+        `/api/student-registration/update/${student._id}`,
         updateData,
         getAuthHeaders(),
       )
@@ -1530,7 +1530,7 @@ const StudentSearch = () => {
         }
 
         const response = await axios.get(
-          `http://localhost:5000/api/student-registration/search?${queryParams}`,
+          `/api/student-registration/search?${queryParams}`,
           headers,
         )
 
@@ -1582,11 +1582,11 @@ const StudentSearch = () => {
 
         const [branchesRes, yearsRes, divisionsRes, batchesRes, designationsRes] =
           await Promise.all([
-            axios.get('http://localhost:5000/api/branches', headers),
-            axios.get('http://localhost:5000/api/years', headers),
-            axios.get('http://localhost:5000/api/divisions', headers),
-            axios.get('http://localhost:5000/api/batches', headers),
-            axios.get('http://localhost:5000/api/designations', headers), // Add designations fetch
+            axios.get('/api/branches', headers),
+            axios.get('/api/years', headers),
+            axios.get('/api/divisions', headers),
+            axios.get('/api/batches', headers),
+            axios.get('/api/designations', headers), // Add designations fetch
           ])
 
         setOptions({
@@ -1608,7 +1608,7 @@ const StudentSearch = () => {
   useEffect(() => {
     const fetchInstitution = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/institution', getAuthHeaders())
+        const response = await axios.get('/api/institution', getAuthHeaders())
         setInstitution(response.data)
       } catch (error) {
         console.error('Error fetching institution:', error)
@@ -1649,7 +1649,7 @@ const StudentSearch = () => {
       const headers = getAuthHeaders()
       if (!headers) return
 
-      await axios.delete(`http://localhost:5000/api/student-registration/${studentId}`, headers)
+      await axios.delete(`/api/student-registration/${studentId}`, headers)
 
       toast.success('Student deleted successfully')
       // Refresh the search results
@@ -1784,7 +1784,7 @@ const StudentSearch = () => {
   //     const headers = getAuthHeaders()
   //     if (!headers) return
 
-  //     const response = await axios.get('http://localhost:5000/api/attendance/student-report', {
+  //     const response = await axios.get('/api/attendance/student-report', {
   //       ...headers,
   //       params: {
   //         startDate: progressModal.dateRange.startDate,

@@ -75,12 +75,12 @@ const FacultyFeedbackView = () => {
 
         const [facultyRes, branchRes, subjectRes, divisionRes, yearRes, batchRes] =
           await Promise.all([
-            axios.get('http://localhost:5000/api/registers/teachers', headers),
-            axios.get('http://localhost:5000/api/branches', headers),
-            axios.get('http://localhost:5000/api/subjects', headers),
-            axios.get('http://localhost:5000/api/divisions', headers),
-            axios.get('http://localhost:5000/api/years', headers),
-            axios.get('http://localhost:5000/api/batches', headers),
+            axios.get('/api/registers/teachers', headers),
+            axios.get('/api/branches', headers),
+            axios.get('/api/subjects', headers),
+            axios.get('/api/divisions', headers),
+            axios.get('/api/years', headers),
+            axios.get('/api/batches', headers),
           ])
 
         // Validate responses
@@ -121,7 +121,7 @@ const FacultyFeedbackView = () => {
     const fetchInstitution = async () => {
       try {
         const headers = getAuthHeaders()
-        const response = await axios.get('http://localhost:5000/api/institution', headers)
+        const response = await axios.get('/api/institution', headers)
         if (!response.data) {
           throw new Error('Invalid institution data received')
         }
@@ -183,7 +183,7 @@ const FacultyFeedbackView = () => {
       const headers = getAuthHeaders()
       const params = new URLSearchParams(filterData)
       const response = await axios.get(
-        `http://localhost:5000/api/feedbacks/statistics?${params}`,
+        `/api/feedbacks/statistics?${params}`,
         headers
       )
 

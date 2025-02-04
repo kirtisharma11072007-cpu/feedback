@@ -74,7 +74,7 @@ const StudentDetails = () => {
   useEffect(() => {
     const fetchInstitution = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/institution')
+        const response = await axios.get('/api/institution')
         setInstitution(response.data)
       } catch (error) {
         console.error('Error fetching institution:', error)

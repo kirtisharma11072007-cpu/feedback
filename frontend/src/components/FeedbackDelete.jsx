@@ -53,9 +53,9 @@ const FeedbackDelete = () => {
       try {
         setLoading(true)
         const [branchRes, yearRes, divisionRes] = await Promise.all([
-          axios.get('http://localhost:5000/api/branches', getAuthHeaders()),
-          axios.get('http://localhost:5000/api/years', getAuthHeaders()),
-          axios.get('http://localhost:5000/api/divisions', getAuthHeaders()),
+          axios.get('/api/branches', getAuthHeaders()),
+          axios.get('/api/years', getAuthHeaders()),
+          axios.get('/api/divisions', getAuthHeaders()),
         ])
 
         setOptions({
@@ -95,7 +95,7 @@ const FeedbackDelete = () => {
 
     try {
       setLoading(true)
-      const response = await axios.get('http://localhost:5000/api/feedbacks', {
+      const response = await axios.get('/api/feedbacks', {
         ...getAuthHeaders(),
         params: {
           branch_id: filters.branch,
@@ -138,7 +138,7 @@ const FeedbackDelete = () => {
     try {
       await Promise.all(
         group.feedbacks.map((id) =>
-          axios.delete(`http://localhost:5000/api/feedbacks/${id}`, getAuthHeaders())
+          axios.delete(`/api/feedbacks/${id}`, getAuthHeaders())
         ),
       )
 

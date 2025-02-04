@@ -41,7 +41,7 @@ const CreateBranch = () => {
   useEffect(() => {
     const fetchBranches = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/branches', getAuthHeaders())
+        const response = await axios.get('/api/branches', getAuthHeaders())
         const sortedBranches = response.data.sort((a, b) => a.name.localeCompare(b.name))
         setBranches(sortedBranches)
       } catch (error) {
@@ -77,7 +77,7 @@ const CreateBranch = () => {
       }
 
       const response = await axios.post(
-        'http://localhost:5000/api/branches',
+        '/api/branches',
         {
           name: newBranch.trim(),
           adminId: localStorage.getItem('adminId')
@@ -108,7 +108,7 @@ const CreateBranch = () => {
   const handleEdit = async () => {
     try {
       const response = await axios.put(
-        `http://localhost:5000/api/branches/${editModal.branch._id}`,
+        `/api/branches/${editModal.branch._id}`,
         {
           name: editBranchName
         },
@@ -128,7 +128,7 @@ const CreateBranch = () => {
 
   const handleDelete = async () => {
     try {
-      await axios.delete(`http://localhost:5000/api/branches/${deleteModal.branch._id}`, getAuthHeaders())
+      await axios.delete(`/api/branches/${deleteModal.branch._id}`, getAuthHeaders())
       setBranches(branches.filter((b) => b._id !== deleteModal.branch._id))
       setDeleteModal({ show: false, branch: null })
       toast.success('Branch deleted successfully')

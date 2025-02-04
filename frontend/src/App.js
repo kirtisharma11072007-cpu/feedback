@@ -3,7 +3,7 @@ import { BrowserRouter, Route, Routes, Navigate, createRoutesFromElements } from
 import { useSelector } from 'react-redux'
 import { useAuth } from './components/StudentContext'
 
-import { CSpinner, useColorModes } from '@coreui/react'
+import { useColorModes } from '@coreui/react'
 import './scss/style.scss'
 
 import './scss/examples.scss'
@@ -21,7 +21,6 @@ const StudentForm = React.lazy(() => import('./components/StudentDetails'))
 const SubjectSelection = React.lazy(() => import('./components/SubjectSelection'))
 const ThankYouPage = React.lazy(() => import('./components/Thankyou'))
 
-// Add a loading component
 const loading = (
   <div className="pt-3 text-center">
     <div className="sk-spinner sk-spinner-pulse"></div>

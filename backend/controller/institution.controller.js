@@ -5,7 +5,7 @@ import fs from 'fs';
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    const uploadPath = path.join(process.cwd(), '..', 'frontend', 'src', 'assets', 'custom');
+    const uploadPath = path.join(process.cwd(), '..', 'frontend', 'public', 'assets', 'custom');
     if (!fs.existsSync(uploadPath)) {
       fs.mkdirSync(uploadPath, { recursive: true });
     }

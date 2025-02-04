@@ -40,7 +40,7 @@ const CreateBatch = () => {
   useEffect(() => {
     const fetchBatches = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/batches')
+        const response = await axios.get('/api/batches')
         const sortedBatches = response.data.sort((a, b) => {
           const splitBatchName = (name) => {
             const match = name.match(/^([A-Za-z]+)(\d+)$/)
@@ -81,7 +81,7 @@ const CreateBatch = () => {
     setIsSubmitting(true)
     try {
       const response = await axios.post(
-        'http://localhost:5000/api/batches',
+        '/api/batches',
         { name: newBatch.toUpperCase() },
         getAuthHeaders(),
       )
@@ -103,7 +103,7 @@ const CreateBatch = () => {
 
     try {
       const response = await axios.put(
-        `http://localhost:5000/api/batches/${editModal.batch._id}`,
+        `/api/batches/${editModal.batch._id}`,
         { name: editBatchName.toUpperCase() },
         getAuthHeaders(),
       )
@@ -121,7 +121,7 @@ const CreateBatch = () => {
   const handleDelete = async () => {
     try {
       await axios.delete(
-        `http://localhost:5000/api/batches/${deleteModal.batch._id}`,
+        `/api/batches/${deleteModal.batch._id}`,
         getAuthHeaders(),
       )
       setBatches(batches.filter((b) => b._id !== deleteModal.batch._id))

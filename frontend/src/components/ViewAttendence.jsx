@@ -23,7 +23,7 @@ import {
   CFormCheck,
   CFormTextarea,
 } from '@coreui/react'
-import axios from 'axios'
+import axios from '../utils'
 import { toast } from 'react-toastify'
 
 const ViewAttendence = () => {
@@ -62,9 +62,9 @@ const ViewAttendence = () => {
       try {
         setLoading(true)
         const [branchRes, yearRes, divisionRes] = await Promise.all([
-          axios.get('http://localhost:5000/api/branches', getAuthHeaders()),
-          axios.get('http://localhost:5000/api/years', getAuthHeaders()),
-          axios.get('http://localhost:5000/api/divisions', getAuthHeaders()),
+          axios.get('/api/branches', getAuthHeaders()),
+          axios.get('/api/years', getAuthHeaders()),
+          axios.get('/api/divisions', getAuthHeaders()),
         ])
 
         setOptions({
@@ -112,7 +112,7 @@ const ViewAttendence = () => {
         endDate: endDate.toISOString(),
       }
 
-      const response = await axios.get('http://localhost:5000/api/conducted-classes', {
+      const response = await axios.get('/api/conducted-classes', {
         ...getAuthHeaders(),
         params: queryParams,
       })
@@ -135,10 +135,7 @@ const ViewAttendence = () => {
 
   const handleDelete = async () => {
     try {
-      await axios.delete(
-        `http://localhost:5000/api/conducted-classes/${deleteModal.classId}`,
-        getAuthHeaders(),
-      )
+      await axios.delete(`/api/conducted-classes/${deleteModal.classId}`, getAuthHeaders())
       toast.success('Class deleted successfully')
       fetchConductedClasses()
     } catch (error) {
@@ -151,7 +148,7 @@ const ViewAttendence = () => {
   const handleEdit = async (classData) => {
     try {
       const [studentsResponse, absentResponse] = await Promise.all([
-        axios.get('http://localhost:5000/api/attendance/students', {
+        axios.get('/api/attendance/students', {
           ...getAuthHeaders(),
           params: {
             branch_id: classData.branch_id._id,
@@ -161,7 +158,7 @@ const ViewAttendence = () => {
             batch_id: classData.batch_id?._id,
           },
         }),
-        axios.get('http://localhost:5000/api/absent', {
+        axios.get('/api/absent', {
           ...getAuthHeaders(),
           params: {
             conducted_class_id: classData._id,
@@ -241,7 +238,7 @@ const ViewAttendence = () => {
       }
 
       await axios.put(
-        `http://localhost:5000/api/conducted-classes/${selectedClassDetails._id}`,
+        `/api/conducted-classes/${selectedClassDetails._id}`,
         updateData,
         getAuthHeaders(),
       )
@@ -319,7 +316,7 @@ const ViewAttendence = () => {
   const handleView = async (classId) => {
     try {
       const response = await axios.get(
-        `http://localhost:5000/api/conducted-classes/${classId}/attendance`,
+        `/api/conducted-classes/${classId}/attendance`,
         getAuthHeaders(),
       )
       setViewAttendanceData(response.data)

@@ -24,7 +24,7 @@ const SubjectSelection = () => {
     const fetchSubjects = async () => {
       setLoading(true)
       try {
-        const response = await axios.get('http://localhost:5000/api/subjects')
+        const response = await axios.get('/api/subjects')
         if (response.data && Array.isArray(response.data)) {
           const sortedSubjects = response.data.sort((a, b) => a.name.localeCompare(b.name))
           setSubjects(sortedSubjects)
@@ -46,7 +46,7 @@ const SubjectSelection = () => {
   useEffect(() => {
     const fetchInstitution = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/institution')
+        const response = await axios.get('/api/institution')
         setInstitution(response.data)
       } catch (error) {
         console.error('Error fetching institution:', error)
@@ -110,11 +110,11 @@ const SubjectSelection = () => {
 
       if (studentDetails._id) {
         response = await axios.put(
-          `http://localhost:5000/api/registers/students/${studentDetails._id}/subjects`,
+          `/api/registers/students/${studentDetails._id}/subjects`,
           { subjects: studentData.subjects },
         )
       } else {
-        response = await axios.post('http://localhost:5000/api/registers/students', studentData)
+        response = await axios.post('/api/registers/students', studentData)
       }
 
       if (response.status === 200 || response.status === 201) {

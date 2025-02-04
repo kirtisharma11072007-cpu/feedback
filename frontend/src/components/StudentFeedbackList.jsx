@@ -45,12 +45,12 @@ const StudentFeedbackList = () => {
       try {
         const [branchRes, yearRes, divisionRes, institutionRes, subjectsRes, batchRes] =
           await Promise.all([
-            axios.get('http://localhost:5000/api/branches'),
-            axios.get('http://localhost:5000/api/years'),
-            axios.get('http://localhost:5000/api/divisions'),
-            axios.get('http://localhost:5000/api/institution'),
-            axios.get('http://localhost:5000/api/subjects'),
-            axios.get('http://localhost:5000/api/batches'),
+            axios.get('/api/branches'),
+            axios.get('/api/years'),
+            axios.get('/api/divisions'),
+            axios.get('/api/institution'),
+            axios.get('/api/subjects'),
+            axios.get('/api/batches'),
           ])
 
         setOptions({
@@ -79,7 +79,7 @@ const StudentFeedbackList = () => {
           return
         }
 
-        const response = await axios.get('http://localhost:5000/api/feedbacks', {
+        const response = await axios.get('/api/feedbacks', {
           params: {
             branch_id: filters.branch,
             year_id: filters.year,
@@ -145,7 +145,7 @@ const StudentFeedbackList = () => {
 
   const handleDelete = async (id) => {
     try {
-      await axios.delete(`http://localhost:5000/api/feedbacks/${id}`)
+      await axios.delete(`/api/feedbacks/${id}`)
       setFeedbacks(feedbacks.filter((f) => f._id !== id))
       toast.success('Feedback deleted successfully')
       setDeleteModal({ show: false, id: null })

@@ -65,7 +65,7 @@ const CreateSubject = () => {
   useEffect(() => {
     const fetchSubjects = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/subjects', getAuthHeaders())
+        const response = await axios.get('/api/subjects', getAuthHeaders())
         const sortedSubjects = response.data.sort((a, b) => a.name.localeCompare(b.name))
         setSubjects(sortedSubjects)
       } catch (error) {
@@ -105,7 +105,7 @@ const CreateSubject = () => {
       }
 
       const response = await axios.post(
-        'http://localhost:5000/api/subjects',
+        '/api/subjects',
         {
           ...newSubject,
           name: newSubject.name.trim(),
@@ -148,7 +148,7 @@ const CreateSubject = () => {
   const handleEdit = async () => {
     try {
       const response = await axios.put(
-        `http://localhost:5000/api/subjects/${editModal.subject._id}`,
+        `/api/subjects/${editModal.subject._id}`,
         {
           ...editSubjectData,
           name: editSubjectData.name.trim(),
@@ -169,7 +169,7 @@ const CreateSubject = () => {
   const handleDelete = async () => {
     try {
       await axios.delete(
-        `http://localhost:5000/api/subjects/${deleteModal.subject._id}`,
+        `/api/subjects/${deleteModal.subject._id}`,
         getAuthHeaders(),
       )
       setSubjects(subjects.filter((s) => s._id !== deleteModal.subject._id))

@@ -54,7 +54,7 @@ const CreateQuestion = () => {
       setLoading(true)
       setError(null)
       try {
-        const response = await axios.get('http://localhost:5000/api/questions', getAuthHeaders())
+        const response = await axios.get('/api/questions', getAuthHeaders())
         const sortedQuestions = response.data.sort((a, b) =>
           a.question_text.localeCompare(b.question_text),
         )
@@ -86,7 +86,7 @@ const CreateQuestion = () => {
     try {
       const headers = getAuthHeaders()
       const response = await axios.post(
-        'http://localhost:5000/api/questions',
+        '/api/questions',
         {
           question_text: newQuestion.trim(),
           adminId: localStorage.getItem('adminId'),
@@ -118,7 +118,7 @@ const CreateQuestion = () => {
   const handleEdit = async () => {
     try {
       const response = await axios.put(
-        `http://localhost:5000/api/questions/${editModal.question._id}`,
+        `/api/questions/${editModal.question._id}`,
         { question_text: editQuestionText },
         getAuthHeaders(),
       )
@@ -141,7 +141,7 @@ const CreateQuestion = () => {
   const handleDelete = async () => {
     try {
       await axios.delete(
-        `http://localhost:5000/api/questions/${deleteModal.question._id}`,
+        `/api/questions/${deleteModal.question._id}`,
         getAuthHeaders(),
       )
       setQuestions(questions.filter((q) => q._id !== deleteModal.question._id))

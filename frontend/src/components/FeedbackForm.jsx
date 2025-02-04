@@ -29,7 +29,7 @@ const FeedbackForm = () => {
     const fetchQuestions = async () => {
       try {
         setLoading(true)
-        const response = await axios.get('http://localhost:5000/api/questions')
+        const response = await axios.get('/api/questions')
         if (response.data && response.data.length > 0) {
           setQuestions(response.data)
         } else {
@@ -51,7 +51,7 @@ const FeedbackForm = () => {
       try {
         setLoading(true)
         const response = await axios.get(
-          'http://localhost:5000/api/registers/teachers',
+          '/api/registers/teachers',
           getAuthHeaders(),
         )
         if (!response.data) {
@@ -91,7 +91,7 @@ const FeedbackForm = () => {
   useEffect(() => {
     const fetchInstitution = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/institution')
+        const response = await axios.get('/api/institution')
         setInstitution(response.data)
       } catch (error) {
         console.error('Error fetching institution:', error)
@@ -142,7 +142,7 @@ const FeedbackForm = () => {
         },
       }
 
-      const response = await axios.post('http://localhost:5000/api/feedbacks', requestData, {
+      const response = await axios.post('/api/feedbacks', requestData, {
         headers: {
           'Content-Type': 'application/json',
         },

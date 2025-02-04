@@ -59,8 +59,8 @@ const CreateTeacher = () => {
     const fetchData = async () => {
       try {
         const [teachersRes, subjectsRes] = await Promise.all([
-          axios.get('http://localhost:5000/api/registers/teachers', getAuthHeaders()),
-          axios.get('http://localhost:5000/api/subjects', getAuthHeaders()),
+          axios.get('/api/registers/teachers', getAuthHeaders()),
+          axios.get('/api/subjects', getAuthHeaders()),
         ])
         setTeachers(teachersRes.data)
         setSubjects(subjectsRes.data)
@@ -88,7 +88,7 @@ const CreateTeacher = () => {
       }
 
       const response = await axios.post(
-        'http://localhost:5000/api/registers/teachers',
+        '/api/registers/teachers',
         {
           name: newTeacher.name.trim(),
           subject_ids: newTeacher.subject_ids,
@@ -109,7 +109,7 @@ const CreateTeacher = () => {
   const handleEdit = async () => {
     try {
       const response = await axios.put(
-        `http://localhost:5000/api/registers/teachers/${editModal.teacher._id}`,
+        `/api/registers/teachers/${editModal.teacher._id}`,
         editTeacherData,
         getAuthHeaders(),
       )
@@ -127,7 +127,7 @@ const CreateTeacher = () => {
   const handleDelete = async () => {
     try {
       await axios.delete(
-        `http://localhost:5000/api/registers/teachers/${deleteModal.teacher._id}`,
+        `/api/registers/teachers/${deleteModal.teacher._id}`,
         getAuthHeaders(),
       )
       setTeachers(teachers.filter((t) => t._id !== deleteModal.teacher._id))

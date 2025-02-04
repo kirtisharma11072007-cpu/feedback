@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from './StudentContext.jsx'
-import axios from '../utils.js' // Update this import to use the configured axios instance
+import axios from '../utils'
 import { Link } from 'react-router-dom'
 import {
   CButton,
@@ -41,7 +41,7 @@ const Login = () => {
     }
 
     try {
-      const response = await axios.post('/admin/login', {
+      const response = await axios.post('/api/admin/login', {
         email: email,
         password: password,
       })
