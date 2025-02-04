@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { Student, Teacher } from "../models/Registers.model.js";
 import { initializeMetadata, updateDocumentMetadata } from "./metadata.controller.js";
 import Designation from "../models/Designation.model.js"
+import bcrypt from 'bcrypt';
 
 export const createRegister = async (req, res) => {
     try {
@@ -62,40 +63,63 @@ export const createTeacher = async (req, res) => {
       return res.status(401).json({ message: 'User ID is required for metadata' });
     }
 
-    const { name, subject_ids, designation_id } = req.body;
+    const {
+      name,
+      email,
+      password,
+      dateOfBirth,
+      mobileNumber,
+      department,
+      comment,
+      subject_ids
+    } = req.body;
 
-    // Validate designation_id if provided
-    if (designation_id) {
-      const designation = await Designation.findOne({ 
-        _id: designation_id,
-        is_deleted: false 
-      });
-      if (!designation) {
-        return res.status(400).json({ message: "Invalid designation_id" });
-      }
+    // Validate required fields
+    if (!name || !email || !password || !dateOfBirth || !mobileNumber || !department) {
+      return res.status(400).json({ message: 'Missing required fields' });
+    }
+
+    const facultyDesignation = await Designation.findOne({
+      name: "Faculty",
+      is_deleted: false,
+      is_disabled: false
+    });
+
+    if (!facultyDesignation) {
+      return res.status(500).json({ message: 'Faculty designation not found in system' });
     }
 
     const metadata = initializeMetadata(req);
 
     const newTeacher = new Teacher({
       name,
+      email,
+      password,
+      dateOfBirth,
+      mobileNumber,
+      department,
+      comment,
       subject_ids: subject_ids.map(id => new mongoose.Types.ObjectId(id)),
-      designation_id: designation_id ? new mongoose.Types.ObjectId(designation_id) : new mongoose.Types.ObjectId('6774deee7bac06f6a9775800'),
-      metadata, // Add metadata here
+      designation_id: facultyDesignation._id, // Use faculty designation
+      metadata,
       is_disabled: false,
       is_deleted: false
     });
 
     await newTeacher.save();
-    
+
     const populatedTeacher = await Teacher.findById(newTeacher._id)
       .populate('subject_ids', 'name subjects_abbr')
       .populate('designation_id', 'name');
-    
-    res.status(201).json(populatedTeacher);
+
+    return res.status(201).json(populatedTeacher);
+
   } catch (err) {
-    console.error('Error creating teacher:', err);
-    res.status(500).json({ error: err.message });
+    console.error('Error in createTeacher:', err);
+    return res.status(500).json({ 
+      message: 'Error creating teacher', 
+      error: err.message || 'Internal server error'
+    });
   }
 };
 
@@ -133,16 +157,40 @@ export const updateRegister = async (req, res) => {
             return res.status(404).json({ error: "Teacher not found" });
         }
 
+        const {
+            name,
+            email,
+            dateOfBirth,
+            mobileNumber,
+            department,
+            subject_ids,
+            password
+        } = req.body;
+
+        if (!name?.trim() || !email?.trim() || !dateOfBirth || !mobileNumber?.trim() || !department?.trim()) {
+            return res.status(400).json({ message: 'Missing required fields' });
+        }
+
+        // Prepare update data
         const updateData = {
             ...req.body,
+            password: undefined, // Remove password from spread
             ...updateDocumentMetadata(req, teacher.metadata)
         };
+
+        // Only hash and update password if it's provided
+        if (password?.trim()) {
+            const salt = await bcrypt.genSalt(10);
+            updateData.password = await bcrypt.hash(password, salt);
+        }
 
         const updatedTeacher = await Teacher.findByIdAndUpdate(
             req.params.id,
             updateData,
             { new: true }
-        ).populate('subject_ids', 'name subjects_abbr');
+        )
+        .populate('subject_ids', 'name subjects_abbr')
+        .populate('designation_id', 'name');
 
         res.status(200).json(updatedTeacher);
     } catch (error) {
