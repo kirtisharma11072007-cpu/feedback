@@ -10,6 +10,7 @@ import Absent from '../models/Absent.model.js';
 export const getAllocationsBySearchCriteria = async (req, res) => {
   try {
     const { branch_id, year_id, division_id, date } = req.query;
+    const { adminId, role } = req.admin;
 
     const query = {
       is_deleted: false,
@@ -18,11 +19,15 @@ export const getAllocationsBySearchCriteria = async (req, res) => {
       division_id: new mongoose.Types.ObjectId(division_id)
     };
 
+    if (role === 'faculty') {
+      query.register_ids = adminId;
+    }
+
     if (date) {
       const queryDate = new Date(date);
       const dayName = queryDate.toLocaleString('en-us', { weekday: 'long' });
       
-      const conductedClasses = await ConductedClass.find({
+      const conductedClassesQuery = {
         date: {
           $gte: new Date(queryDate.setHours(0,0,0,0)),
           $lte: new Date(queryDate.setHours(23,59,59,999))
@@ -31,7 +36,14 @@ export const getAllocationsBySearchCriteria = async (req, res) => {
         year_id: query.year_id,
         division_id: query.division_id,
         is_deleted: false
-      }).select('allocation_id');
+      };
+
+      if (role === 'faculty') {
+        conductedClassesQuery.faculty_id = adminId;
+      }
+
+      const conductedClasses = await ConductedClass.find(conductedClassesQuery)
+        .select('allocation_id');
 
       const conductedAllocationIds = conductedClasses.map(cc => cc.allocation_id);
 

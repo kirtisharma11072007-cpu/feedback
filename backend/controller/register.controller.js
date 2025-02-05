@@ -138,7 +138,6 @@ export const getRegisters = async (req, res) => {
 
 export const getTeachers = async (req, res) => {
   try {
-    // First check if we can find the faculty designation
     const facultyDesignation = await Designation.findOne({ 
       name: "Faculty",
       is_deleted: false 
@@ -150,16 +149,20 @@ export const getTeachers = async (req, res) => {
       });
     }
 
-    const teachers = await Registers.find({
+    const teachers = await Register.find({
       designation_id: facultyDesignation._id,
       is_deleted: false,
       is_disabled: false
     })
     .populate('designation_id', 'name')
-    .select('name designation_id email department');
+    .populate({
+      path: 'subject_ids',
+      select: 'name subjects_abbr'
+    })
+    .select('name designation_id email department subject_ids mobileNumber dateOfBirth comment');
 
-    if (!teachers || teachers.length === 0) {
-      return res.json([]);  // Return empty array instead of error
+    if (!teachers) {
+      return res.json([]);
     }
 
     res.json(teachers);
@@ -188,7 +191,7 @@ export const getRegisterById = async (req, res) => {
 
 export const updateRegister = async (req, res) => {
     try {
-        const teacher = await Teacher.findById(req.params.id);
+        const teacher = await Registers.findById(req.params.id);
         if (!teacher) {
             return res.status(404).json({ error: "Teacher not found" });
         }
@@ -210,6 +213,7 @@ export const updateRegister = async (req, res) => {
         // Prepare update data
         const updateData = {
             ...req.body,
+            subject_ids: subject_ids?.map(id => new mongoose.Types.ObjectId(id)), // Add this line
             password: undefined, // Remove password from spread
             ...updateDocumentMetadata(req, teacher.metadata)
         };
@@ -220,7 +224,7 @@ export const updateRegister = async (req, res) => {
             updateData.password = await bcrypt.hash(password, salt);
         }
 
-        const updatedTeacher = await Teacher.findByIdAndUpdate(
+        const updatedTeacher = await Registers.findByIdAndUpdate(
             req.params.id,
             updateData,
             { new: true }
@@ -236,7 +240,7 @@ export const updateRegister = async (req, res) => {
 
 export const deleteRegister = async (req, res) => {
     try {
-        const teacher = await Teacher.findById(req.params.id);
+        const teacher = await Register.findById(req.params.id);
         if (!teacher) {
             return res.status(404).json({ error: "Teacher not found" });
         }
@@ -247,10 +251,10 @@ export const deleteRegister = async (req, res) => {
             ...updateDocumentMetadata(req, teacher.metadata)
         };
 
-        await Teacher.findByIdAndUpdate(req.params.id, updateData);
+        await Register.findByIdAndUpdate(req.params.id, updateData);
         res.status(200).json({ message: "Teacher deleted successfully" });
     } catch (err) {
-        res.status (500).json({ error: err.message });
+        res.status(500).json({ error: err.message });
     }
 };
 
@@ -303,29 +307,43 @@ export const getByDesignation = async (req, res) => {
   }
 };
 
-// Admin related functions
 export const login = async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    const admin = await Register.findOne({ email });
+    const user = await Register.findOne({ email })
+      .populate('designation_id', 'name')
+      .select('+password');
 
-    if (!admin) {
-      return res.status(404).json({ message: "Admin not found" });
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
     }
 
-    const isMatch = await bcrypt.compare(password, admin.password);
+    const isMatch = await bcrypt.compare(password, user.password);
 
     if (!isMatch) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
+
+    const role = user.designation_id.name.toLowerCase() === 'faculty' ? 'faculty' : 'admin';
     const token = jwt.sign(
-      { adminId: admin._id, designation_id: admin.designation_id },
+      { 
+        adminId: user._id,
+        designation_id: user.designation_id,
+        role: role 
+      },
       process.env.JWT_SECRET,
       { expiresIn: "6h" }
     );
 
-    res.json({ token, message: "Login successful" });
+    res.json({ 
+      token, 
+      role,
+      email: user.email,
+      designation: user.designation_id.name,
+      userId: user._id,
+      message: "Login successful" 
+    });
   } catch (error) {
     console.error("Error during login:", error);
     res.status(500).json({ message: "Server error" });

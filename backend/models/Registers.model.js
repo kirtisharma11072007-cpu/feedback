@@ -3,12 +3,25 @@ import bcrypt from 'bcrypt';
 import { commonOptionsSchema } from './Metadata.model.js';
 const Schema = mongoose.Schema;
 
+// Define a single schema that combines both student and teacher fields
 const registerSchema = new Schema({
+  // Common fields
   name: { type: String, required: true },
-  email: { type: String }, // Removed required and unique
-  password: { type: String }, // Removed required
+  email: { type: String },
+  password: { type: String },
   designation_id: { type: Schema.Types.ObjectId, ref: 'Designation', required: true },
   
+  // Teacher specific fields
+  dateOfBirth: { type: Date },
+  mobileNumber: { type: String },
+  department: { type: String },
+  comment: { type: String },
+  subject_ids: [{ 
+    type: Schema.Types.ObjectId, 
+    ref: 'Subject',
+    required: false
+  }],
+
   // Student specific fields
   rollNumber: { type: String, sparse: true },
   universityRollNumber: { type: String, sparse: true },
@@ -26,13 +39,6 @@ const registerSchema = new Schema({
   branch_id: { type: Schema.Types.ObjectId, ref: 'Branch' },
   division_id: { type: Schema.Types.ObjectId, ref: 'Division' },
   year_id: { type: Schema.Types.ObjectId, ref: 'Year' },
-
-  // Teacher specific fields
-  dateOfBirth: { type: Date },
-  mobileNumber: { type: String },
-  comment: { type: String },
-  department: { type: String },
-  subject_ids: [{ type: Schema.Types.ObjectId, ref: "Subject" }],
 
   ...commonOptionsSchema.obj
 });
@@ -86,18 +92,5 @@ registerSchema.statics.getAdmins = async function() {
   });
 };
 
-
-const registersSchema = new Schema({
-    name: { type: String, required: true },
-    email: { type: String, required: true, unique: true },
-    phone: { type: String },
-    designation_id: { type: Schema.Types.ObjectId, ref: 'Designation', required: true },
-    username: { type: String, required: true, unique: true },
-    password: { type: String, required: true },
-    role: { type: String, enum: ['admin', 'faculty'], required: true },
-});
-
-registersSchema.add(commonOptionsSchema);
-
-const Registers = mongoose.model('Registers', registersSchema);
+const Registers = mongoose.model('Registers', registerSchema);
 export default Registers;

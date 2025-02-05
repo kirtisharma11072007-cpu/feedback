@@ -2,7 +2,7 @@ import jwt from "jsonwebtoken";
 
 const authenticate = (req, res, next) => {
   try {
-    const token = req.header("x-auth-token");
+    const token = req.header("x-auth-token")?.trim(); // Add trim()
 
     if (!token) {
       return res.status(401).json({ message: "Access denied. No token provided." });

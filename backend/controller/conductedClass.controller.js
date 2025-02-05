@@ -117,7 +117,6 @@ export const getConductedClasses = async (req, res) => {
             year_id, 
             division_id, 
             subject_id,
-            faculty_id,
             batch_id,
             startDate,
             endDate
@@ -125,11 +124,15 @@ export const getConductedClasses = async (req, res) => {
 
         let conditions = [];
 
+        // Add faculty filter if user is faculty
+        if (req.admin.role === 'faculty') {
+            conditions.push({ faculty_id: new mongoose.Types.ObjectId(req.admin.adminId) });
+        }
+
         if (branch_id) conditions.push({ branch_id: new mongoose.Types.ObjectId(branch_id) });
         if (year_id) conditions.push({ year_id: new mongoose.Types.ObjectId(year_id) });
         if (division_id) conditions.push({ division_id: new mongoose.Types.ObjectId(division_id) });
         if (subject_id) conditions.push({ subject_id: new mongoose.Types.ObjectId(subject_id) });
-        if (faculty_id) conditions.push({ faculty_id: new mongoose.Types.ObjectId(faculty_id) });
         if (batch_id) {
             conditions.push({ batch_id: new mongoose.Types.ObjectId(batch_id) });
         }

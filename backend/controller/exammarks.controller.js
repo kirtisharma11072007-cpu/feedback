@@ -256,19 +256,36 @@ export const getSubjectsWithFaculty = async (req, res) => {
       });
     }
 
-    // Use a Map to track unique subjects
-    const subjectMap = new Map();
-
-    // First get the subject enrollments
-    const enrollments = await SubjectEnrollment.find({
+    // Base query for subject enrollments
+    const enrollmentQuery = {
       branch_id: branch,
       year_id: year,
       division_id: division,
       is_deleted: false
-    }).populate({
-      path: 'subject_id',
-      select: 'name subject_code category'
-    }).lean();
+    };
+
+    // If user is faculty, get only their allocated subjects
+    if (req.admin.role === 'faculty') {
+      const facultyAllocations = await Allocation.find({
+        register_ids: req.admin.adminId,
+        branch_id: branch,
+        year_id: year,
+        division_id: division,
+        is_deleted: false
+      }).distinct('subject_id');
+
+      enrollmentQuery.subject_id = { $in: facultyAllocations };
+    }
+
+    // Use a Map to track unique subjects
+    const subjectMap = new Map();
+
+    // Get the subject enrollments with faculty filter
+    const enrollments = await SubjectEnrollment.find(enrollmentQuery)
+      .populate({
+        path: 'subject_id',
+        select: 'name subject_code category'
+      }).lean();
 
     // Get the marks data
     const marksData = await ExamMarks.find({
