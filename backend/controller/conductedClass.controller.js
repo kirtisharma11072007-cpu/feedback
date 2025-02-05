@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import ConductedClass from '../models/ConductedClass.model.js';
 import Absent from '../models/Absent.model.js';
 import SubjectEnrollment from '../models/SubjectEnrollment.model.js';
-import Student from '../models/StudentRegistration.model.js';
+import Register from '../models/Registers.model.js';  // Changed from Student to Register
 import { initializeMetadata, updateDocumentMetadata } from './metadata.controller.js';
 
 export const createConductedClass = async (req, res) => {
@@ -337,7 +337,7 @@ export const getAttendanceDetails = async (req, res) => {
             is_deleted: false
         }).populate('student_id', 'firstName surName rollNumber').lean();
 
-        const allStudents = await Student.find({
+        const allStudents = await Register.find({  // Changed from Student to Register and fixed variable name
             branch_id: conductedClass.branch_id._id,
             year_id: conductedClass.year_id._id,
             division_id: conductedClass.division_id._id,

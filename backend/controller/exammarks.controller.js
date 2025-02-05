@@ -1,7 +1,7 @@
 import ExamMarks from '../models/ExamMarks.model.js';
 import Allocation from '../models/Allocation.model.js';
 import SubjectEnrollment from '../models/SubjectEnrollment.model.js';
-import StudentRegistration from '../models/StudentRegistration.model.js';
+import StudentRegistration from '../models/Registers.model.js';
 import mongoose from 'mongoose';
 import { createMetadataObject, extractRequestMetadata } from '../utils/metadata.utils.js';
 

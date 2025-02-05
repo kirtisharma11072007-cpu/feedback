@@ -12,7 +12,6 @@ import divisionRoutes from './routes/division.routes.js';
 import allocationRoutes from './routes/allocation.routes.js';
 import questionRoutes from './routes/question.routes.js';
 import institution from './routes/institution.routes.js';
-import studentRegistrationRoutes from './routes/studentRegistration.routes.js';
 import designationRoutes from './routes/designation.routes.js';
 import attendanceRoutes from './routes/attendance.routes.js';
 import conductedClassRoutes from './routes/conductedClass.routes.js';
@@ -41,7 +40,7 @@ app.use(cors({
 }));
 
 app.use('/api/allocations', allocationRoutes);
-app.use('/api/registers', registerRoutes);
+app.use('/api', registerRoutes); // Changed from '/api/registers' to '/api'
 app.use('/api/subjects', subjectRoutes);
 app.use('/api/feedbacks', feedbackRoutes);
 app.use('/api/branches', branchRoutes);
@@ -50,7 +49,6 @@ app.use("/api/years", yearsRoutes);
 app.use('/api/divisions', divisionRoutes);
 app.use('/api/questions', questionRoutes);
 app.use('/api/institution', institution);
-app.use('/api/student-registration', studentRegistrationRoutes);
 app.use('/api/designations', designationRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/conducted-classes', conductedClassRoutes);

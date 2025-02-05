@@ -119,17 +119,14 @@ export const createAllocation = async (req, res) => {
 
 export const getAllocations = async (req, res) => {
     try {
-        // Verify admin exists in request
         if (!req.admin) {
             return res.status(401).json({ message: 'Authentication required' });
         }
 
         const { branch_id, year_id, division_id, register_ids, day } = req.query;
         
-        // Build the query object
         let query = { is_deleted: false };
         
-        // Add conditions if parameters are provided
         if (branch_id) query.branch_id = new mongoose.Types.ObjectId(branch_id);
         if (year_id) query.year_id = new mongoose.Types.ObjectId(year_id);
         if (division_id) query.division_id = new mongoose.Types.ObjectId(division_id);
@@ -145,7 +142,6 @@ export const getAllocations = async (req, res) => {
             .populate('year_id', 'name')
             .lean();
 
-        // Filter out allocations with deleted teachers
         const validAllocations = allocations.filter(allocation => 
             allocation.register_ids != null
         );

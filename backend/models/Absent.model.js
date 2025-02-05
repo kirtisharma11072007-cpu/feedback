@@ -17,7 +17,7 @@ const absentSchema = new Schema({
     batch_id: { type: Schema.Types.ObjectId, ref: 'Batch', required: false },
     allocation_id: { type: Schema.Types.ObjectId, ref: 'Allocation', required: true },
     conducted_class_id: { type: Schema.Types.ObjectId, ref: 'ConductedClass', required: true },
-    student_id: { type: Schema.Types.ObjectId, ref: 'StudentRegistration', required: true },
+    student_id: { type: Schema.Types.ObjectId, ref: 'Registers', required: true },
     comment: { type: String, required: false },
     category: { type: String, enum: ['Theory', 'Practical'], required: true },
     startTime: {

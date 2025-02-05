@@ -5,6 +5,10 @@ export const getAbsentRecords = async (req, res) => {
     try {
         const { conducted_class_id } = req.query;
 
+        if (!conducted_class_id) {
+            return res.status(400).json({ message: 'conducted_class_id is required' });
+        }
+
         const query = { 
             is_deleted: false,
             conducted_class_id: conducted_class_id 

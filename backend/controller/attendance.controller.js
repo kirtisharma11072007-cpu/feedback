@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 
 import Allocation from '../models/Allocation.model.js';
 import SubjectEnrollment from '../models/SubjectEnrollment.model.js';
-import StudentRegistration from '../models/StudentRegistration.model.js';
+import StudentRegistration from '../models/Registers.model.js';
 import Subject from '../models/Subject.model.js';
 import ConductedClass from '../models/ConductedClass.model.js';
 import Absent from '../models/Absent.model.js';

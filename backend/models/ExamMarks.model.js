@@ -78,7 +78,7 @@ const marksSchema = new mongoose.Schema({
   },
   student_id: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'StudentRegistration',
+    ref: 'Registers',
     required: true
   },
   result: {

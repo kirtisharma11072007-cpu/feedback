@@ -39,9 +39,13 @@ export const validateStudentRegistration = (req, res, next) => {
         'string.pattern.base': 'Mobile number must start with 91 followed by 10 digits'
       }),
 
-    smsNumbers: Joi.string().pattern(/^91[0-9]{10}$/).optional(),
-
-
+    smsNumbers: Joi.array().items(
+      Joi.string()
+        .pattern(/^91[0-9]{10}$/)
+        .messages({
+          'string.pattern.base': 'SMS numbers must start with 91 followed by 10 digits'
+        })
+    ).required(),
 
     alternateNumbers: Joi.array().items(
       Joi.string()
@@ -83,21 +87,8 @@ export const validateStudentRegistration = (req, res, next) => {
       otherwise: Joi.string().min(6).max(12).required()
     }),
 
-    // Add validation for subject structure
-    subjects: Joi.object({
-      main: Joi.array().items(
-        Joi.object({
-          subject_id: Joi.string().required(),
-          subject_name: Joi.string().required()
-        })
-      ).min(1).required(),
-      elective: Joi.array().items(
-        Joi.object({
-          subject_id: Joi.string().required(),
-          subject_name: Joi.string().required()
-        })
-      )
-    }).required(),
+    // Add validation for subject_ids
+    subject_ids: Joi.array().items(Joi.string()).required(),
 
     designation_id: Joi.string().required(),
 

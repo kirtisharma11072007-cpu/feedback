@@ -1,5 +1,7 @@
 import express from "express";
 import authenticate from '../middleware/adminOnly.js';
+import multer from 'multer';
+import { validateStudentRegistration } from '../middleware/validateStudent.js';
 import {
   createRegister,
   createTeacher,
@@ -10,25 +12,44 @@ import {
   getByDesignation,
   login,
   changePassword,
-  getTeachers
+  getTeachers,
+  registerStudent,
+  checkUsername,
+  getAllStudents,
+  getStudentById,
+  updateStudent,
+  handleStudentImport,
+  searchStudents
 } from "../controller/register.controller.js";
 
 const router = express.Router();
+const storage = multer.memoryStorage();
+const upload = multer({ storage: storage });
 
-// Admin routes
-router.post("/login", login);  // Changed from "/api/registers/login"
+// Auth routes
+router.post("/login", login);
 router.post("/change-password", authenticate, changePassword);
 
-// Register routes
+// Student routes
+router.get("/student-registration/search", authenticate, searchStudents);
 router.post("/students", createRegister);
+router.get("/students", authenticate, getAllStudents);
+router.get("/students/:id", authenticate, getStudentById);
+router.put("/students/:id", authenticate, validateStudentRegistration, updateStudent);
 router.put("/students/:id/subjects", updateStudentSubjects);
+router.post("/students/register", authenticate, validateStudentRegistration, registerStudent);
+router.post("/students/import", authenticate, upload.single('file'), handleStudentImport);
+router.get("/students/check-username/:username", checkUsername); // Add this line above other student routes
+router.get("/check-username/:username", checkUsername); // Confirm this route exists
 
+// Teacher routes
+router.get("/teachers", getTeachers); // This will now be accessible at /api/teachers
 router.post("/teachers", authenticate, createTeacher);
-router.get("/teachers", getTeachers); // Remove authenticate middleware temporarily
 router.get("/teachers/:id", authenticate, getRegisterById);
 router.put("/teachers/:id", authenticate, updateRegister);
 router.delete("/teachers/:id", authenticate, deleteRegister);
 
+// General routes
 router.get('/by-designation', getByDesignation);
 
 export default router;

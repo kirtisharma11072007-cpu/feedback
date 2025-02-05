@@ -3,94 +3,120 @@ import bcrypt from 'bcrypt';
 import { commonOptionsSchema } from './Metadata.model.js';
 const Schema = mongoose.Schema;
 
-// Define a single schema that combines both student and teacher fields
+
 const registerSchema = new Schema({
-  // Common fields
-  name: { type: String, required: true },
+  name: { type: String },
   email: { type: String },
   password: { type: String },
   designation_id: { type: Schema.Types.ObjectId, ref: 'Designation', required: true },
-  
+
   // Teacher specific fields
-  dateOfBirth: { type: Date },
-  mobileNumber: { type: String },
-  department: { type: String },
-  comment: { type: String },
-  subject_ids: [{ 
-    type: Schema.Types.ObjectId, 
+  dateOfBirth: { type: Date, sparse: true },
+  mobileNumber: { type: String, sparse: true },
+  department: { type: String, sparse: true },
+  comment: { type: String, sparse: true },
+  subject_ids: [{
+    type: Schema.Types.ObjectId,
     ref: 'Subject',
-    required: false
+    sparse: true
   }],
 
-  // Student specific fields
-  rollNumber: { type: String, sparse: true },
-  universityRollNumber: { type: String, sparse: true },
-  subjects: {
-    main: [{
-      subject_id: { type: Schema.Types.ObjectId, ref: 'Subject' },
-      subject_name: { type: String }
-    }],
-    elective: [{
-      subject_id: { type: Schema.Types.ObjectId, ref: 'Subject' },
-      subject_name: { type: String }
-    }]
+  firstName: { type: String, sparse: true },
+  surName: { type: String, sparse: true },
+  fatherName: { type: String, sparse: true },
+  motherName: { type: String, sparse: true },
+  fullName: { type: String, sparse: true },
+  dob: { type: Date, sparse: true },
+  gender: { type: String, sparse: true },
+  age: { type: Number, sparse: true },
+  placeOfBirth: { type: String, sparse: true },
+  motherTongue: { type: String, sparse: true },
+  bloodGroup: { type: String, sparse: true },
+  nationality: { type: String, sparse: true },
+  religion: { type: String, sparse: true },
+  caste: { type: String, sparse: true },
+  category: { type: String, sparse: true },
+  aadharNumber: { type: String, sparse: true },
+  panNumber: { type: String, sparse: true },
+  alternateNumbers: {
+    type: [String],
+    default: undefined,
+    sparse: true,
+    select: function () {
+      return this.designation_id?.name === 'Student';
+    }
   },
-  batch_id: { type: Schema.Types.ObjectId, ref: 'Batch' },
-  branch_id: { type: Schema.Types.ObjectId, ref: 'Branch' },
-  division_id: { type: Schema.Types.ObjectId, ref: 'Division' },
-  year_id: { type: Schema.Types.ObjectId, ref: 'Year' },
+  fatherNumbers: {
+    type: [String],
+    default: undefined,
+    sparse: true,
+    select: function () {
+      return this.designation_id?.name === 'Student';
+    }
+  },
+  motherNumbers: {
+    type: [String],
+    default: undefined,
+    sparse: true,
+    select: function () {
+      return this.designation_id?.name === 'Student';
+    }
+  },
+  smsNumbers: {
+    type: [String],
+    default: undefined,
+    sparse: true,
+    select: function () {
+      return this.designation_id?.name === 'Student';
+    }
+  },
+  fatherOccupation: { type: String, sparse: true },
+  motherOccupation: { type: String, sparse: true },
+  familyAnnualIncome: { type: Number, sparse: true },
+  permanentAddress: { type: String, sparse: true },
+  temporaryAddress: { type: String, sparse: true },
+  mentor_id: { type: Schema.Types.ObjectId, ref: 'Registers', sparse: true },
+  universityRollNumber: { type: String, sparse: true },
+  universityAdditionalNumber: { type: String, sparse: true },
+  rollNumber: { type: String, sparse: true },
+  batch_id: { type: Schema.Types.ObjectId, ref: 'Batch', sparse: true },
+  branch_id: { type: Schema.Types.ObjectId, ref: 'Branch', sparse: true },
+  division_id: { type: Schema.Types.ObjectId, ref: 'Division', sparse: true },
+  year_id: { type: Schema.Types.ObjectId, ref: 'Year', sparse: true },
+  documentsComplete: { type: String, enum: ['completed', 'pending'], sparse: true },
+  remarks: { type: String, sparse: true },
 
   ...commonOptionsSchema.obj
 });
 
-// Add indexes for efficient queries
 registerSchema.index({ email: 1 });
 registerSchema.index({ rollNumber: 1 });
 registerSchema.index({ universityRollNumber: 1 });
 registerSchema.index({ designation_id: 1 });
 
-// Hash password before saving
 registerSchema.pre('save', async function(next) {
-  if (this.isModified('password') && this.password) {
-    this.password = await bcrypt.hash(this.password, 10);
+  try {
+    if (this.isModified('password') && this.password) {
+      this.password = await bcrypt.hash(this.password, 10);
+    }
+
+    const designation = await mongoose.model('Designation').findById(this.designation_id);
+    if (designation && designation.name.toLowerCase() === 'student') {
+      const hasRollNumber = this.rollNumber && this.rollNumber.toString().trim();
+      const hasUniversityRollNumber = this.universityRollNumber && this.universityRollNumber.toString().trim();
+      
+      if (!hasRollNumber || !hasUniversityRollNumber) {
+        const missingFields = [];
+        if (!hasRollNumber) missingFields.push('Roll Number');
+        if (!hasUniversityRollNumber) missingFields.push('University Roll Number');
+        throw new Error(`Missing required fields for student: ${missingFields.join(', ')}`);
+      }
+    }
+    next();
+  } catch (error) {
+    next(error);
   }
-  next();
 });
-
-// Instance method to check if user is student
-registerSchema.methods.isStudent = function() {
-  return this.rollNumber && this.universityRollNumber;
-};
-
-// Instance method to check if user is teacher
-registerSchema.methods.isTeacher = function() {
-  return this.department && this.subject_ids;
-};
-
-// Instance method to check if user is admin
-registerSchema.methods.isAdmin = function() {
-  // You would need to set up specific designation IDs for admins
-  return !this.isStudent() && !this.isTeacher();
-};
-
-// Add these static methods to the schema
-registerSchema.statics.getStudents = async function() {
-  return this.find({
-    designation_id: { $in: await Designation.find({ name: 'Student' }).select('_id') }
-  });
-};
-
-registerSchema.statics.getTeachers = async function() {
-  return this.find({
-    designation_id: { $in: await Designation.find({ name: 'Faculty' }).select('_id') }
-  });
-};
-
-registerSchema.statics.getAdmins = async function() {
-  return this.find({
-    designation_id: { $in: await Designation.find({ name: 'Admin' }).select('_id') }
-  });
-};
 
 const Registers = mongoose.model('Registers', registerSchema);
 export default Registers;
