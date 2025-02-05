@@ -25,6 +25,7 @@ import {
 } from '@coreui/react'
 import axios from 'axios'
 import { toast } from 'react-toastify'
+import { useNavigate } from 'react-router-dom'
 
 const CreateAttendence = () => {
   const [formData, setFormData] = useState({
@@ -52,6 +53,8 @@ const CreateAttendence = () => {
   })
   const [selectedAllocationDetails, setSelectedAllocationDetails] = useState(null)
   const [showSubmitConfirmation, setShowSubmitConfirmation] = useState(false)
+  const [userRole, setUserRole] = useState(localStorage.getItem('userRole'))
+  const navigate = useNavigate()
 
   const getAuthHeaders = () => {
     const token = localStorage.getItem('token')
@@ -66,6 +69,18 @@ const CreateAttendence = () => {
       },
     }
   }
+
+  useEffect(() => {
+    const checkAuth = () => {
+      const role = localStorage.getItem('userRole')
+      setUserRole(role)
+      if (!role) {
+        navigate('/login')
+      }
+    }
+
+    checkAuth()
+  }, [navigate])
 
   useEffect(() => {
     const fetchOptions = async () => {
@@ -115,6 +130,7 @@ const CreateAttendence = () => {
         date: formData.date,
       }
 
+      // For faculty users, the backend will automatically filter based on the token
       const response = await axios.get('/api/attendance/allocations', {
         ...headers,
         params: queryParams,
@@ -127,9 +143,14 @@ const CreateAttendence = () => {
       setAllocations(response.data)
       setShowResults(true)
 
+      // Show appropriate messages based on role
       if (!showAttendanceForm) {
         if (response.data.length === 0) {
-          toast.info('No allocations found for the selected criteria')
+          toast.info(
+            userRole === 'faculty'
+              ? 'No classes scheduled for you during this time'
+              : 'No allocations found for the selected criteria',
+          )
         } else {
           toast.success(
             `Found ${response.data.length} allocation${response.data.length > 1 ? 's' : ''}`,
@@ -524,7 +545,7 @@ const CreateAttendence = () => {
           {showResults && (
             <CCard className="mt-4">
               <CCardHeader>
-                <strong>Matching Allocations</strong>
+                <strong>{userRole === 'faculty' ? 'Your Classes' : 'Matching Allocations'}</strong>
               </CCardHeader>
               <CCardBody>
                 <CTable bordered hover>

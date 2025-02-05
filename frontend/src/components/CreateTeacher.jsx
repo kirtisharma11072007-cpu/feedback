@@ -68,16 +68,26 @@ const CreateTeacher = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        setLoading(true)
         const [teachersRes, subjectsRes] = await Promise.all([
           axios.get('/api/registers/teachers', getAuthHeaders()),
           axios.get('/api/subjects', getAuthHeaders()),
         ])
-        setTeachers(teachersRes.data)
+
+        console.log('Teachers response:', teachersRes.data); // Add this for debugging
+
+        // Ensure subject_ids is always an array and handle potentially missing data
+        const formattedTeachers = teachersRes.data.map(teacher => ({
+          ...teacher,
+          subject_ids: Array.isArray(teacher.subject_ids) ? teacher.subject_ids : []
+        }));
+
+        setTeachers(formattedTeachers)
         setSubjects(subjectsRes.data)
       } catch (error) {
-        console.error('Error:', error)
+        console.error('Error details:', error.response?.data || error); // Enhanced error logging
         setError('Error fetching data. Please ensure you are logged in.')
-        toast.error('Please login to continue')
+        toast.error(error.response?.data?.message || 'Failed to load teacher data')
       } finally {
         setLoading(false)
       }
@@ -132,11 +142,12 @@ const CreateTeacher = () => {
     setEditTeacherData({
       name: teacher.name,
       email: teacher.email,
-      dateOfBirth: new Date(teacher.dateOfBirth).toISOString().split('T')[0],
-      mobileNumber: teacher.mobileNumber,
-      department: teacher.department,
+      dateOfBirth: teacher.dateOfBirth ? new Date(teacher.dateOfBirth).toISOString().split('T')[0] : '',
+      mobileNumber: teacher.mobileNumber || '',
+      department: teacher.department || '',
       comment: teacher.comment || '',
-      subject_ids: teacher.subject_ids?.map((s) => s._id) || [],
+      // Ensure we're getting the correct subject IDs
+      subject_ids: teacher.subject_ids?.map(subject => subject._id || subject) || []
     })
   }
 
@@ -178,10 +189,10 @@ const CreateTeacher = () => {
     }
   }
 
-  const SubjectsSelect = ({ value, onChange, isMulti = true }) => (
+  const SubjectsSelect = ({ value = [], onChange, isMulti = true }) => (
     <CFormSelect
       multiple={isMulti}
-      value={value}
+      value={Array.isArray(value) ? value : []}
       onChange={(e) => {
         const values = isMulti
           ? Array.from(e.target.selectedOptions, (option) => option.value)
@@ -190,7 +201,12 @@ const CreateTeacher = () => {
       }}
     >
       {subjects.map((subject) => (
-        <option key={subject._id} value={subject._id}>
+        <option
+          key={subject._id}
+          value={subject._id}
+          // Add this to show pre-selected values
+          selected={value.includes(subject._id)}
+        >
           {`${subject.name} (${subject.subjects_abbr || 'No abbr'})`}
         </option>
       ))}
@@ -320,11 +336,20 @@ const CreateTeacher = () => {
                     </CTableDataCell>
                     <CTableDataCell>
                       <div className="d-flex gap-1 flex-wrap">
-                        {teacher.subject_ids?.map((subject) => (
-                          <CBadge key={subject._id} color="info" className="me-1">
-                            {subject.subjects_abbr || subject.name}
-                          </CBadge>
-                        ))}
+                        {teacher.subject_ids && teacher.subject_ids.length > 0 ? (
+                          teacher.subject_ids.map((subject) => (
+                            <CBadge
+                              key={subject._id || subject}
+                              color="info"
+                              className="me-1"
+                            >
+                              {/* Handle both populated and unpopulated subjects */}
+                              {subject.subjects_abbr || subject.name || 'Unknown Subject'}
+                            </CBadge>
+                          ))
+                        ) : (
+                          <span className="text-muted">No subjects assigned</span>
+                        )}
                       </div>
                     </CTableDataCell>
                     <CTableDataCell>

@@ -49,6 +49,7 @@ const ViewAttendence = () => {
   const [showClasses, setShowClasses] = useState(false)
   const [viewModal, setViewModal] = useState({ show: false, classData: null })
   const [viewAttendanceData, setViewAttendanceData] = useState({ present: [], absent: [] })
+  const [userRole] = useState(localStorage.getItem('userRole'))
 
   const getAuthHeaders = () => ({
     headers: {
@@ -121,7 +122,9 @@ const ViewAttendence = () => {
 
       if (showMessage) {
         response.data.length === 0
-          ? toast.info('No conducted classes found for the selected criteria')
+          ? toast.info(userRole === 'faculty'
+              ? 'No classes found for your schedule'
+              : 'No conducted classes found for the selected criteria')
           : toast.success(`Found ${response.data.length} class(es)`)
       }
     } catch (error) {
@@ -619,7 +622,9 @@ const ViewAttendence = () => {
     <div className="p-4">
       <CCard>
         <CCardHeader>
-          <strong>Search Conducted Classes</strong>
+          <strong>
+            {userRole === 'faculty' ? 'Search Your Classes' : 'Search Conducted Classes'}
+          </strong>
         </CCardHeader>
         <CCardBody>
           <CForm
@@ -721,8 +726,8 @@ const ViewAttendence = () => {
         <CCard className="mt-4">
           <CCardHeader>
             <strong>
-              Conducted Classes for {formatDate(formData.date)} (
-              {new Date(formData.date).toLocaleDateString('en-US', { weekday: 'long' })})
+              {userRole === 'faculty' ? 'Your Classes for ' : 'Conducted Classes for '}
+              {formatDate(formData.date)} ({new Date(formData.date).toLocaleDateString('en-US', { weekday: 'long' })})
             </strong>
           </CCardHeader>
           <CCardBody>

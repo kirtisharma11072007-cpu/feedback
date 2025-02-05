@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
+import { useNavigate } from 'react-router-dom'
 import axios from '../utils'
 import {
   CCloseButton,
@@ -16,13 +17,16 @@ import { AppSidebarNav } from './AppSidebarNav'
 
 import { sygnet } from 'src/assets/brand/sygnet'
 
-import navigation from '../_nav'
+import _nav from '../_nav'
 
 const AppSidebar = () => {
   const [institution, setInstitution] = useState(null)
   const dispatch = useDispatch()
   const unfoldable = useSelector((state) => state.sidebarUnfoldable)
   const sidebarShow = useSelector((state) => state.sidebarShow)
+  const navigate = useNavigate()
+  const role = localStorage.getItem('userRole')
+  const navigation = _nav(role) // Pass role to _nav function
 
   useEffect(() => {
     const fetchInstitution = async () => {

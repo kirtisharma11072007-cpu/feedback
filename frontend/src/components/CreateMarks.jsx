@@ -61,6 +61,7 @@ const CreateMarks = () => {
   const [isImporting, setIsImporting] = useState(false)
   const [isDropActive, setIsDropActive] = useState(false)
   const [selectedFile, setSelectedFile] = useState(null)
+  const [userRole] = useState(localStorage.getItem('userRole'))
 
   // Define callbacks before useEffect
   const onDrop = useCallback((acceptedFiles) => {
@@ -113,6 +114,17 @@ const CreateMarks = () => {
       }
     }
     fetchData()
+  }, [navigate])
+
+  useEffect(() => {
+    const checkAuth = () => {
+      const role = localStorage.getItem('userRole')
+      const token = localStorage.getItem('token')
+      if (!role || !token) {
+        navigate('/login')
+      }
+    }
+    checkAuth()
   }, [navigate])
 
   const fetchSubjects = async () => {

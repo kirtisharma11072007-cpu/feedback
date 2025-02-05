@@ -42,15 +42,25 @@ const Login = () => {
     }
 
     try {
-      const response = await axios.post('/api/registers/login', {  // Changed from /api/register/login
+      const response = await axios.post('/api/registers/login', {
         email: email.trim(),
         password: password,
       })
 
-      console.log('Login response:', response.data)
-
       if (response.data.token) {
-        localStorage.setItem('token', response.data.token)
+        localStorage.setItem('token', response.data.token.trim())
+        localStorage.setItem('userRole', response.data.role)
+        localStorage.setItem('adminId', response.data.userId) // Add this line
+        localStorage.setItem(
+          'user',
+          JSON.stringify({
+            email: response.data.email,
+            role: response.data.role,
+            designation: response.data.designation,
+            id: response.data.userId, // Add this field
+          }),
+        )
+
         login({
           token: response.data.token,
           email: response.data.email,
