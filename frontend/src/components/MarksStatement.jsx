@@ -289,16 +289,18 @@ const MarksStatement = () => {
     if (!marks) return '0'
     if (marks.theory === 'AB' || marks.practical === 'AB' || marks.assignment === 'AB') return 'AB'
 
-    const theory = parseInt(marks.theory || '0')
-    const practical = parseInt(marks.practical || '0')
-    const assignment = parseInt(marks.assignment || '0')
+    const theory = isNaN(parseInt(marks.theory)) ? 0 : parseInt(marks.theory)
+    const practical = isNaN(parseInt(marks.practical)) ? 0 : parseInt(marks.practical)
+    const assignment = isNaN(parseInt(marks.assignment)) ? 0 : parseInt(marks.assignment)
 
     return (theory + practical + assignment).toString()
   }
 
   const renderStudentMarksTable = (student, subjects) => {
     const totalMaxMarks = (subjects.A.length + subjects.B.length) * 100
-    const percentage = ((student.totalMarks / totalMaxMarks) * 100).toFixed(2)
+    // Add validation to prevent NaN
+    const studentTotalMarks = student.totalMarks || 0
+    const percentage = totalMaxMarks > 0 ? ((studentTotalMarks / totalMaxMarks) * 100).toFixed(2) : '0.00'
 
     return (
       <>
@@ -493,7 +495,7 @@ const MarksStatement = () => {
               </CTableDataCell>
               <CTableDataCell colSpan={3} className="text-start"></CTableDataCell>
               <CTableDataCell colSpan={1} className="text-start fw-bold">
-                {student.totalMarks}
+                {studentTotalMarks}
               </CTableDataCell>
               <CTableDataCell colSpan={1} className="text-start fw-bold">
                 Percentage: {percentage}%

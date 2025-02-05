@@ -83,7 +83,7 @@ const AllocationForm = () => {
           await Promise.all([
             axios.get('/api/branches', getAuthHeaders()),
             axios.get('/api/subjects', getAuthHeaders()),
-            axios.get('/api/registers/teachers', getAuthHeaders()),
+            axios.get('/api/teachers', getAuthHeaders()),
             axios.get('/api/batches', getAuthHeaders()),
             axios.get('/api/divisions', getAuthHeaders()),
             axios.get('/api/years', getAuthHeaders()),
@@ -103,7 +103,10 @@ const AllocationForm = () => {
         setOptions({
           branches: branchRes.data.map((item) => ({ value: item._id, label: item.name })),
           subjects: subjectRes.data.map((item) => ({ value: item._id, label: item.name })),
-          faculties: teacherRes.data.map((item) => ({ value: item._id, label: item.name })),
+          faculties: teacherRes.data.map((item) => ({
+            value: item._id,
+            label: item.name || `${item.firstName} ${item.lastName}`.trim()
+          })),
           batches: batchRes.data.map((item) => ({ value: item._id, label: item.name })),
           divisions: divisionRes.data.map((item) => ({ value: item._id, label: item.name })),
           years: yearRes.data.map((item) => ({ value: item._id, label: item.name })),

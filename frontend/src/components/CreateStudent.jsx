@@ -64,6 +64,7 @@ const CreateStudent = () => {
     aadharNumber: "",
     panNumber: "",
     mobileNumber: "",
+    smsNumbers: [], // Change this from smsNumber to smsNumbers
     alternateNumbers: [],
     fatherNumbers: [],
     motherNumbers: [],
@@ -180,7 +181,7 @@ const CreateStudent = () => {
   // Add useEffect to fetch mentors
   useEffect(() => {
     const fetchMentors = async () => {
-      const data = await makeAuthenticatedRequest('/api/registers/teachers')
+      const data = await makeAuthenticatedRequest('/api/teachers')
       if (data) {
         setMentors(data)
       }
@@ -303,95 +304,153 @@ const CreateStudent = () => {
     }));
   };
 
+  const initialFormState = {
+    firstName: "",
+    surName: "",
+    fatherName: "",
+    motherName: "",
+    fullName: "",
+    dob: "",
+    gender: "",
+    age: "",
+    placeOfBirth: "",
+    motherTongue: "",
+    bloodGroup: "",
+    nationality: "indian",
+    religion: "",
+    caste: "",
+    category: "",
+    aadharNumber: "",
+    panNumber: "",
+    mobileNumber: "",
+    smsNumbers: [], // Change this from smsNumber to smsNumbers
+    alternateNumbers: [],
+    fatherNumbers: [],
+    motherNumbers: [],
+    fatherOccupation: "",
+    motherOccupation: "",
+    familyAnnualIncome: "",
+    email: "",
+    permanentAddress: "",
+    temporaryAddress: "",
+    mentor_id: "",
+    universityRollNumber: "",
+    universityAdditionalNumber: "",
+    rollNumber: "",
+    branch_id: "",
+    year_id: "",
+    batch_id: "",
+    division_id: "",
+    username: "",
+    password: "",
+    designation_id: "",
+    documentsComplete: "pending", // Changed from empty string to 'pending' as default
+    remarks: "",
+    subjects: {
+      main: [],
+      elective: []
+    },
+    suggestedUsernames: [],
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
+
     try {
-      const { suggestedUsernames, ...studentData } = formData;
+      // Validate roll numbers first
+      if (!formData.rollNumber?.toString().trim()) {
+        toast.error('Roll number is required');
+        setIsLoading(false);
+        return;
+      }
+
+      if (!formData.universityRollNumber?.toString().trim()) {
+        toast.error('University roll number is required');
+        setIsLoading(false);
+        return;
+      }
+
+      const { suggestedUsernames, subjects, ...studentData } = formData;
+
+      // Convert roll numbers to strings and trim
+      studentData.rollNumber = studentData.rollNumber.toString().trim();
+      studentData.universityRollNumber = studentData.universityRollNumber.toString().trim();
 
       if (!studentData.documentsComplete) {
         studentData.documentsComplete = "pending";
       }
 
-      // Format subjects
-      studentData.subjects = {
-        main: selectedMainSubjects.map(subject => ({
-          subject_id: subject.value,
-          subject_name: subject.label
-        })),
-        elective: selectedElectiveSubjects.map(subject => ({
-          subject_id: subject.value,
-          subject_name: subject.label
-        }))
-      };
+      // Validate required fields
+      if (!studentData.rollNumber?.trim()) {
+        throw new Error('Roll number is required');
+      }
+      if (!studentData.universityRollNumber?.trim()) {
+        throw new Error('University roll number is required');
+      }
 
-      // Set SMS number to match mobile number
-      studentData.smsNumber = [studentData.mobileNumber];
+      // Validate that at least one subject is selected
+      const subject_ids = [
+        ...selectedMainSubjects.map(subject => subject.value),
+        ...selectedElectiveSubjects.map(subject => subject.value)
+      ];
+
+      if (subject_ids.length === 0) {
+        toast.error('Please select at least one subject');
+        setIsLoading(false);
+        return;
+      }
+
+      studentData.subject_ids = subject_ids;
+      studentData.smsNumbers = [studentData.mobileNumber];
+
+      console.log('Sending student data:', studentData);
 
       const response = await axios.post(
-        "/api/student-registration/register",
+        "/api/students/register",
         studentData,
         getAuthHeaders()
       );
 
       if (response.data) {
+        console.log('Student registration successful:', response.data);
         toast.success("Student registered successfully");
-        // Reset form (keep the suggestedUsernames array in the reset)
-        setFormData({
-          firstName: "",
-          surName: "", // Changed from surname to surName to match backend
-          fatherName: "",
-          motherName: "",
-          fullName: "",
-          dob: "",
-          gender: "",
-          age: "",
-          placeOfBirth: "",
-          motherTongue: "",
-          bloodGroup: "",
-          nationality: "Indian",
-          religion: "",
-          caste: "",
-          category: "",
-          aadharNumber: "",
-          panNumber: "",
-          mobileNumber: "",
-          alternateNumbers: [],
-          fatherNumbers: [],
-          motherNumbers: [],
-          fatherOccupation: "",
-          motherOccupation: "",
-          familyAnnualIncome: "",
-          email: "",
-          permanentAddress: "",
-          temporaryAddress: "",
-          mentor_id: "",
-          universityRollNumber: "",
-          universityAdditionalNumber: "",
-          rollNumber: "",
-          branch_id: "", // Changed from branch to branch_id
-          year_id: "",   // Changed from year to year_id
-          batch_id: "",  // Changed from batch to batch_id
-          division_id: "", // Changed from division to division_id
-          username: "",
-          password: "",
-          designation: "",
-          documentsComplete: "", // Set default value
-          remarks: "",
-          subjects: {
-            main: [],
-            elective: []
-          },
-          suggestedUsernames: [], // Keep this in the local state
-        });
+
+        // Reset form to initial state
+        setFormData(initialFormState);
         setSelectedMainSubjects([]);
         setSelectedElectiveSubjects([]);
+        setSelectedFile(null);
+        setFormErrors({});
+
+        // Reset other states if needed
+        setUsernameStatus({
+          isChecking: false,
+          isAvailable: null,
+          message: ''
+        });
       }
     } catch (error) {
-      const errorMessage = error.response?.data?.details?.join(', ') ||
-        error.response?.data?.message ||
-        "Error creating student";
-      toast.error(errorMessage);
+      console.error('Registration error:', error);
+
+      // Handle specific error cases
+      if (error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else if (error.response?.data?.errors) {
+        // Handle validation errors
+        error.response.data.errors.forEach(err => {
+          toast.error(err.msg || err.message);
+        });
+      } else if (error.message) {
+        toast.error(error.message);
+      } else {
+        toast.error('Failed to register student. Please try again.');
+      }
+
+      // Handle specific field errors if they exist
+      if (error.response?.data?.fields) {
+        setFormErrors(error.response.data.fields);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -449,33 +508,11 @@ const CreateStudent = () => {
   }
 
   const handleMainSubjectChange = (selectedOptions) => {
-    const mainSubjects = selectedOptions.map((option) => ({
-      subject_id: option.value,
-      subject_name: option.label,
-    }))
-    setSelectedMainSubjects(selectedOptions)
-    setFormData((prev) => ({
-      ...prev,
-      subjects: {
-        ...prev.subjects,
-        main: mainSubjects,
-      },
-    }))
+    setSelectedMainSubjects(selectedOptions || []);
   }
 
   const handleElectiveSubjectChange = (selectedOptions) => {
-    const electiveSubjects = selectedOptions.map((option) => ({
-      subject_id: option.value,
-      subject_name: option.label,
-    }))
-    setSelectedElectiveSubjects(selectedOptions)
-    setFormData((prev) => ({
-      ...prev,
-      subjects: {
-        ...prev.subjects,
-        elective: electiveSubjects,
-      },
-    }))
+    setSelectedElectiveSubjects(selectedOptions || []);
   }
 
   const generateUsernameSuggestions = (firstName, surName, rollNumber) => {
@@ -539,9 +576,8 @@ const CreateStudent = () => {
 
     setUsernameStatus(prev => ({ ...prev, isChecking: true }));
     try {
-      // Update to use the correct endpoint
       const response = await axios.get(
-        `/api/student-registration/check-username/${username}`,
+        `/api/students/check-username/${username}`, // Updated URL
         getAuthHeaders()
       );
 
@@ -1253,7 +1289,7 @@ const CreateStudent = () => {
                 <CFormTextarea
                   value={formData.temporaryAddress}
                   onChange={(e) => handleInputChange('temporaryAddress', e.target.value)}
-                  rows={3} />
+                  rows={3}/>
               </div>
             </div>
 
@@ -1561,5 +1597,6 @@ const CreateStudent = () => {
     </div >
   )
 }
+
 
 export default CreateStudent

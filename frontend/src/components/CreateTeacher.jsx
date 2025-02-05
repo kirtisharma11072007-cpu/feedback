@@ -70,22 +70,21 @@ const CreateTeacher = () => {
       try {
         setLoading(true)
         const [teachersRes, subjectsRes] = await Promise.all([
-          axios.get('/api/registers/teachers', getAuthHeaders()),
+          axios.get('/api/teachers', getAuthHeaders()),
           axios.get('/api/subjects', getAuthHeaders()),
         ])
 
-        console.log('Teachers response:', teachersRes.data); // Add this for debugging
-
-        // Ensure subject_ids is always an array and handle potentially missing data
-        const formattedTeachers = teachersRes.data.map(teacher => ({
+        // Transform teacher data to ensure subject_ids is available
+        const formattedTeachers = teachersRes.data.map((teacher) => ({
           ...teacher,
-          subject_ids: Array.isArray(teacher.subject_ids) ? teacher.subject_ids : []
-        }));
+          // Get subject_ids from either direct property or teacherProfile
+          subject_ids: teacher.subject_ids || teacher.teacherProfile?.subject_ids || []
+        }))
 
         setTeachers(formattedTeachers)
         setSubjects(subjectsRes.data)
       } catch (error) {
-        console.error('Error details:', error.response?.data || error); // Enhanced error logging
+        console.error('Error details:', error.response?.data || error)
         setError('Error fetching data. Please ensure you are logged in.')
         toast.error(error.response?.data?.message || 'Failed to load teacher data')
       } finally {
@@ -115,7 +114,7 @@ const CreateTeacher = () => {
         subject_ids: newTeacher.subject_ids.map((id) => id.toString()),
       }
 
-      const response = await axios.post('/api/registers/teachers', formattedData, getAuthHeaders())
+      const response = await axios.post('/api/teachers', formattedData, getAuthHeaders())
 
       setTeachers((prev) => [...prev, response.data].sort((a, b) => a.name.localeCompare(b.name)))
       setNewTeacher({
@@ -142,12 +141,14 @@ const CreateTeacher = () => {
     setEditTeacherData({
       name: teacher.name,
       email: teacher.email,
-      dateOfBirth: teacher.dateOfBirth ? new Date(teacher.dateOfBirth).toISOString().split('T')[0] : '',
+      dateOfBirth: teacher.dateOfBirth
+        ? new Date(teacher.dateOfBirth).toISOString().split('T')[0]
+        : '',
       mobileNumber: teacher.mobileNumber || '',
       department: teacher.department || '',
       comment: teacher.comment || '',
       // Ensure we're getting the correct subject IDs
-      subject_ids: teacher.subject_ids?.map(subject => subject._id || subject) || []
+      subject_ids: teacher.subject_ids?.map((subject) => subject._id || subject) || [],
     })
   }
 
@@ -162,7 +163,7 @@ const CreateTeacher = () => {
         throw new Error('Please select at least one subject')
 
       const response = await axios.put(
-        `/api/registers/teachers/${editModal.teacher._id}`,
+        `/api/teachers/${editModal.teacher._id}`,
         editTeacherData,
         getAuthHeaders(),
       )
@@ -180,7 +181,7 @@ const CreateTeacher = () => {
 
   const handleDelete = async () => {
     try {
-      await axios.delete(`/api/registers/teachers/${deleteModal.teacher._id}`, getAuthHeaders())
+      await axios.delete(`/api/teachers/${deleteModal.teacher._id}`, getAuthHeaders())
       setTeachers(teachers.filter((t) => t._id !== deleteModal.teacher._id))
       setDeleteModal({ show: false, teacher: null })
       toast.success('Teacher deleted successfully')
@@ -336,17 +337,21 @@ const CreateTeacher = () => {
                     </CTableDataCell>
                     <CTableDataCell>
                       <div className="d-flex gap-1 flex-wrap">
-                        {teacher.subject_ids && teacher.subject_ids.length > 0 ? (
-                          teacher.subject_ids.map((subject) => (
-                            <CBadge
-                              key={subject._id || subject}
-                              color="info"
-                              className="me-1"
-                            >
-                              {/* Handle both populated and unpopulated subjects */}
-                              {subject.subjects_abbr || subject.name || 'Unknown Subject'}
-                            </CBadge>
-                          ))
+                        {/* Check both direct subject_ids and teacherProfile subjects */}
+                        {(teacher.subject_ids || teacher.teacherProfile?.subject_ids || []).length > 0 ? (
+                          (teacher.subject_ids || teacher.teacherProfile?.subject_ids).map((subject) => {
+                            // Find full subject details from subjects array
+                            const subjectDetail = subjects.find(s => s._id === (subject._id || subject))
+                            return (
+                              <CBadge
+                                key={subject._id || subject}
+                                color="info"
+                                className="me-1"
+                              >
+                                {subjectDetail?.subjects_abbr || subjectDetail?.name || 'Unknown Subject'}
+                              </CBadge>
+                            )
+                          })
                         ) : (
                           <span className="text-muted">No subjects assigned</span>
                         )}

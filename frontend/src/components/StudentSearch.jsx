@@ -482,6 +482,9 @@ ProgressModal.propTypes = {
 const StudentDetailsModal = ({ student, onClose }) => {
   if (!student) return null
 
+  // Helper function to display array data
+  const displayArray = (arr) => (Array.isArray(arr) && arr.length > 0 ? arr.join(', ') : 'None')
+
   const SubSection = ({ title, children }) => (
     <>
       <div className="col-12">
@@ -491,23 +494,20 @@ const StudentDetailsModal = ({ student, onClose }) => {
     </>
   )
 
-  SubSection.propTypes = {
-    title: PropTypes.string.isRequired,
-    children: PropTypes.node,
-  }
-
   const DetailField = ({ label, value, isDate }) => (
     <div className="col-md-4 mb-3">
       <strong>{label}:</strong>
-      <div className="mt-1">{isDate ? formatDate(value) : value || 'Not provided'}</div>
+      <div className="mt-1">
+        {isDate
+          ? value
+            ? formatDate(value)
+            : 'Not provided'
+          : value || value === 0
+            ? value
+            : 'Not provided'}
+      </div>
     </div>
   )
-
-  DetailField.propTypes = {
-    label: PropTypes.string.isRequired,
-    value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-    isDate: PropTypes.bool,
-  }
 
   return (
     <CModal visible={true} onClose={onClose} size="xl">
@@ -544,11 +544,11 @@ const StudentDetailsModal = ({ student, onClose }) => {
 
           <SubSection title="Contact Information">
             <DetailField label="Mobile Number" value={student.mobileNumber} />
-            <DetailField label="Alternate Numbers" value={student.alternateNumbers?.join(', ')} />
-            <DetailField label="Father's Numbers" value={student.fatherNumbers?.join(', ')} />
-            <DetailField label="Mother's Numbers" value={student.motherNumbers?.join(', ')} />
+            <DetailField label="Alternate Numbers" value={displayArray(student.alternateNumbers)} />
+            <DetailField label="Father's Numbers" value={displayArray(student.fatherNumbers)} />
+            <DetailField label="Mother's Numbers" value={displayArray(student.motherNumbers)} />
             <DetailField label="Email" value={student.email} />
-            <DetailField label="SMS Numbers" value={student.mobileNumber} />
+            <DetailField label="SMS Numbers" value={displayArray(student.smsNumbers)} />
             <DetailField label="Father's Occupation" value={student.fatherOccupation} />
             <DetailField label="Mother's Occupation" value={student.motherOccupation} />
             <DetailField
@@ -589,35 +589,39 @@ const StudentDetailsModal = ({ student, onClose }) => {
             <div className="col-md-6 mb-3">
               <strong>Main Subjects:</strong>
               <ul className="mt-1">
-                {student.subjects?.main?.map((subject, index) => (
-                  <li key={index}>{subject.subject_name}</li>
-                )) || <li>No main subjects assigned</li>}
+                {student.subjects?.main && student.subjects.main.length > 0 ? (
+                  student.subjects.main.map((subject, index) => (
+                    <li key={index}>{subject.subject_name}</li>
+                  ))
+                ) : (
+                  <li>No main subjects assigned</li>
+                )}
               </ul>
             </div>
             <div className="col-md-6 mb-3">
               <strong>Elective Subjects:</strong>
               <ul className="mt-1">
-                {student.subjects?.elective?.map((subject, index) => (
-                  <li key={index}>{subject.subject_name}</li>
-                )) || <li>No elective subjects assigned</li>}
+                {student.subjects?.elective && student.subjects.elective.length > 0 ? (
+                  student.subjects.elective.map((subject, index) => (
+                    <li key={index}>{subject.subject_name}</li>
+                  ))
+                ) : (
+                  <li>No elective subjects assigned</li>
+                )}
               </ul>
             </div>
           </SubSection>
 
           <SubSection title="Authentication & System Information">
-            <DetailField label="Username" value={student.username} />
+            <DetailField label="Username" value={student.email} />
             <DetailField label="Designation" value={student.designation_id?.name} />
             <DetailField label="Documents Status" value={student.documentsComplete} />
             <DetailField
               label="Mentor Faculty"
               value={
                 student.mentor_id
-                  ? `${student.mentor_id.name} ${
-                      student.mentor_id.designation_id
-                        ? `(${student.mentor_id.designation_id.name})`
-                        : ''
-                    }`
-                  : 'Not assigned'
+                  ? `${student.mentor_id.name}${student.mentor_id.designation_id ? ` (${student.mentor_id.designation_id.name})` : ''}`
+                  : null
               }
             />
           </SubSection>
@@ -647,7 +651,6 @@ StudentDetailsModal.propTypes = {
 }
 
 const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders }) => {
-  // Add these constants at the start of the component
   const categories = [
     { value: 'General', label: 'General' },
     { value: 'OBC', label: 'OBC' },
@@ -717,7 +720,7 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
     designation_id: student.designation_id?._id || '',
     documentsComplete: student.documentsComplete || '',
     remarks: student.remarks || '',
-    username: student.username || '',
+    username: student.email || '',
     password: '',
     subjects: {
       main: student.subjects?.main || [],
@@ -762,7 +765,7 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
   useEffect(() => {
     const fetchMentors = async () => {
       try {
-        const response = await axios.get('/api/registers/teachers', getAuthHeaders())
+        const response = await axios.get('/api/teachers', getAuthHeaders()) // Updated path
         setMentors(response.data)
       } catch (error) {
         console.error('Error fetching mentors:', error)
@@ -819,19 +822,20 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
     e.preventDefault()
     setLoading(true)
     try {
+      // Extract subject IDs from both main and elective subjects
+      const subject_ids = [
+        ...selectedSubjects.main.map((subject) => subject.value),
+        ...selectedSubjects.elective.map((subject) => subject.value),
+      ]
+
       const updateData = {
         ...editData,
-        subjects: {
-          main: selectedSubjects.main.map((subject) => ({
-            subject_id: subject.value,
-            subject_name: subject.label,
-          })),
-          elective: selectedSubjects.elective.map((subject) => ({
-            subject_id: subject.value,
-            subject_name: subject.label,
-          })),
-        },
+        smsNumbers: editData.mobileNumber ? [editData.mobileNumber] : [],
+        subject_ids: subject_ids,
       }
+
+      // Remove the subjects field since it's not allowed by the backend
+      delete updateData.subjects
 
       // Handle password validation
       if (updateData.password === '********' || !updateData.password) {
@@ -844,23 +848,20 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
         }
       }
 
-      const subjectsChanged =
-        JSON.stringify(student.subjects) !== JSON.stringify(updateData.subjects)
+      // Remove empty or undefined fields
+      Object.keys(updateData).forEach((key) => {
+        if (updateData[key] === '' || updateData[key] === undefined) {
+          delete updateData[key]
+        }
+      })
 
-      if (!subjectsChanged) {
-        delete updateData.subjects
-      }
-
-      const response = await axios.put(
-        `/api/student-registration/update/${student._id}`,
-        updateData,
-        getAuthHeaders(),
-      )
+      const response = await axios.put(`/api/students/${student._id}`, updateData, getAuthHeaders())
 
       toast.success('Student updated successfully')
       onUpdate(response.data)
       onClose()
     } catch (error) {
+      console.error('Update error:', error)
       const errorMessage =
         error.response?.data?.details?.map((err) => err.message).join(', ') ||
         error.response?.data?.message ||

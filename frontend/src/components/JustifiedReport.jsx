@@ -73,7 +73,7 @@ const FacultyFeedbackView = () => {
 
         const [facultyRes, branchRes, subjectRes, divisionRes, yearRes, batchRes] =
           await Promise.all([
-            axios.get('/api/registers/teachers', headers),
+            axios.get('/api/teachers', headers),
             axios.get('/api/branches', headers),
             axios.get('/api/subjects', headers),
             axios.get('/api/divisions', headers),

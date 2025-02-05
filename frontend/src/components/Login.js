@@ -42,7 +42,7 @@ const Login = () => {
     }
 
     try {
-      const response = await axios.post('/api/registers/login', {
+      const response = await axios.post('/api/login', {
         email: email.trim(),
         password: password,
       })

@@ -97,7 +97,7 @@ const AllocationTable = () => {
         [
           axios.get('/api/branches', getAuthHeaders()),
           axios.get('/api/subjects', getAuthHeaders()),
-          axios.get('/api/registers/teachers', getAuthHeaders()),
+          axios.get('/api/teachers', getAuthHeaders()),
           axios.get('/api/batches', getAuthHeaders()),
           axios.get('/api/divisions', getAuthHeaders()),
           axios.get('/api/years', getAuthHeaders()),
