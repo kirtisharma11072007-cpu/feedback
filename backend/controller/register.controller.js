@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import bcrypt from 'bcrypt';
+import bcrypt from 'bcryptjs'; // Change this line
 import jwt from "jsonwebtoken";
 import Register from '../models/Registers.model.js';
 import Designation from "../models/Designation.model.js";
@@ -326,7 +326,7 @@ export const login = async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    const user = await Register.findOne({ email })
+    const user = await Registers.findOne({ email })
       .populate('designation_id', 'name')
       .select('+password');
 
@@ -340,8 +340,12 @@ export const login = async (req, res) => {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
-    const role = user.designation_id.name.toLowerCase() === 'faculty' ? 'faculty' : 'admin';
-    const token = jwt.sign(
+    const role = user.designation_id.name.toLowerCase() === 'faculty' 
+    ? 'faculty' 
+    : user.designation_id.name.toLowerCase() === 'student' 
+      ? 'student' 
+      : 'admin';
+      const token = jwt.sign(
       {
         adminId: user._id,
         designation_id: user.designation_id,
@@ -541,7 +545,7 @@ export const updateEnrollments = async (studentId, subjects, academicDetails, re
 
 export const registerStudent = async (req, res) => {
   try {
-    console.log('Received student data:', req.body);
+    console.log('Starting student registration with password:', req.body.password);
 
     const { subject_ids } = req.body;
     if (!subject_ids || !Array.isArray(subject_ids) || subject_ids.length === 0) {
@@ -550,40 +554,46 @@ export const registerStudent = async (req, res) => {
       });
     }
 
+    // Update to check only email, not username
     const existingStudent = await Registers.findOne({
       $or: [
-        { username: req.body.username },
+        { email: req.body.email },
         { rollNumber: req.body.rollNumber },
-        { universityRollNumber: req.body.universityRollNumber },
-        { email: req.body.email }
+        { universityRollNumber: req.body.universityRollNumber }
       ],
       is_deleted: false
     });
 
     if (existingStudent) {
       return res.status(400).json({
-        message: 'Student with this username, roll number, or email already exists'
+        message: 'Student with this email, roll number, or university roll number already exists'
       });
     }
 
+    // Hash password ONCE here
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(req.body.password, salt);
+    console.log('Generated hashed password with bcryptjs:', {
+      password: hashedPassword,
+      prefix: hashedPassword.substring(0, 4)
+    });
 
     const studentData = {
       ...req.body,
       subject_ids: subject_ids.map(id => 
         mongoose.Types.ObjectId.isValid(id) ? new mongoose.Types.ObjectId(id) : id
       ),
-      password: hashedPassword,
+      password: hashedPassword, // Use the hashed password
       metadata: initializeMetadata(req),
       is_disabled: false,
       is_deleted: false
     };
 
-    delete studentData.subjects;
+    // Remove username field if it exists
+    delete studentData.username;
 
-    const newStudent = new Registers(studentData);
-    await newStudent.save();
+    // Create new student WITHOUT triggering the pre-save password hash
+    const newStudent = await Registers.create(studentData);
 
     // Create subject enrollments for the student
     const academicDetails = {
@@ -629,52 +639,6 @@ export const registerStudent = async (req, res) => {
     console.error('Registration error:', error);
     res.status(500).json({
       message: 'Error registering student',
-      error: error.message
-    });
-  }
-};
-
-export const checkUsernameAvailability = async (req, res) => {
-  try {
-    const { username } = req.params;
-    const existingStudent = await Registers.findOne({ username });
-    res.json({
-      isAvailable: !existingStudent,
-      message: existingStudent ? 'Username is already taken' : 'Username is available'
-    });
-  } catch (error) {
-    res.status(500).json({
-      message: 'Error checking username availability',
-      error: error.message
-    });
-  }
-};
-
-export const checkUsername = async (req, res) => {
-  try {
-    const { username } = req.params;
-
-    if (!username) {
-      return res.status(400).json({
-        isAvailable: false,
-        message: 'Username is required'
-      });
-    }
-
-    const existingStudent = await Registers.findOne({
-      username,
-      is_deleted: false
-    });
-
-    res.json({
-      isAvailable: !existingStudent,
-      message: existingStudent ? 'Username is already taken' : 'Username is available'
-    });
-  } catch (error) {
-    console.error('Error checking username:', error);
-    res.status(500).json({
-      message: 'Error checking username availability',
-      message: 'Error checking username availability',
       error: error.message
     });
   }

@@ -1,6 +1,7 @@
 import express from "express";
 import authenticate from '../middleware/adminOnly.js';
 import multer from 'multer';
+import xlsx from 'xlsx';  // Add this import
 import { validateStudentRegistration } from '../middleware/validateStudent.js';
 import {
   createRegister,
@@ -14,7 +15,6 @@ import {
   changePassword,
   getTeachers,
   registerStudent,
-  checkUsername,
   getAllStudents,
   getStudentById,
   updateStudent,
@@ -32,15 +32,35 @@ router.post("/change-password", authenticate, changePassword);
 
 // Student routes
 router.get("/student-registration/search", authenticate, searchStudents);
+// Update the import route path and add XLSX middleware
+router.post("/student-registration/import", 
+  authenticate, 
+  upload.single('file'), 
+  async (req, res, next) => {
+    if (!req.file) {
+      return res.status(400).json({ message: 'No file uploaded' });
+    }
+    try {
+      // Add XLSX file type handling
+      const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
+      req.workbook = workbook; // Pass workbook to next middleware
+      next();
+    } catch (error) {
+      console.error('XLSX parsing error:', error);
+      res.status(500).json({ 
+        message: 'Error parsing Excel file',
+        error: error.message 
+      });
+    }
+  },
+  handleStudentImport
+);
 router.post("/students", createRegister);
 router.get("/students", authenticate, getAllStudents);
 router.get("/students/:id", authenticate, getStudentById);
 router.put("/students/:id", authenticate, validateStudentRegistration, updateStudent);
 router.put("/students/:id/subjects", updateStudentSubjects);
 router.post("/students/register", authenticate, validateStudentRegistration, registerStudent);
-router.post("/students/import", authenticate, upload.single('file'), handleStudentImport);
-router.get("/students/check-username/:username", checkUsername); // Add this line above other student routes
-router.get("/check-username/:username", checkUsername); // Confirm this route exists
 
 // Teacher routes
 router.get("/teachers", getTeachers); // This will now be accessible at /api/teachers

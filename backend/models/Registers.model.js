@@ -1,12 +1,13 @@
 import mongoose from "mongoose";
-import bcrypt from 'bcrypt';
+// Change bcrypt to bcryptjs
+import bcrypt from 'bcryptjs'; // Change this line
 import { commonOptionsSchema } from './Metadata.model.js';
 const Schema = mongoose.Schema;
 
 
 const registerSchema = new Schema({
   name: { type: String },
-  email: { type: String },
+  email: { type: String, required: true, unique: true }, // Make email required and unique
   password: { type: String },
   designation_id: { type: Schema.Types.ObjectId, ref: 'Designation', required: true },
 
@@ -96,8 +97,14 @@ registerSchema.index({ designation_id: 1 });
 
 registerSchema.pre('save', async function(next) {
   try {
-    if (this.isModified('password') && this.password) {
-      this.password = await bcrypt.hash(this.password, 10);
+    // Only hash password if it's modified AND not already hashed
+    if (this.isModified('password') && this.password && !this.password.startsWith('$2a$')) {
+      const salt = await bcrypt.genSalt(10);
+      this.password = await bcrypt.hash(this.password, salt);
+      console.log('Password hashing in pre-save:', {
+        password: this.password,
+        prefix: this.password.substring(0, 4)
+      });
     }
 
     const designation = await mongoose.model('Designation').findById(this.designation_id);
@@ -117,6 +124,24 @@ registerSchema.pre('save', async function(next) {
     next(error);
   }
 });
+
+// Fix the comparePassword method
+registerSchema.methods.comparePassword = async function(candidatePassword) {
+  try {
+    // Add debug logs
+    console.log('Comparing passwords:');
+    console.log('Candidate (plain):', candidatePassword);
+    console.log('Stored (hashed):', this.password);
+    
+    // Use bcrypt.compare directly
+    const isMatch = await bcrypt.compare(candidatePassword, this.password);
+    console.log('bcrypt.compare result:', isMatch);
+    return isMatch;
+  } catch (error) {
+    console.error('Error comparing passwords:', error);
+    return false;
+  }
+};
 
 const Registers = mongoose.model('Registers', registerSchema);
 export default Registers;

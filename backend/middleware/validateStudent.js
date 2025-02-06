@@ -78,7 +78,7 @@ export const validateStudentRegistration = (req, res, next) => {
     year_id: Joi.string().required(),
     batch_id: Joi.string().required(),
     division_id: Joi.string().required(),
-    username: Joi.string().required(),
+
 
     // Add password validation rules
     password: Joi.when('$isUpdate', {
