@@ -613,7 +613,7 @@ const StudentDetailsModal = ({ student, onClose }) => {
           </SubSection>
 
           <SubSection title="Authentication & System Information">
-            <DetailField label="Username" value={student.email} />
+            <DetailField label="Email" value={student.email} />
             <DetailField label="Designation" value={student.designation_id?.name} />
             <DetailField label="Documents Status" value={student.documentsComplete} />
             <DetailField
@@ -720,7 +720,6 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
     designation_id: student.designation_id?._id || '',
     documentsComplete: student.documentsComplete || '',
     remarks: student.remarks || '',
-    username: student.email || '',
     password: '',
     subjects: {
       main: student.subjects?.main || [],
@@ -832,6 +831,7 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
         ...editData,
         smsNumbers: editData.mobileNumber ? [editData.mobileNumber] : [],
         subject_ids: subject_ids,
+        email: editData.email,
       }
 
       // Remove the subjects field since it's not allowed by the backend
@@ -1267,10 +1267,11 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
               <h6 className="border-bottom pb-2">Authentication Details</h6>
             </div>
             <div className="col-md-6">
-              <CFormLabel>Username</CFormLabel>
+              <CFormLabel>Email (Login ID)</CFormLabel>
               <CFormInput
-                value={editData.username}
-                onChange={(e) => setEditData((prev) => ({ ...prev, username: e.target.value }))}
+                type="email"
+                value={editData.email}
+                onChange={(e) => setEditData((prev) => ({ ...prev, email: e.target.value }))}
                 required
               />
             </div>
@@ -1711,7 +1712,6 @@ const StudentSearch = () => {
       'batch',
       'division',
       'designation',
-      'username',
       'password',
       'documentsComplete',
       'remarks',
@@ -1757,8 +1757,6 @@ const StudentSearch = () => {
       student.batch_id?.name || '',
       student.division_id?.name || '',
       student.designation_id?.name || '',
-      student.username || '',
-      '', // Password is empty in export for security
       student.documentsComplete || 'pending',
       student.remarks || '',
       student.subjects?.main?.map((s) => s.subject_name).join(', ') || '',

@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
-import { useNavigate } from 'react-router-dom'
 import axios from '../utils'
 import {
   CCloseButton,
@@ -24,7 +23,6 @@ const AppSidebar = () => {
   const dispatch = useDispatch()
   const unfoldable = useSelector((state) => state.sidebarUnfoldable)
   const sidebarShow = useSelector((state) => state.sidebarShow)
-  const navigate = useNavigate()
   const role = localStorage.getItem('userRole')
   const navigation = _nav(role) // Pass role to _nav function
 

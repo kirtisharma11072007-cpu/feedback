@@ -82,7 +82,6 @@ const CreateStudent = () => {
     year_id: "",
     batch_id: "",
     division_id: "",
-    username: "",
     password: "",
     designation_id: "",
     documentsComplete: "pending", // Changed from empty string to 'pending' as default
@@ -91,13 +90,6 @@ const CreateStudent = () => {
       main: [],
       elective: []
     },
-    suggestedUsernames: [],
-  })
-
-  const [usernameStatus, setUsernameStatus] = useState({
-    isChecking: false,
-    isAvailable: null,
-    message: ''
   })
 
   const categories = [
@@ -341,7 +333,6 @@ const CreateStudent = () => {
     year_id: "",
     batch_id: "",
     division_id: "",
-    username: "",
     password: "",
     designation_id: "",
     documentsComplete: "pending", // Changed from empty string to 'pending' as default
@@ -350,7 +341,6 @@ const CreateStudent = () => {
       main: [],
       elective: []
     },
-    suggestedUsernames: [],
   };
 
   const handleSubmit = async (e) => {
@@ -371,7 +361,7 @@ const CreateStudent = () => {
         return;
       }
 
-      const { suggestedUsernames, subjects, ...studentData } = formData;
+      const { subjects, ...studentData } = formData;
 
       // Convert roll numbers to strings and trim
       studentData.rollNumber = studentData.rollNumber.toString().trim();
@@ -424,11 +414,6 @@ const CreateStudent = () => {
         setFormErrors({});
 
         // Reset other states if needed
-        setUsernameStatus({
-          isChecking: false,
-          isAvailable: null,
-          message: ''
-        });
       }
     } catch (error) {
       console.error('Registration error:', error);
@@ -515,32 +500,11 @@ const CreateStudent = () => {
     setSelectedElectiveSubjects(selectedOptions || []);
   }
 
-  const generateUsernameSuggestions = (firstName, surName, rollNumber) => {
-    if (!firstName || !surName || !rollNumber) return []
-
-    const suggestions = [
-      `${firstName.toLowerCase()}_${rollNumber}`,
-      `${firstName.toLowerCase()}${surName.toLowerCase()}`,
-      `${firstName.charAt(0).toLowerCase()}${surName.toLowerCase()}${rollNumber}`,
-      `${rollNumber}_${firstName.toLowerCase()}`,
-      `${firstName.toLowerCase()}${surName.charAt(0).toLowerCase()}${rollNumber}`,
-    ]
-
-    return suggestions.map((s) => s.replace(/\s+/g, ''))
-  }
-
   const handleRollNumberChange = (e) => {
     const rollNumber = e.target.value
-    const suggestions = generateUsernameSuggestions(
-      formData.firstName,
-      formData.surName,
-      rollNumber,
-    )
-
     setFormData((prev) => ({
       ...prev,
       rollNumber,
-      suggestedUsernames: suggestions,
     }))
   }
 
@@ -562,52 +526,6 @@ const CreateStudent = () => {
       </components.NoOptionsMessage>
     )
   }
-
-  // Add this function to check username availability
-  const checkUsernameAvailability = async (username) => {
-    if (!username) {
-      setUsernameStatus({
-        isChecking: false,
-        isAvailable: null,
-        message: ''
-      });
-      return;
-    }
-
-    setUsernameStatus(prev => ({ ...prev, isChecking: true }));
-    try {
-      const response = await axios.get(
-        `/api/students/check-username/${username}`, // Updated URL
-        getAuthHeaders()
-      );
-
-      setUsernameStatus({
-        isChecking: false,
-        isAvailable: response.data.isAvailable,
-        message: response.data.message
-      });
-    } catch (error) {
-      console.error('Error checking username:', error);
-      setUsernameStatus({
-        isChecking: false,
-        isAvailable: null,
-        message: 'Error checking username availability'
-      });
-    }
-  };
-
-  const debouncedCheckUsername = React.useCallback(
-    debounce((username) => checkUsernameAvailability(username), 500),
-    []
-  )
-
-  const handleUsernameChange = (e) => {
-    const value = e.target.value
-    setFormData(prev => ({ ...prev, username: value }))
-    debouncedCheckUsername(value)
-  }
-
-  const [showCustomUsername, setShowCustomUsername] = useState(false)
 
   const [isImporting, setIsImporting] = useState(false)
   const [isDropActive, setIsDropActive] = useState(false)
@@ -642,99 +560,36 @@ const CreateStudent = () => {
       const formData = new FormData();
       formData.append('file', selectedFile);
 
+      const headers = getAuthHeaders();
+      // Remove Content-Type as it will be set automatically for FormData
+      delete headers.headers['Content-Type'];
+
       const response = await axios.post(
         '/api/student-registration/import',
         formData,
-        {
-          headers: {
-            ...getAuthHeaders().headers,
-            'Content-Type': 'multipart/form-data',
-          },
-        }
+        headers
       );
 
-      if (response.data.summary) {
-        toast.success(`Successfully imported ${response.data.summary.successful} students`);
+      if (response.data) {
+        toast.success(
+          `Successfully imported ${response.data.summary.successful} students`
+        );
+        setSelectedFile(null);
       }
-
     } catch (error) {
-      console.error('Import error:', error.response?.data);
-
+      console.error('Import error:', error);
       if (error.response?.data?.errors) {
-        // Group errors by type for better display
-        const errorsByType = error.response.data.errors.reduce((acc, err) => {
-          const type = err.error.startsWith('Missing required fields') ? 'missing' : 'other';
-          if (!acc[type]) acc[type] = [];
-          acc[type].push(err);
-          return acc;
-        }, {});
-
-        // Show missing fields errors in a consolidated way
-        if (errorsByType.missing) {
-          const affectedRows = errorsByType.missing.map(err => err.row).join(', ');
-          const missingFields = [...new Set(
-            errorsByType.missing.map(err =>
-              err.error.replace('Missing required fields: ', '').split(', ')
-            ).flat()
-          )].join(', ');
-
-          toast.error(
-            <div>
-              <strong>Missing Required Fields</strong>
-              <br />
-              Fields: {missingFields}
-              <br />
-              Rows affected: {affectedRows}
-            </div>,
-            { autoClose: false }
-          );
-        }
-
-        // Show other errors individually
-        if (errorsByType.other) {
-          errorsByType.other.forEach(err => {
-            toast.error(
-              <div>
-                <strong>Row {err.row}:</strong> {err.error}
-              </div>,
-              { autoClose: 7000 }
-            );
-          });
-        }
-      } else if (error.response?.data?.duplicates) {
-        toast.error(error.response.data.message);
-
-        error.response.data.duplicates.forEach(duplicate => {
-          toast.error(
-            <div>
-              <strong>{duplicate.field === 'database' ? 'Database Conflict' : `Duplicate ${duplicate.field}`}</strong>
-              <br />
-              Rows affected: {duplicate.rows.join(', ')}
-              <br />
-              Value: {duplicate.value}
-            </div>,
-            { autoClose: 7000 }
-          );
+        // Display validation errors
+        error.response.data.errors.forEach(err => {
+          toast.error(`Row ${err.row}: ${err.error}`);
         });
-
-        if (error.response.data.summary) {
-          toast.warn(
-            <div>
-              <strong>Duplicate Summary:</strong>
-              <br />
-              Total duplicates: {error.response.data.summary.totalDuplicates}
-              <br />
-              Affected rows: {error.response.data.summary.affectedRows.join(', ')}
-            </div>,
-            { autoClose: false }
-          );
-        }
+      } else if (error.response?.data?.message) {
+        toast.error(error.response.data.message);
       } else {
-        toast.error(error.response?.data?.message || 'Error importing students');
+        toast.error('Error importing students');
       }
     } finally {
       setIsImporting(false);
-      setSelectedFile(null);
     }
   };
 
@@ -777,7 +632,6 @@ const CreateStudent = () => {
         'batch',
         'division',
         'designation',
-        'username',
         'password',
         'documentsComplete',
         'remarks',
@@ -822,7 +676,6 @@ const CreateStudent = () => {
         'A1',            // batch
         'A',             // division
         'Student',       // designation
-        'johndoe123',    // username
         'password123',   // password
         'pending',       // documentsComplete
         'Sample remarks', // remarks
@@ -872,13 +725,15 @@ const CreateStudent = () => {
           </CButton>
         </CCardHeader>
 
+        {/* Wrap the collapsible content in a single div */}
         <div className={`form-collapse ${showImport ? 'show' : ''}`}
           style={{
             maxHeight: showImport ? '5000px' : '0',
             overflow: 'hidden',
             transition: 'max-height 0.5s ease-in-out'
           }}>
-          <CCardBody className="p-4">
+          <CCardBody>
+            {/* Import section content */}
             <div className="d-flex justify-content-between mb-4">
               <div>
                 <h5>Before importing:</h5>
@@ -969,12 +824,12 @@ const CreateStudent = () => {
                   {isImporting ? (
                     <>
                       <CSpinner size="sm" className="me-2" />
-                      Importing...
+                      <span>Importing...</span>
                     </>
                   ) : (
                     <>
                       <CIcon icon={cilCloudUpload} className="me-2" />
-                      Import Students
+                      <span>Import Students</span>
                     </>
                   )}
                 </CButton>
@@ -1346,53 +1201,6 @@ const CreateStudent = () => {
             </div>
 
             <div className="d-flex gap-3 mb-3">
-              <div style={{ flex: 1 }}>
-                <CFormLabel>Username</CFormLabel>
-                <div className="d-flex align-items-center gap-2">
-                  {showCustomUsername ? (
-                    <CFormInput
-                      type="text"
-                      value={formData.username}
-                      onChange={handleUsernameChange}
-                      placeholder="Enter custom username"
-                      required />
-                  ) : (
-                    <CFormSelect
-                      value={formData.username}
-                      onChange={(e) => {
-                        handleUsernameChange(e)
-                        debouncedCheckUsername(e.target.value)
-                      }}
-                      required
-                    >
-                      <option value="">Select a suggested username</option>
-                      {(formData.suggestedUsernames || []).map((username, index) => (
-                        <option key={index} value={username}>
-                          {username}
-                        </option>
-                      ))}
-                    </CFormSelect>
-                  )}
-                  <CButton
-                    color="light"
-                    size="sm"
-                    onClick={() => setShowCustomUsername(!showCustomUsername)}
-                    title={showCustomUsername ? "Show suggestions" : "Enter custom username"}
-                  >
-                    <CIcon icon={cilPencil} size="sm" />
-                  </CButton>
-                </div>
-                {usernameStatus.isChecking && (
-                  <div className="text-info mt-1">
-                    <CSpinner size="sm" /> Checking availability...
-                  </div>
-                )}
-                {!usernameStatus.isChecking && usernameStatus.message && (
-                  <div className={`mt-1 ${usernameStatus.isAvailable ? 'text-success' : 'text-danger'}`}>
-                    {usernameStatus.message}
-                  </div>
-                )}
-              </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>Password</CFormLabel>
                 <CFormInput

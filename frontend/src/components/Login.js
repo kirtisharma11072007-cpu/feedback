@@ -43,21 +43,21 @@ const Login = () => {
 
     try {
       const response = await axios.post('/api/login', {
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         password: password,
       })
 
       if (response.data.token) {
         localStorage.setItem('token', response.data.token.trim())
         localStorage.setItem('userRole', response.data.role)
-        localStorage.setItem('adminId', response.data.userId) // Add this line
+        localStorage.setItem('adminId', response.data.userId)
         localStorage.setItem(
           'user',
           JSON.stringify({
             email: response.data.email,
             role: response.data.role,
             designation: response.data.designation,
-            id: response.data.userId, // Add this field
+            id: response.data.userId,
           }),
         )
 
@@ -71,7 +71,7 @@ const Login = () => {
         setError('Invalid login response')
       }
     } catch (err) {
-      console.error('Login error', err.response || err)
+      console.error('Login error:', err.response?.data || err)
       setError(err.response?.data?.message || 'An error occurred. Please check your credentials.')
     }
   }
