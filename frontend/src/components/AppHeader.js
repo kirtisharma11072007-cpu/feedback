@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react' // Add useState import
 import { NavLink } from 'react-router-dom'
 import { useSelector, useDispatch } from 'react-redux'
 import {
@@ -31,9 +31,27 @@ import { AppHeaderDropdown } from './header/index'
 const AppHeader = () => {
   const headerRef = useRef()
   const { colorMode, setColorMode } = useColorModes('coreui-free-react-admin-template-theme')
+  const [userInfo, setUserInfo] = useState({
+    email: '',
+    designation: '',
+  })
 
   const dispatch = useDispatch()
   const sidebarShow = useSelector((state) => state.sidebarShow)
+
+  useEffect(() => {
+    try {
+      const user = JSON.parse(localStorage.getItem('user') || '{}')
+      const designation = localStorage.getItem('designation') // Add this line
+
+      setUserInfo({
+        email: user.email || '',
+        designation: designation || user.designation || '',
+      })
+    } catch (error) {
+      console.error('Error loading user info:', error)
+    }
+  }, [])
 
   useEffect(() => {
     document.addEventListener('scroll', () => {
@@ -64,7 +82,22 @@ const AppHeader = () => {
             <CNavLink href="#">Settings</CNavLink>
           </CNavItem>
         </CHeaderNav>
-        <CHeaderNav className="ms-auto">
+        <CHeaderNav className="ms-auto me-4">
+          {/* Add user info display here */}
+          <div className="d-flex align-items-center me-3">
+            <div className="text-end">
+              {userInfo.designation && (
+                <div className="fw-semibold text-primary">
+                  <small>{userInfo.designation}</small>
+                </div>
+              )}
+              {userInfo.email && (
+                <div className="small text-body-secondary">
+                  <small>{userInfo.email}</small>
+                </div>
+              )}
+            </div>
+          </div>
           <CNavItem>
             <CNavLink href="#">
               <CIcon icon={cilBell} size="lg" />

@@ -527,7 +527,7 @@ const CreateMarks = () => {
                     {selectedFile ? (
                       <>
                         <h3 className="text-success mb-3">Ready to Import</h3>
-                        <div className="file-info p-3 bg-light rounded">
+                        <div className="file-info p-3 rounded">
                           <p className="mb-1">
                             <strong>File:</strong> {selectedFile.name}
                           </p>
@@ -605,7 +605,7 @@ const CreateMarks = () => {
         <CCardBody>
           <div className="mb-4">
             <CCard>
-              <CCardBody className="bg-light">
+              <CCardBody className="bg">
                 <div className="row g-3">
                   <div className="col-md-6">
                     <div className="d-flex">

@@ -32,6 +32,8 @@ const ConsolidatedMarksReport = () => {
     examCategory: '',
   })
   const [reportData, setReportData] = useState(null)
+  const [userRole, setUserRole] = useState(null)
+  const [studentDetails, setStudentDetails] = useState(null)
 
   const getAuthHeaders = () => {
     const token = localStorage.getItem('token')
@@ -135,6 +137,41 @@ const ConsolidatedMarksReport = () => {
     fetchData()
   }, [])
 
+  useEffect(() => {
+    const fetchUserDetails = async () => {
+      try {
+        const headers = getAuthHeaders()
+        // First get the user's role from auth
+        const authResponse = await axios.get('/api/auth/me', headers)
+        const userRole = authResponse.data.role.toLowerCase()
+        setUserRole(userRole)
+
+        // Only fetch student details if the user is a student
+        if (userRole === 'student') {
+          try {
+            const studentResponse = await axios.get('/api/attendance/me', headers)
+            const studentDetails = studentResponse.data
+            setStudentDetails(studentDetails)
+            setFormData((prev) => ({
+              ...prev,
+              branch: studentDetails.branch_id?._id,
+              year: studentDetails.year_id?._id,
+              division: studentDetails.division_id?._id,
+            }))
+          } catch (error) {
+            console.error('Error fetching student details:', error)
+            toast.error('Error loading student details')
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching user role:', error)
+        // Set a default role if auth fails
+        setUserRole('admin')
+      }
+    }
+    fetchUserDetails()
+  }, [])
+
   const handleInputChange = (e) => {
     const { name, value } = e.target
     setFormData((prev) => ({
@@ -150,7 +187,6 @@ const ConsolidatedMarksReport = () => {
       setLoading(true)
       setError(null)
 
-      // Validate all required fields
       const missingFields = Object.entries(formData)
         .filter(([_, value]) => !value)
         .map(([key, _]) => key)
@@ -159,8 +195,17 @@ const ConsolidatedMarksReport = () => {
         throw new Error(`Missing required fields: ${missingFields.join(', ')}`)
       }
 
+      const params = {
+        ...formData,
+        // Add student_id only for student role
+        ...(userRole === 'student' &&
+          studentDetails?._id && {
+            student_id: studentDetails._id,
+          }),
+      }
+
       const response = await axios.get('/api/marks/consolidated', {
-        params: formData,
+        params,
         ...getAuthHeaders(),
       })
 
@@ -192,7 +237,9 @@ const ConsolidatedMarksReport = () => {
     <div className="p-4">
       <CCard>
         <CCardHeader>
-          <strong>Consolidated Marks Report</strong>
+          <strong>
+            {userRole === 'student' ? 'My Marks Report' : 'Consolidated Marks Report'}
+          </strong>
         </CCardHeader>
         <CCardBody>
           {error && (
@@ -203,12 +250,29 @@ const ConsolidatedMarksReport = () => {
           <CForm onSubmit={handleSubmit}>
             <CRow className="g-3">
               <CCol md={6}>
+                <CFormLabel>Exam Category</CFormLabel>
+                <CFormSelect
+                  name="examCategory"
+                  value={formData.examCategory}
+                  onChange={handleInputChange}
+                  required
+                >
+                  <option value="">Select Exam Category</option>
+                  {options.examCategories.map((category) => (
+                    <option key={category._id} value={category._id}>
+                      {category.category}
+                    </option>
+                  ))}
+                </CFormSelect>
+              </CCol>
+              <CCol md={6}>
                 <CFormLabel>Branch</CFormLabel>
                 <CFormSelect
                   name="branch"
                   value={formData.branch}
                   onChange={handleInputChange}
                   required
+                  disabled={userRole === 'student'}
                 >
                   <option value="">Select Branch</option>
                   {options.branches.map((branch) => (
@@ -226,6 +290,7 @@ const ConsolidatedMarksReport = () => {
                   value={formData.year}
                   onChange={handleInputChange}
                   required
+                  disabled={userRole === 'student'}
                 >
                   <option value="">Select Year</option>
                   {options.years.map((year) => (
@@ -243,6 +308,7 @@ const ConsolidatedMarksReport = () => {
                   value={formData.division}
                   onChange={handleInputChange}
                   required
+                  disabled={userRole === 'student'}
                 >
                   <option value="">Select Division</option>
                   {options.divisions.map((division) => (
@@ -253,26 +319,9 @@ const ConsolidatedMarksReport = () => {
                 </CFormSelect>
               </CCol>
 
-              <CCol md={6}>
-                <CFormLabel>Exam Category</CFormLabel>
-                <CFormSelect
-                  name="examCategory"
-                  value={formData.examCategory}
-                  onChange={handleInputChange}
-                  required
-                >
-                  <option value="">Select Exam Category</option>
-                  {options.examCategories.map((category) => (
-                    <option key={category._id} value={category._id}>
-                      {category.category}
-                    </option>
-                  ))}
-                </CFormSelect>
-              </CCol>
-
               <CCol xs={12}>
                 <CButton type="submit" color="primary">
-                  Generate Report
+                  {userRole === 'student' ? 'View My Marks' : 'Generate Report'}
                 </CButton>
               </CCol>
             </CRow>
@@ -294,7 +343,7 @@ const ConsolidatedMarksReport = () => {
             </div>
 
             <div id="marks-table">
-              <div className="mb-4 bg-light p-3 rounded">
+              <div className="mb-4 p-3 rounded">
                 <div className="text-center">
                   <h5 className="mb-1 fw-bold text-primary">{institution?.college_name}</h5>
                   <p className="small text-muted mb-3">{institution?.college_address}</p>
@@ -312,7 +361,7 @@ const ConsolidatedMarksReport = () => {
 
               <div className="table-responsive">
                 <table className="table table-bordered table-hover">
-                  <thead className="table-light">
+                  <thead className="table">
                     <tr>
                       <th
                         rowSpan="3"
@@ -329,18 +378,12 @@ const ConsolidatedMarksReport = () => {
                         Full Name
                       </th>
                       {reportData.subjects.A?.length > 0 && (
-                        <th
-                          colSpan={reportData.subjects.A.length}
-                          className="text-center bg-light fw-bold"
-                        >
+                        <th colSpan={reportData.subjects.A.length} className="text-center  fw-bold">
                           Part A
                         </th>
                       )}
                       {reportData.subjects.B?.length > 0 && (
-                        <th
-                          colSpan={reportData.subjects.B.length}
-                          className="text-center bg-light fw-bold"
-                        >
+                        <th colSpan={reportData.subjects.B.length} className="text-center  fw-bold">
                           Part B
                         </th>
                       )}

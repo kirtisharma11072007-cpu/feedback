@@ -19,19 +19,19 @@ import {
 } from '@coreui/react'
 import { cilLockLocked, cilSettings, cilUser } from '@coreui/icons'
 import CIcon from '@coreui/icons-react'
+import { toast } from 'react-toastify'
 import axios from '../../utils'
 
 import avatar8 from './../../assets/images/avatars/8.jpg'
 
 const AppHeaderDropdown = () => {
   const navigate = useNavigate()
-  const { logout } = useAuth()
+  const { logout, authState } = useAuth()
   const [modal, setModal] = useState(false)
   const [oldPassword, setOldPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleLogout = () => {
     logout()
@@ -39,36 +39,36 @@ const AppHeaderDropdown = () => {
   }
 
   const validatePassword = () => {
+    if (!oldPassword.trim()) {
+      toast.error('Current password is required')
+      return false
+    }
     if (newPassword.length < 6 || newPassword.length > 12) {
-      setError('Password must be between 6 and 12 characters')
+      toast.error('New password must be between 6 and 12 characters')
       return false
     }
     if (newPassword !== confirmPassword) {
-      setError('Passwords do not match')
+      toast.error('New passwords do not match')
       return false
     }
     return true
   }
 
   const handleChangePassword = async () => {
-    try {
-      setModal(false)
-      setOldPassword('')
-      setNewPassword('')
-      setError('')
-      setSuccess('')
+    if (!validatePassword()) return
 
-      if (!validatePassword()) {
-        return
-      }
+    try {
+      setIsSubmitting(true)
       const token = localStorage.getItem('token')
       if (!token) {
-        setError('Please login again')
+        toast.error('Authentication token missing. Please login again.')
+        logout()
+        navigate('/login')
         return
       }
 
       const response = await axios.post(
-        '/admin/change-password',
+        '/api/auth/change-password',
         {
           oldPassword,
           newPassword,
@@ -79,16 +79,35 @@ const AppHeaderDropdown = () => {
           },
         },
       )
-      if (response.data.message) {
-        setSuccess('Password changed successfully')
+
+      if (response.status === 200) {
+        toast.success('Password changed successfully')
         setModal(false)
         setOldPassword('')
         setNewPassword('')
         setConfirmPassword('')
+
+        // Optional: Force re-login after password change
+        setTimeout(() => {
+          toast.info('Please login again with your new password')
+          logout()
+          navigate('/login')
+        }, 2000)
       }
     } catch (error) {
-      setError(error.response?.data?.message || 'Error changing password')
+      const errorMessage = error.response?.data?.message || 'Error changing password'
+      toast.error(errorMessage)
+      if (error.response?.status === 401) {
+        logout()
+        navigate('/login')
+      }
+    } finally {
+      setIsSubmitting(false)
     }
+  }
+
+  const getUserRole = () => {
+    return authState?.role || localStorage.getItem('userRole') || 'user'
   }
 
   return (
@@ -97,15 +116,9 @@ const AppHeaderDropdown = () => {
         <CAvatar src={avatar8} size="md" />
       </CDropdownToggle>
       <CDropdownMenu className="pt-0" placement="bottom-end">
-        <CDropdownHeader className="bg-body-secondary fw-semibold my-2">Settings</CDropdownHeader>
-        <CDropdownItem href="#">
-          <CIcon icon={cilUser} className="me-2" />
-          Profile
-        </CDropdownItem>
-        <CDropdownItem href="#">
-          <CIcon icon={cilSettings} className="me-2" />
-          Settings
-        </CDropdownItem>
+        <CDropdownHeader className="bg-body-secondary fw-semibold my-2">
+          {getUserRole().charAt(0).toUpperCase() + getUserRole().slice(1)} Settings
+        </CDropdownHeader>
         <CDropdownItem onClick={() => setModal(true)}>
           <CIcon icon={cilSettings} className="me-2" />
           Change Password
@@ -114,12 +127,13 @@ const AppHeaderDropdown = () => {
           <CIcon icon={cilLockLocked} className="me-2" />
           Logout
         </CDropdownItem>
-        <CModal visible={modal} onClose={() => setModal(false)}>
-          <CModalHeader closeButton>Change Password</CModalHeader>
+
+        <CModal visible={modal} onClose={() => !isSubmitting && setModal(false)}>
+          <CModalHeader closeButton>
+            Change Password ({getUserRole().charAt(0).toUpperCase() + getUserRole().slice(1)})
+          </CModalHeader>
           <CModalBody>
             <CForm>
-              {error && <div className="alert alert-danger">{error}</div>}
-              {success && <div className="alert alert-success">{success}</div>}
               <div className="mb-3">
                 <CFormLabel htmlFor="oldPassword">Current Password</CFormLabel>
                 <CFormInput
@@ -127,6 +141,8 @@ const AppHeaderDropdown = () => {
                   id="oldPassword"
                   value={oldPassword}
                   onChange={(e) => setOldPassword(e.target.value)}
+                  disabled={isSubmitting}
+                  required
                 />
               </div>
               <div className="mb-3">
@@ -136,25 +152,41 @@ const AppHeaderDropdown = () => {
                   id="newPassword"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
+                  disabled={isSubmitting}
+                  required
                 />
+                <small className="text-muted">Password must be 6-12 characters long</small>
               </div>
               <div className="mb-3">
-                <CFormLabel htmlFor="confirmPassword">Confirm Password</CFormLabel>
+                <CFormLabel htmlFor="confirmPassword">Confirm New Password</CFormLabel>
                 <CFormInput
                   type="password"
                   id="confirmPassword"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
+                  disabled={isSubmitting}
+                  required
                 />
               </div>
             </CForm>
           </CModalBody>
           <CModalFooter>
-            <CButton color="secondary" onClick={() => setModal(false)}>
+            <CButton color="secondary" onClick={() => setModal(false)} disabled={isSubmitting}>
               Cancel
             </CButton>
-            <CButton color="primary" onClick={handleChangePassword}>
-              Change Password
+            <CButton color="primary" onClick={handleChangePassword} disabled={isSubmitting}>
+              {isSubmitting ? (
+                <>
+                  <span
+                    className="spinner-border spinner-border-sm me-1"
+                    role="status"
+                    aria-hidden="true"
+                  ></span>
+                  Changing Password...
+                </>
+              ) : (
+                'Change Password'
+              )}
             </CButton>
           </CModalFooter>
         </CModal>

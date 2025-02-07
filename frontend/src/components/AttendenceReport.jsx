@@ -15,6 +15,25 @@ import ExportButtons from './ExportButtons'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 
+// Add these utility functions at the top
+const formatDateForDisplay = (date) => {
+  return date.toLocaleDateString('en-GB') // DD/MM/YYYY format
+}
+
+const formatDateForInput = (date) => {
+  return date.toISOString().split('T')[0] // YYYY-MM-DD format for input field
+}
+
+const getDefaultDates = () => {
+  const endDate = new Date()
+  const startDate = new Date()
+  startDate.setDate(endDate.getDate() - 1)
+  return {
+    startDate: formatDateForInput(startDate),
+    endDate: formatDateForInput(endDate),
+  }
+}
+
 const AttendenceReport = () => {
   const [loading, setLoading] = useState(false)
   const [institution, setInstitution] = useState(null)
@@ -24,13 +43,14 @@ const AttendenceReport = () => {
     divisions: [],
   })
   const [formData, setFormData] = useState({
-    startDate: '',
-    endDate: '',
+    ...getDefaultDates(),
     branch: '',
     year: '',
     division: '',
   })
   const [reportData, setReportData] = useState(null)
+  const [userRole, setUserRole] = useState(null)
+  const [studentDetails, setStudentDetails] = useState(null)
 
   const getAuthHeaders = () => ({
     headers: {
@@ -42,8 +62,9 @@ const AttendenceReport = () => {
   const prepareExcelData = () => {
     if (!reportData) return []
 
-    const partASubjects = reportData.subjects.filter((s) => s.part === 'A')
-    const partBSubjects = reportData.subjects.filter((s) => s.part === 'B')
+    // Flatten subjects from A and B parts
+    const partASubjects = reportData.subjects.A || []
+    const partBSubjects = reportData.subjects.B || []
 
     const branch = options.branches.find((b) => b._id === formData.branch)?.name || ''
     const year = options.years.find((y) => y._id === formData.year)?.name || ''
@@ -52,7 +73,9 @@ const AttendenceReport = () => {
 
     const headers = [
       ['ATTENDANCE REPORT'],
-      [`Period: ${formData.startDate} to ${formData.endDate}`],
+      [
+        `Period: ${formatDateForDisplay(new Date(formData.startDate))} to ${formatDateForDisplay(new Date(formData.endDate))}`,
+      ],
       [`Details: ${details}`],
       [
         'Roll No',
@@ -113,6 +136,58 @@ const AttendenceReport = () => {
     fetchData()
   }, [])
 
+  useEffect(() => {
+    const fetchUserDetails = async () => {
+      try {
+        const token = localStorage.getItem('token')
+        if (!token) return
+
+        const response = await axios.get('/api/attendance/me', {
+          headers: { 'x-auth-token': token },
+        })
+
+        const user = response.data
+        if (!user) return
+
+        const role = user.designation_id?.name?.toLowerCase()
+        setUserRole(role)
+
+        // For students, pre-fill and disable the form fields
+        if (role === 'student') {
+          setFormData((prev) => ({
+            ...prev,
+            branch: user.branch_id._id,
+            year: user.year_id._id,
+            division: user.division_id._id,
+          }))
+        }
+        // For faculty, pre-fill the form fields but allow changes
+        else if (role === 'faculty') {
+          // You might want to load the faculty's default branch/year/division
+          // but still allow them to change it to view other classes they teach
+          setStudentDetails(user)
+        }
+      } catch (error) {
+        console.error('Error fetching user details:', error)
+        toast.error('Error loading user details')
+      }
+    }
+
+    fetchUserDetails()
+  }, [])
+
+  // Add a function to get the page title based on role
+  const getPageTitle = () => {
+    switch (userRole) {
+      case 'student':
+        return 'My Attendance Report'
+      case 'faculty':
+        return 'Class Attendance Report'
+      default:
+        return 'Attendance Report'
+    }
+  }
+
   const handleInputChange = (e) => {
     const { name, value } = e.target
     setFormData((prev) => ({
@@ -125,14 +200,24 @@ const AttendenceReport = () => {
     e.preventDefault()
     try {
       setLoading(true)
-      const reportRes = await axios.get('/api/attendance/single-report', {
-        params: {
-          startDate: formData.startDate,
-          endDate: formData.endDate,
-          branch_id: formData.branch,
-          year_id: formData.year,
-          division_id: formData.division,
-        },
+      const endpoint =
+        userRole === 'student' ? '/api/attendance/student-report' : '/api/attendance/single-report'
+
+      const params = {
+        startDate: formData.startDate,
+        endDate: formData.endDate,
+        branch_id: formData.branch,
+        year_id: formData.year,
+        division_id: formData.division,
+      }
+
+      // Add student_id if user is a student
+      if (userRole === 'student' && studentDetails?._id) {
+        params.student_id = studentDetails._id
+      }
+
+      const reportRes = await axios.get(endpoint, {
+        params,
         ...getAuthHeaders(),
       })
 
@@ -167,7 +252,10 @@ const AttendenceReport = () => {
     <div className="p-4">
       <CCard>
         <CCardHeader>
-          <strong>Attendance Report</strong>
+          <strong>{getPageTitle()}</strong>
+          {userRole === 'faculty' && (
+            <div className="small text-muted">Showing attendance for classes you teach</div>
+          )}
         </CCardHeader>
         <CCardBody>
           <CForm onSubmit={handleSubmit}>
@@ -196,6 +284,7 @@ const AttendenceReport = () => {
                 />
               </CCol>
 
+              {/* Always show the fields, but disable them for students */}
               <CCol md={4}>
                 <CFormLabel>Branch</CFormLabel>
                 <CFormSelect
@@ -203,6 +292,7 @@ const AttendenceReport = () => {
                   value={formData.branch}
                   onChange={handleInputChange}
                   required
+                  disabled={userRole === 'student'}
                 >
                   <option value="">Select Branch</option>
                   {options.branches.map((branch) => (
@@ -220,6 +310,7 @@ const AttendenceReport = () => {
                   value={formData.year}
                   onChange={handleInputChange}
                   required
+                  disabled={userRole === 'student'}
                 >
                   <option value="">Select Year</option>
                   {options.years.map((year) => (
@@ -237,6 +328,7 @@ const AttendenceReport = () => {
                   value={formData.division}
                   onChange={handleInputChange}
                   required
+                  disabled={userRole === 'student'}
                 >
                   <option value="">Select Division</option>
                   {options.divisions.map((division) => (
@@ -270,14 +362,15 @@ const AttendenceReport = () => {
             </div>
 
             <div id="attendance-table">
-              <div className="mb-4 bg-light p-3 rounded">
+              <div className="mb-4 bg p-3 rounded">
                 <div className="text-center">
                   <h5 className="mb-1 fw-bold text-primary">{institution?.college_name}</h5>
                   <p className="small text-muted mb-3">{institution?.college_address}</p>
                   <h3 className="mb-1 fw-bold small text-bold">ATTENDANCE REPORT</h3>
                 </div>
                 <p className="mb-1">
-                  <strong>Period:</strong> {formData.startDate} to {formData.endDate}
+                  <strong>Period:</strong> {formatDateForDisplay(new Date(formData.startDate))} to{' '}
+                  {formatDateForDisplay(new Date(formData.endDate))}
                 </p>
                 <p className="mb-1">
                   <strong>Details:</strong>{' '}
@@ -293,30 +386,20 @@ const AttendenceReport = () => {
                     <tr>
                       <th rowSpan="2">Roll No</th>
                       <th rowSpan="2">Full Name</th>
-                      {reportData.subjects.some((s) => s.part === 'A') && (
-                        <th
-                          colSpan={reportData.subjects.filter((s) => s.part === 'A').length}
-                          className="text-center bg-light"
-                        >
+                      {reportData.subjects.A?.length > 0 && (
+                        <th colSpan={reportData.subjects.A.length} className="text-center ">
                           Part A
                         </th>
                       )}
-                      {reportData.subjects.some((s) => s.part === 'B') && (
-                        <th
-                          colSpan={reportData.subjects.filter((s) => s.part === 'B').length}
-                          className="text-center bg-light"
-                        >
+                      {reportData.subjects.B?.length > 0 && (
+                        <th colSpan={reportData.subjects.B.length} className="text-center">
                           Part B
                         </th>
                       )}
                     </tr>
                     <tr>
-                      {reportData.subjects
-                        .filter((subject) => subject.part === 'A')
-                        .map(renderSubjectHeader)}
-                      {reportData.subjects
-                        .filter((subject) => subject.part === 'B')
-                        .map(renderSubjectHeader)}
+                      {reportData.subjects.A?.map(renderSubjectHeader)}
+                      {reportData.subjects.B?.map(renderSubjectHeader)}
                     </tr>
                   </thead>
                   <tbody>
@@ -324,36 +407,32 @@ const AttendenceReport = () => {
                       <tr key={student.rollNumber}>
                         <td>{student.rollNumber}</td>
                         <td>{student.fullName}</td>
-                        {reportData.subjects
-                          .filter((subject) => subject.part === 'A')
-                          .map((subject) => {
-                            const attendance = student.subjects[subject.name]
-                            return (
-                              <td
-                                key={`${student.rollNumber}-${subject._id}`}
-                                className="text-center"
-                              >
-                                {attendance
-                                  ? `${attendance.present}(${attendance.percentage}%)`
-                                  : '-'}
-                              </td>
-                            )
-                          })}
-                        {reportData.subjects
-                          .filter((subject) => subject.part === 'B')
-                          .map((subject) => {
-                            const attendance = student.subjects[subject.name]
-                            return (
-                              <td
-                                key={`${student.rollNumber}-${subject._id}`}
-                                className="text-center"
-                              >
-                                {attendance
-                                  ? `${attendance.present}(${attendance.percentage}%)`
-                                  : '-'}
-                              </td>
-                            )
-                          })}
+                        {reportData.subjects.A?.map((subject) => {
+                          const attendance = student.subjects[subject.name]
+                          return (
+                            <td
+                              key={`${student.rollNumber}-${subject._id}`}
+                              className="text-center"
+                            >
+                              {attendance
+                                ? `${attendance.present}(${attendance.percentage}%)`
+                                : '-'}
+                            </td>
+                          )
+                        })}
+                        {reportData.subjects.B?.map((subject) => {
+                          const attendance = student.subjects[subject.name]
+                          return (
+                            <td
+                              key={`${student.rollNumber}-${subject._id}`}
+                              className="text-center"
+                            >
+                              {attendance
+                                ? `${attendance.present}(${attendance.percentage}%)`
+                                : '-'}
+                            </td>
+                          )
+                        })}
                       </tr>
                     ))}{' '}
                   </tbody>{' '}

@@ -50,6 +50,7 @@ const Login = () => {
       if (response.data.token) {
         localStorage.setItem('token', response.data.token.trim())
         localStorage.setItem('userRole', response.data.role)
+        localStorage.setItem('designation', response.data.designation)
         localStorage.setItem('adminId', response.data.userId)
         localStorage.setItem(
           'user',
