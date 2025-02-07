@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 import Allocation from '../models/Allocation.model.js';
+import Registers from '../models/Registers.model.js'; // Add this import
+import Subject from '../models/Subject.model.js'; // Add this import
 import { initializeMetadata, updateDocumentMetadata } from './metadata.controller.js';
 
 export const createAllocation = async (req, res) => {
@@ -56,7 +58,6 @@ export const createAllocation = async (req, res) => {
         const metadata = initializeMetadata(req);
 
         // Get subject name from database to ensure consistency
-        const Subject = mongoose.model('Subject');
         const subject = await Subject.findById(req.body.subject_id);
         if (!subject) {
             return res.status(404).json({ 
@@ -124,14 +125,75 @@ export const getAllocations = async (req, res) => {
         }
 
         const { branch_id, year_id, division_id, register_ids, day } = req.query;
+        const userRole = req.admin.role?.toLowerCase();
+        const userId = req.admin.adminId;
         
         let query = { is_deleted: false };
         
-        if (branch_id) query.branch_id = new mongoose.Types.ObjectId(branch_id);
-        if (year_id) query.year_id = new mongoose.Types.ObjectId(year_id);
-        if (division_id) query.division_id = new mongoose.Types.ObjectId(division_id);
-        if (register_ids) query.register_ids = new mongoose.Types.ObjectId(register_ids);
-        if (day) query.day = day;
+        // Apply filters based on role
+        if (userRole === 'faculty') {
+            query.register_ids = userId;
+        } else if (userRole === 'student') {
+            try {
+                const student = await Registers.findById(userId) // Use Registers instead of Register
+                    .populate('branch_id')
+                    .populate('year_id')
+                    .populate('division_id')
+                    .populate('batch_id')
+                    .lean();
+                
+                if (!student) {
+                    return res.status(404).json({ message: 'Student not found' });
+                }
+
+                // Filter allocations based on student's academic details
+                query = {
+                    ...query,
+                    branch_id: student.branch_id?._id,
+                    year_id: student.year_id?._id,
+                    division_id: student.division_id?._id,
+                };
+
+                // Handle batch and theory/practical allocations
+                if (student.batch_id) {
+                    query.$or = [
+                        { category: 'Theory' },  // Show all theory classes
+                        { 
+                            $and: [
+                                { category: 'Practical' },
+                                { 
+                                    $or: [
+                                        { batch_id: student.batch_id._id },
+                                        { batch_id: { $exists: false } },
+                                        { batch_id: null }
+                                    ]
+                                }
+                            ]
+                        }
+                    ];
+                }
+
+                // Handle null values in student data
+                if (!query.branch_id || !query.year_id || !query.division_id) {
+                    console.warn('Student missing required academic details:', userId);
+                    return res.status(200).json([]); // Return empty array if missing data
+                }
+            } catch (error) {
+                console.error('Error finding student:', error);
+                return res.status(500).json({ 
+                    message: 'Error fetching student details',
+                    error: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
+                });
+            }
+        }
+        
+        if (userRole === 'admin') {
+            if (branch_id) query.branch_id = new mongoose.Types.ObjectId(branch_id);
+            if (year_id) query.year_id = new mongoose.Types.ObjectId(year_id);
+            if (division_id) query.division_id = new mongoose.Types.ObjectId(division_id);
+            if (register_ids) query.register_ids = new mongoose.Types.ObjectId(register_ids);
+            if (day) query.day = day;
+        }
 
         const allocations = await Allocation.find(query)
             .populate('branch_id', 'name')
@@ -143,7 +205,10 @@ export const getAllocations = async (req, res) => {
             .lean();
 
         const validAllocations = allocations.filter(allocation => 
-            allocation.register_ids != null
+            allocation.branch_id && 
+            allocation.year_id && 
+            allocation.division_id && 
+            allocation.register_ids
         );
 
         res.status(200).json(validAllocations);
@@ -270,3 +335,5 @@ export const deleteAllocation = async (req, res) => {
         res.status(500).json({ error: err.message });
     }
 };
+
+
