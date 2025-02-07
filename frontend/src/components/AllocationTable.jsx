@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import PropTypes from 'prop-types'
 import axios from 'axios'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -53,6 +54,8 @@ const AllocationTable = () => {
     years: [],
   })
   const [institution, setInstitution] = useState(null)
+  const [userRole, setUserRole] = useState(localStorage.getItem('userRole'))
+  const [studentDetails, setStudentDetails] = useState(null)
   const navigate = useNavigate()
 
   const getAuthHeaders = () => {
@@ -71,23 +74,45 @@ const AllocationTable = () => {
     try {
       setLoading(true)
       setError(null)
-      const response = await axios.get('/api/allocations', getAuthHeaders())
+
+      // Get fresh token and role from localStorage
+      const token = localStorage.getItem('token')
+      const currentUserRole = localStorage.getItem('userRole')
+
+      if (!token || !currentUserRole) {
+        throw new Error('Authentication required')
+      }
+
+      const response = await axios.get('/api/allocations', {
+        headers: {
+          'x-auth-token': token,
+        },
+      })
+
       if (!response.data) {
         throw new Error('No data received from server')
       }
 
       setAllocations(Array.isArray(response.data) ? response.data : [])
+      setLoading(false)
     } catch (error) {
       console.error('Error fetching allocations:', error)
+      setLoading(false)
+
       if (error.response?.status === 401) {
         toast.error('Please login to continue')
         navigate('/login')
       } else {
+        // For students, empty results should not show as an error
+        const userRole = localStorage.getItem('userRole')
+        if (userRole === 'student' && error.response?.status === 404) {
+          setAllocations([])
+          return
+        }
+
         setError(error.response?.data?.message || error.message || 'Failed to load allocations.')
         toast.error('Error loading allocations')
       }
-    } finally {
-      setLoading(false)
     }
   }
 
@@ -143,6 +168,47 @@ const AllocationTable = () => {
 
     fetchInstitution()
   }, [navigate])
+
+  useEffect(() => {
+    const checkAuth = () => {
+      const role = localStorage.getItem('userRole')
+      const token = localStorage.getItem('token')
+      setUserRole(role)
+      if (!token || !role) {
+        navigate('/login')
+      }
+    }
+    checkAuth()
+  }, [navigate])
+
+  const fetchStudentDetails = async () => {
+    try {
+      const token = localStorage.getItem('token')
+      const userId = localStorage.getItem('adminId')
+
+      if (!token || !userId) {
+        throw new Error('Authentication required')
+      }
+
+      const response = await axios.get(`/api/allocations/student/${userId}`, {
+        headers: {
+          'x-auth-token': token,
+        },
+      })
+
+      if (response.data) {
+        setStudentDetails(response.data)
+      }
+    } catch (error) {
+      console.error('Error fetching student details:', error)
+    }
+  }
+
+  useEffect(() => {
+    if (userRole === 'student') {
+      fetchStudentDetails()
+    }
+  }, [userRole])
 
   const handleEdit = (allocation) => {
     if (options.branches.length === 0) {
@@ -262,10 +328,6 @@ const AllocationTable = () => {
     return data
   }
 
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString()
-  }
-
   const prepareExcelData = () => {
     const institution = JSON.parse(localStorage.getItem('institution') || '{}')
     const headers = [
@@ -305,6 +367,13 @@ const AllocationTable = () => {
     return [...headers, ...data]
   }
 
+  const canEditAllocation = (allocation) => {
+    if (!allocation) return false
+
+    const userId = localStorage.getItem('adminId')
+    return userRole === 'admin'
+  }
+
   if (loading) {
     return (
       <div className="text-center p-5">
@@ -337,6 +406,10 @@ const AllocationTable = () => {
     </CFormLabel>
   )
 
+  RequiredLabel.propTypes = {
+    children: PropTypes.node.isRequired,
+  }
+
   return (
     <>
       <div className="d-flex justify-content-end mb-3">
@@ -349,7 +422,7 @@ const AllocationTable = () => {
         />
       </div>
       <div id="allocation-table">
-        <div className="mb-4 bg-light p-3 rounded">
+        <div className="mb-4  p-3 rounded">
           <div className="text-center">
             <h5 className="mb-1 fw-bold text-primary">{institution?.college_name}</h5>
             <p className="small text-muted mb-3">{institution?.college_address}</p>
@@ -370,7 +443,7 @@ const AllocationTable = () => {
                 <CTableHeaderCell>Day</CTableHeaderCell>
                 <CTableHeaderCell>Time</CTableHeaderCell>
                 <CTableHeaderCell>Hall</CTableHeaderCell>
-                <CTableHeaderCell>Actions</CTableHeaderCell>
+                {userRole === 'admin' && <CTableHeaderCell>Actions</CTableHeaderCell>}
               </CTableRow>
             </CTableHead>
             <CTableBody>
@@ -394,25 +467,27 @@ const AllocationTable = () => {
                       : 'Not set'}
                   </CTableDataCell>
                   <CTableDataCell>{renderCell(allocation.hall)}</CTableDataCell>
-                  <CTableDataCell>
-                    <div className="d-flex gap-2">
-                      <CButton color="primary" size="sm" onClick={() => handleEdit(allocation)}>
-                        Edit
-                      </CButton>
-                      <CButton
-                        color="danger"
-                        size="sm"
-                        onClick={() =>
-                          setDeleteModal({
-                            show: true,
-                            id: allocation._id,
-                          })
-                        }
-                      >
-                        Delete
-                      </CButton>
-                    </div>
-                  </CTableDataCell>
+                  {userRole === 'admin' && (
+                    <CTableDataCell>
+                      <div className="d-flex gap-2">
+                        <CButton color="primary" size="sm" onClick={() => handleEdit(allocation)}>
+                          Edit
+                        </CButton>
+                        <CButton
+                          color="danger"
+                          size="sm"
+                          onClick={() =>
+                            setDeleteModal({
+                              show: true,
+                              id: allocation._id,
+                            })
+                          }
+                        >
+                          Delete
+                        </CButton>
+                      </div>
+                    </CTableDataCell>
+                  )}
                 </CTableRow>
               ))}
             </CTableBody>
@@ -425,310 +500,320 @@ const AllocationTable = () => {
         </div>
       </div>
 
-      <CModal
-        visible={editModal.show}
-        onClose={() => setEditModal({ show: false, allocation: null })}
-        size="lg"
-      >
-        <CModalHeader closeButton>Edit Allocation</CModalHeader>
-        <CModalBody>
-          <CForm>
-            <div className="row g-3">
-              <CCol md={6}>
-                <RequiredLabel>Branch</RequiredLabel>
-                <CFormSelect
-                  value={editFormData.branch}
-                  onChange={(e) =>
-                    setEditFormData((prev) => ({
-                      ...prev,
-                      branch: e.target.value,
-                    }))
-                  }
-                >
-                  <option value="">Select Branch</option>
-                  {options.branches.map((b) => (
-                    <option key={b.value} value={b.value}>
-                      {b.label}
-                    </option>
-                  ))}
-                </CFormSelect>
-              </CCol>
-
-              <CCol md={6}>
-                <RequiredLabel>Subject</RequiredLabel>
-                <CFormSelect
-                  value={editFormData.subject}
-                  onChange={(e) =>
-                    setEditFormData((prev) => ({
-                      ...prev,
-                      subject: e.target.value,
-                    }))
-                  }
-                >
-                  <option value="">Select Subject</option>
-                  {options.subjects.map((s) => (
-                    <option key={s.value} value={s.value}>
-                      {s.label}
-                    </option>
-                  ))}
-                </CFormSelect>
-              </CCol>
-
-              <CCol md={6}>
-                <RequiredLabel>Category</RequiredLabel>
-                <CFormSelect
-                  value={editFormData.category}
-                  onChange={(e) =>
-                    setEditFormData((prev) => ({
-                      ...prev,
-                      category: e.target.value,
-                    }))
-                  }
-                >
-                  <option value="Theory">Theory</option>
-                  <option value="Practical">Practical</option>
-                </CFormSelect>
-              </CCol>
-
-              <CCol md={12}>
-                <RequiredLabel>Faculty</RequiredLabel>
-                <CFormSelect
-                  value={editFormData.registers || ''}
-                  onChange={(e) =>
-                    setEditFormData((prev) => ({
-                      ...prev,
-                      registers: e.target.value,
-                    }))
-                  }
-                >
-                  <option value="">Select Faculty</option>
-                  {options.faculties.map((f) => (
-                    <option key={f.value} value={f.value}>
-                      {f.label}
-                    </option>
-                  ))}
-                </CFormSelect>
-              </CCol>
-
-              <CCol md={4}>
-                <CFormSelect
-                  label="Batch"
-                  value={editFormData.batch}
-                  onChange={(e) =>
-                    setEditFormData((prev) => ({
-                      ...prev,
-                      batch: e.target.value,
-                    }))
-                  }
-                >
-                  <option value="">Select Batch</option>
-                  {options.batches.map((b) => (
-                    <option key={b.value} value={b.value}>
-                      {b.label}
-                    </option>
-                  ))}
-                </CFormSelect>
-              </CCol>
-
-              <CCol md={4}>
-                <RequiredLabel>Division</RequiredLabel>
-                <CFormSelect
-                  value={editFormData.division}
-                  onChange={(e) =>
-                    setEditFormData((prev) => ({
-                      ...prev,
-                      division: e.target.value,
-                    }))
-                  }
-                >
-                  <option value="">Select Division</option>
-                  {options.divisions.map((d) => (
-                    <option key={d.value} value={d.value}>
-                      {d.label}
-                    </option>
-                  ))}
-                </CFormSelect>
-              </CCol>
-
-              <CCol md={4}>
-                <RequiredLabel>Year</RequiredLabel>
-                <CFormSelect
-                  value={editFormData.year}
-                  onChange={(e) =>
-                    setEditFormData((prev) => ({
-                      ...prev,
-                      year: e.target.value,
-                    }))
-                  }
-                >
-                  <option value="">Select Year</option>
-                  {options.years.map((y) => (
-                    <option key={y.value} value={y.value}>
-                      {y.label}
-                    </option>
-                  ))}
-                </CFormSelect>
-              </CCol>
-
-              <CCol md={6}>
-                <CFormSelect
-                  label="Day"
-                  value={editFormData.day}
-                  onChange={(e) =>
-                    setEditFormData((prev) => ({
-                      ...prev,
-                      day: e.target.value,
-                    }))
-                  }
-                >
-                  {days.map((day) => (
-                    <option key={day} value={day}>
-                      {day}
-                    </option>
-                  ))}
-                </CFormSelect>
-              </CCol>
-
-              <CCol md={6}>
-                <CFormLabel>Start Time</CFormLabel>
-                <CRow className="g-2">
-                  <CCol>
-                    <CFormSelect
-                      value={editFormData.startTime.hours}
-                      onChange={(e) =>
-                        setEditFormData((prev) => ({
-                          ...prev,
-                          startTime: { ...prev.startTime, hours: e.target.value },
-                        }))
-                      }
-                    >
-                      {hours.map((hour) => (
-                        <option key={hour} value={hour}>
-                          {hour}
-                        </option>
-                      ))}
-                    </CFormSelect>
-                  </CCol>
-                  <CCol>
-                    <CFormSelect
-                      value={editFormData.startTime.minutes}
-                      onChange={(e) =>
-                        setEditFormData((prev) => ({
-                          ...prev,
-                          startTime: { ...prev.startTime, minutes: e.target.value },
-                        }))
-                      }
-                    >
-                      {minutes.map((minute) => (
-                        <option key={minute} value={minute}>
-                          {minute}
-                        </option>
-                      ))}
-                    </CFormSelect>
-                  </CCol>
-                </CRow>
-              </CCol>
-
-              <CCol md={6}>
-                <CFormLabel>End Time</CFormLabel>
-                <CRow className="g-2">
-                  <CCol>
-                    <CFormSelect
-                      value={editFormData.endTime.hours}
-                      onChange={(e) =>
-                        setEditFormData((prev) => ({
-                          ...prev,
-                          endTime: { ...prev.endTime, hours: e.target.value },
-                        }))
-                      }
-                    >
-                      {hours.map((hour) => (
-                        <option key={hour} value={hour}>
-                          {hour}
-                        </option>
-                      ))}
-                    </CFormSelect>
-                  </CCol>
-                  <CCol>
-                    <CFormSelect
-                      value={editFormData.endTime.minutes}
-                      onChange={(e) =>
-                        setEditFormData((prev) => ({
-                          ...prev,
-                          endTime: { ...prev.endTime, minutes: e.target.value },
-                        }))
-                      }
-                    >
-                      {minutes.map((minute) => (
-                        <option key={minute} value={minute}>
-                          {minute}
-                        </option>
-                      ))}
-                    </CFormSelect>
-                  </CCol>
-                </CRow>
-              </CCol>
-
-              <CCol md={6}>
-                <CFormLabel>Max Classes</CFormLabel>
-                <input
-                  type="number"
-                  className="form-control"
-                  value={editFormData.maxClasses}
-                  onChange={(e) =>
-                    setEditFormData((prev) => ({
-                      ...prev,
-                      maxClasses: e.target.value,
-                    }))
-                  }
-                  min="1"
-                />
-              </CCol>
-
-              <CCol md={6}>
-                <CFormLabel>Hall</CFormLabel>
-                <input
-                  type="text"
-                  className="form-control"
-                  value={editFormData.hall}
-                  onChange={(e) =>
-                    setEditFormData((prev) => ({
-                      ...prev,
-                      hall: e.target.value,
-                    }))
-                  }
-                  placeholder="Enter hall name"
-                />
-              </CCol>
-            </div>
-          </CForm>
-        </CModalBody>
-        <CModalFooter>
-          <CButton
-            color="secondary"
-            onClick={() => setEditModal({ show: false, allocation: null })}
+      {userRole === 'admin' && (
+        <>
+          <CModal
+            visible={editModal.show}
+            onClose={() => setEditModal({ show: false, allocation: null })}
+            size="lg"
           >
-            Cancel
-          </CButton>
-          <CButton color="primary" onClick={handleUpdate}>
-            Save Changes
-          </CButton>
-        </CModalFooter>
-      </CModal>
+            <CModalHeader closeButton>Edit Allocation</CModalHeader>
+            <CModalBody>
+              <CForm>
+                <div className="row g-3">
+                  <CCol md={6}>
+                    <RequiredLabel>Branch</RequiredLabel>
+                    <CFormSelect
+                      value={editFormData.branch}
+                      onChange={(e) =>
+                        setEditFormData((prev) => ({
+                          ...prev,
+                          branch: e.target.value,
+                        }))
+                      }
+                    >
+                      <option value="">Select Branch</option>
+                      {options.branches.map((b) => (
+                        <option key={b.value} value={b.value}>
+                          {b.label}
+                        </option>
+                      ))}
+                    </CFormSelect>
+                  </CCol>
 
-      <CModal visible={deleteModal.show} onClose={() => setDeleteModal({ show: false, id: null })}>
-        <CModalHeader closeButton>Confirm Delete</CModalHeader>
-        <CModalBody>Are you sure you want to delete this allocation?</CModalBody>
-        <CModalFooter>
-          <CButton color="secondary" onClick={() => setDeleteModal({ show: false, id: null })}>
-            Cancel
-          </CButton>
-          <CButton color="danger" onClick={() => handleDelete(deleteModal.id)}>
-            Delete
-          </CButton>
-        </CModalFooter>
-      </CModal>
+                  <CCol md={6}>
+                    <RequiredLabel>Subject</RequiredLabel>
+                    <CFormSelect
+                      value={editFormData.subject}
+                      onChange={(e) =>
+                        setEditFormData((prev) => ({
+                          ...prev,
+                          subject: e.target.value,
+                        }))
+                      }
+                    >
+                      <option value="">Select Subject</option>
+                      {options.subjects.map((s) => (
+                        <option key={s.value} value={s.value}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </CFormSelect>
+                  </CCol>
+
+                  <CCol md={6}>
+                    <RequiredLabel>Category</RequiredLabel>
+                    <CFormSelect
+                      value={editFormData.category}
+                      onChange={(e) =>
+                        setEditFormData((prev) => ({
+                          ...prev,
+                          category: e.target.value,
+                        }))
+                      }
+                    >
+                      <option value="Theory">Theory</option>
+                      <option value="Practical">Practical</option>
+                    </CFormSelect>
+                  </CCol>
+
+                  <CCol md={12}>
+                    <RequiredLabel>Faculty</RequiredLabel>
+                    <CFormSelect
+                      value={editFormData.registers || ''}
+                      onChange={(e) =>
+                        setEditFormData((prev) => ({
+                          ...prev,
+                          registers: e.target.value,
+                        }))
+                      }
+                    >
+                      <option value="">Select Faculty</option>
+                      {options.faculties.map((f) => (
+                        <option key={f.value} value={f.value}>
+                          {f.label}
+                        </option>
+                      ))}
+                    </CFormSelect>
+                  </CCol>
+
+                  <CCol md={4}>
+                    <CFormSelect
+                      label="Batch"
+                      value={editFormData.batch}
+                      onChange={(e) =>
+                        setEditFormData((prev) => ({
+                          ...prev,
+                          batch: e.target.value,
+                        }))
+                      }
+                    >
+                      <option value="">Select Batch</option>
+                      {options.batches.map((b) => (
+                        <option key={b.value} value={b.value}>
+                          {b.label}
+                        </option>
+                      ))}
+                    </CFormSelect>
+                  </CCol>
+
+                  <CCol md={4}>
+                    <RequiredLabel>Division</RequiredLabel>
+                    <CFormSelect
+                      value={editFormData.division}
+                      onChange={(e) =>
+                        setEditFormData((prev) => ({
+                          ...prev,
+                          division: e.target.value,
+                        }))
+                      }
+                    >
+                      <option value="">Select Division</option>
+                      {options.divisions.map((d) => (
+                        <option key={d.value} value={d.value}>
+                          {d.label}
+                        </option>
+                      ))}
+                    </CFormSelect>
+                  </CCol>
+
+                  <CCol md={4}>
+                    <RequiredLabel>Year</RequiredLabel>
+                    <CFormSelect
+                      value={editFormData.year}
+                      onChange={(e) =>
+                        setEditFormData((prev) => ({
+                          ...prev,
+                          year: e.target.value,
+                        }))
+                      }
+                    >
+                      <option value="">Select Year</option>
+                      {options.years.map((y) => (
+                        <option key={y.value} value={y.value}>
+                          {y.label}
+                        </option>
+                      ))}
+                    </CFormSelect>
+                  </CCol>
+
+                  <CCol md={6}>
+                    <CFormSelect
+                      label="Day"
+                      value={editFormData.day}
+                      onChange={(e) =>
+                        setEditFormData((prev) => ({
+                          ...prev,
+                          day: e.target.value,
+                        }))
+                      }
+                    >
+                      {days.map((day) => (
+                        <option key={day} value={day}>
+                          {day}
+                        </option>
+                      ))}
+                    </CFormSelect>
+                  </CCol>
+
+                  <CCol md={6}>
+                    <CFormLabel>Start Time</CFormLabel>
+                    <CRow className="g-2">
+                      <CCol>
+                        <CFormSelect
+                          value={editFormData.startTime.hours}
+                          onChange={(e) =>
+                            setEditFormData((prev) => ({
+                              ...prev,
+                              startTime: { ...prev.startTime, hours: e.target.value },
+                            }))
+                          }
+                        >
+                          {hours.map((hour) => (
+                            <option key={hour} value={hour}>
+                              {hour}
+                            </option>
+                          ))}
+                        </CFormSelect>
+                      </CCol>
+                      <CCol>
+                        <CFormSelect
+                          value={editFormData.startTime.minutes}
+                          onChange={(e) =>
+                            setEditFormData((prev) => ({
+                              ...prev,
+                              startTime: { ...prev.startTime, minutes: e.target.value },
+                            }))
+                          }
+                        >
+                          {minutes.map((minute) => (
+                            <option key={minute} value={minute}>
+                              {minute}
+                            </option>
+                          ))}
+                        </CFormSelect>
+                      </CCol>
+                    </CRow>
+                  </CCol>
+
+                  <CCol md={6}>
+                    <CFormLabel>End Time</CFormLabel>
+                    <CRow className="g-2">
+                      <CCol>
+                        <CFormSelect
+                          value={editFormData.endTime.hours}
+                          onChange={(e) =>
+                            setEditFormData((prev) => ({
+                              ...prev,
+                              endTime: { ...prev.endTime, hours: e.target.value },
+                            }))
+                          }
+                        >
+                          {hours.map((hour) => (
+                            <option key={hour} value={hour}>
+                              {hour}
+                            </option>
+                          ))}
+                        </CFormSelect>
+                      </CCol>
+                      <CCol>
+                        <CFormSelect
+                          value={editFormData.endTime.minutes}
+                          onChange={(e) =>
+                            setEditFormData((prev) => ({
+                              ...prev,
+                              endTime: { ...prev.endTime, minutes: e.target.value },
+                            }))
+                          }
+                        >
+                          {minutes.map((minute) => (
+                            <option key={minute} value={minute}>
+                              {minute}
+                            </option>
+                          ))}
+                        </CFormSelect>
+                      </CCol>
+                    </CRow>
+                  </CCol>
+
+                  <CCol md={6}>
+                    <CFormLabel>Max Classes</CFormLabel>
+                    <input
+                      type="number"
+                      className="form-control"
+                      value={editFormData.maxClasses}
+                      onChange={(e) =>
+                        setEditFormData((prev) => ({
+                          ...prev,
+                          maxClasses: e.target.value,
+                        }))
+                      }
+                      min="1"
+                    />
+                  </CCol>
+
+                  <CCol md={6}>
+                    <CFormLabel>Hall</CFormLabel>
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={editFormData.hall}
+                      onChange={(e) =>
+                        setEditFormData((prev) => ({
+                          ...prev,
+                          hall: e.target.value,
+                        }))
+                      }
+                      placeholder="Enter hall name"
+                    />
+                  </CCol>
+                </div>
+              </CForm>
+            </CModalBody>
+            <CModalFooter>
+              <CButton
+                color="secondary"
+                onClick={() => setEditModal({ show: false, allocation: null })}
+              >
+                Cancel
+              </CButton>
+              <CButton color="primary" onClick={handleUpdate}>
+                Save Changes
+              </CButton>
+            </CModalFooter>
+          </CModal>
+        </>
+      )}
+
+      {userRole === 'admin' && (
+        <CModal
+          visible={deleteModal.show}
+          onClose={() => setDeleteModal({ show: false, id: null })}
+        >
+          <CModalHeader closeButton>Confirm Delete</CModalHeader>
+          <CModalBody>Are you sure you want to delete this allocation?</CModalBody>
+          <CModalFooter>
+            <CButton color="secondary" onClick={() => setDeleteModal({ show: false, id: null })}>
+              Cancel
+            </CButton>
+            <CButton color="danger" onClick={() => handleDelete(deleteModal.id)}>
+              Delete
+            </CButton>
+          </CModalFooter>
+        </CModal>
+      )}
     </>
   )
 }
+
 export default AllocationTable
