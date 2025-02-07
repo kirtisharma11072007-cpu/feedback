@@ -17,7 +17,6 @@ const authenticate = (req, res, next) => {
       next();
     } catch (jwtError) {
       if (jwtError.name === 'TokenExpiredError') {
-        // Make sure to send a specific message for expired tokens
         return res.status(401).json({ 
           message: "Token expired",
           isExpired: true

@@ -26,13 +26,26 @@ const router = express.Router();
 const storage = multer.memoryStorage();
 const upload = multer({ storage: storage });
 
-// Auth routes
 router.post("/login", login);
-router.post("/change-password", authenticate, changePassword);
+router.post("/auth/change-password", authenticate, changePassword); 
+router.get("/auth/me", authenticate, async (req, res) => {
+  try {
+    const user = await Registers.findById(req.admin.adminId)
+      .populate('designation_id', 'name')
+      .select('-password');
+      
+    res.json({
+      adminId: user._id,
+      role: req.admin.role,
+      designation: user.designation_id?.name,
+      email: user.email
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
 
-// Student routes
 router.get("/student-registration/search", authenticate, searchStudents);
-// Update the import route path and add XLSX middleware
 router.post("/student-registration/import", 
   authenticate, 
   upload.single('file'), 
@@ -41,7 +54,6 @@ router.post("/student-registration/import",
       return res.status(400).json({ message: 'No file uploaded' });
     }
     try {
-      // Add XLSX file type handling
       const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
       req.workbook = workbook; // Pass workbook to next middleware
       next();
@@ -62,8 +74,7 @@ router.put("/students/:id", authenticate, validateStudentRegistration, updateStu
 router.put("/students/:id/subjects", updateStudentSubjects);
 router.post("/students/register", authenticate, validateStudentRegistration, registerStudent);
 
-// Teacher routes
-router.get("/teachers", getTeachers); // This will now be accessible at /api/teachers
+router.get("/teachers", getTeachers); 
 router.post("/teachers", authenticate, createTeacher);
 router.get("/teachers/:id", authenticate, getRegisterById);
 router.put("/teachers/:id", authenticate, updateRegister);

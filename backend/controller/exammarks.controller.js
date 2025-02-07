@@ -1,9 +1,9 @@
 import ExamMarks from '../models/ExamMarks.model.js';
 import Allocation from '../models/Allocation.model.js';
 import SubjectEnrollment from '../models/SubjectEnrollment.model.js';
-import StudentRegistration from '../models/Registers.model.js';
 import mongoose from 'mongoose';
 import { createMetadataObject, extractRequestMetadata } from '../utils/metadata.utils.js';
+import Registers from '../models/Registers.model.js';
 
 export const createMarks = async (req, res) => {
   try {
@@ -465,32 +465,26 @@ export const getMarksBySubject = async (req, res) => {
 
 export const getConsolidatedMarks = async (req, res) => {
   try {
-    const { branch, year, division, examCategory, page = 1, limit = 10 } = req.query;
+    const { branch, year, division, examCategory, student_id } = req.query;
     
-    // Calculate skip value for pagination
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    // For student role, force filter by student_id
+    const { role, adminId } = req.admin;
+    const studentFilter = role === 'student' ? { _id: adminId } : 
+                         student_id ? { _id: student_id } : {};
 
-    // Get total count first
-    const totalStudents = await StudentRegistration.countDocuments({
+    // Get students based on role and filters
+    const studentsQuery = {
       branch_id: branch,
       year_id: year,
       division_id: division,
       is_deleted: false,
-      is_disabled: false
-    });
+      is_disabled: false,
+      ...studentFilter
+    };
 
-    // Get paginated students
-    const students = await StudentRegistration.find({
-      branch_id: branch,
-      year_id: year,
-      division_id: division,
-      is_deleted: false,
-      is_disabled: false
-    })
+    const students = await Registers.find(studentsQuery)
       .select('firstName surName rollNumber')
       .sort({ rollNumber: 1 })
-      .skip(skip)
-      .limit(parseInt(limit))
       .lean();
 
     // 2. Get all subject enrollments for these students
@@ -604,10 +598,7 @@ export const getConsolidatedMarks = async (req, res) => {
 
     res.json({
       subjects: processedSubjects,
-      students: studentsData,
-      totalStudents,
-      currentPage: parseInt(page),
-      totalPages: Math.ceil(totalStudents / parseInt(limit))
+      students: studentsData
     });
 
   } catch (error) {
