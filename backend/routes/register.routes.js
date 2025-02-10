@@ -1,8 +1,10 @@
 import express from "express";
 import authenticate from '../middleware/adminOnly.js';
 import multer from 'multer';
-import xlsx from 'xlsx';  // Add this import
+import * as XLSX from 'xlsx';
 import { validateStudentRegistration } from '../middleware/validateStudent.js';
+import SubjectEnrollment from '../models/SubjectEnrollment.model.js';
+import Registers from '../models/Registers.model.js';
 import {
   createRegister,
   createTeacher,
@@ -55,7 +57,7 @@ router.post("/student-registration/import",
     }
     try {
       const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
-      req.workbook = workbook; // Pass workbook to next middleware
+      req.workbook = workbook;
       next();
     } catch (error) {
       console.error('XLSX parsing error:', error);
@@ -67,6 +69,24 @@ router.post("/student-registration/import",
   },
   handleStudentImport
 );
+
+router.get('/students/:id/enrollments', authenticate, async (req, res) => {
+  try {
+    const studentId = req.params.id;
+    const enrollments = await SubjectEnrollment.find({
+      student_id: studentId,
+      is_deleted: false
+    }).populate('subject_id', 'name').lean();
+
+    res.json(enrollments);
+  } catch (error) {
+    res.status(500).json({
+      message: 'Error fetching student enrollments',
+      error: error.message
+    });
+  }
+});
+
 router.post("/students", createRegister);
 router.get("/students", authenticate, getAllStudents);
 router.get("/students/:id", authenticate, getStudentById);
@@ -80,7 +100,6 @@ router.get("/teachers/:id", authenticate, getRegisterById);
 router.put("/teachers/:id", authenticate, updateRegister);
 router.delete("/teachers/:id", authenticate, deleteRegister);
 
-// General routes
 router.get('/by-designation', getByDesignation);
 
 export default router;

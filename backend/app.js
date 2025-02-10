@@ -39,8 +39,8 @@ app.use(cors({
   credentials: true
 }));
 
-app.use('/api/allocations', allocationRoutes);
-app.use('/api', registerRoutes); // Changed from '/api/registers' to '/api'
+app.use('/api/attendance', attendanceRoutes);  // Move this before register routes
+app.use('/api', registerRoutes);      // Fix the path to match frontend expectations
 app.use('/api/subjects', subjectRoutes);
 app.use('/api/feedbacks', feedbackRoutes);
 app.use('/api/branches', branchRoutes);
@@ -50,11 +50,11 @@ app.use('/api/divisions', divisionRoutes);
 app.use('/api/questions', questionRoutes);
 app.use('/api/institution', institution);
 app.use('/api/designations', designationRoutes);
-app.use('/api/attendance', attendanceRoutes);
 app.use('/api/conducted-classes', conductedClassRoutes);
 app.use('/api/absent', absentRoutes);
 app.use('/api/examcategory', examCategoryRoutes);
 app.use('/api/marks', marksRoutes);
+app.use('/api/allocations', allocationRoutes);
 
 connectDB();
 

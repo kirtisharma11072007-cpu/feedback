@@ -426,13 +426,6 @@ export const getStudentAttendanceReport = async (req, res) => {
 
 export const getStudentProfile = async (req, res) => {
     try {
-        // Get user from token instead of params
-        const token = req.headers['x-auth-token'];
-        if (!token) {
-            return res.status(401).json({ message: 'No token provided' });
-        }
-
-        // Find student by adminId from auth middleware
         const student = await Registers.findOne({
             _id: req.admin.adminId,
             is_deleted: false,
@@ -441,13 +434,45 @@ export const getStudentProfile = async (req, res) => {
         .populate('branch_id', 'name')
         .populate('year_id', 'name')
         .populate('division_id', 'name')
-        .populate('designation_id', 'name');
+        .populate('batch_id', 'name')
+        .populate({
+            path: 'mentor_id',
+            select: 'name designation_id',
+            populate: { path: 'designation_id', select: 'name' }
+        })
+        .populate('designation_id', 'name')
+        .select('-password');
 
         if (!student) {
             return res.status(404).json({ message: 'Student not found' });
         }
 
-        res.json(student);
+        const enrollments = await SubjectEnrollment.find({
+            student_id: req.admin.adminId,
+            is_deleted: false
+        })
+        .populate('subject_id', 'name')
+        .lean();
+
+        const subjects = {
+            main: enrollments
+                .filter(e => e.subject_type === 'main')
+                .map(e => ({
+                    subject_id: e.subject_id._id,
+                    subject_name: e.subject_id.name
+                })),
+            elective: enrollments
+                .filter(e => e.subject_type === 'elective')
+                .map(e => ({
+                    subject_id: e.subject_id._id,
+                    subject_name: e.subject_id.name
+                }))
+        };
+
+        const studentData = student.toObject();
+        studentData.subjects = subjects;
+
+        res.json(studentData);
     } catch (error) {
         console.error('Error fetching student profile:', error);
         res.status(500).json({ 

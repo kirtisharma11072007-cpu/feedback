@@ -39,31 +39,44 @@ export const validateStudentRegistration = (req, res, next) => {
         'string.pattern.base': 'Mobile number must start with 91 followed by 10 digits'
       }),
 
-    smsNumbers: Joi.array().items(
-      Joi.string()
-        .pattern(/^91[0-9]{10}$/)
-        .messages({
-          'string.pattern.base': 'SMS numbers must start with 91 followed by 10 digits'
-        })
-    ).required(),
+    smsNumbers: Joi.array()
+      .items(
+        Joi.string()
+          .pattern(/^91[0-9]{10}$/)
+          .messages({
+            'string.pattern.base': 'SMS numbers must be 10 digits'
+          })
+      )
+      .default([]),
 
-    alternateNumbers: Joi.array().items(
-      Joi.string()
-        .pattern(/^91[0-9]{10}$/)
-        .messages({
-          'string.pattern.base': 'Alternate numbers must start with 91 followed by 10 digits'
-        })
-    ).optional(),
+    alternateNumbers: Joi.array()
+      .items(
+        Joi.string()
+          .pattern(/^91[0-9]{10}$/)
+          .messages({
+            'string.pattern.base': 'Alternate numbers must start with 91 followed by 10 digits'
+          })
+      )
+      .optional(),
     fatherNumbers: Joi.array().items(Joi.string()),
     motherNumbers: Joi.array().items(Joi.string()),
 
-    // Add enhanced email validation
     email: Joi.string()
       .email({ tlds: { allow: false } })
       .required()
       .messages({
         'string.email': 'Please enter a valid email address'
       }),
+
+    alternateEmails: Joi.array()
+      .items(
+        Joi.string()
+          .email({ tlds: { allow: false } })
+          .messages({
+            'string.email': 'Please enter valid email addresses'
+          })
+      )
+      .optional(),
 
     fatherOccupation: Joi.string(),
     motherOccupation: Joi.string(),

@@ -17,7 +17,6 @@ export const createRegister = async (req, res) => {
   try {
     const { name, rollNo, universityRollNo, batch_id, branch_id, division_id, year_id, subjects } = req.body;
 
-    // Find student designation
     const studentDesignation = await Designation.findOne({ name: 'Student' });
     if (!studentDesignation) {
       return res.status(400).json({ message: 'Student designation not found' });
@@ -550,12 +549,20 @@ export const registerStudent = async (req, res) => {
       });
     }
 
-    // Update to check only email, not username
+    // Normalize phone number arrays
+    const studentData = {
+      ...req.body,
+      smsNumbers: Array.isArray(req.body.smsNumbers) ? req.body.smsNumbers.flat() : [],
+      alternateNumbers: Array.isArray(req.body.alternateNumbers) ? req.body.alternateNumbers.flat() : [],
+      fatherNumbers: Array.isArray(req.body.fatherNumbers) ? req.body.fatherNumbers.flat() : [],
+      motherNumbers: Array.isArray(req.body.motherNumbers) ? req.body.motherNumbers.flat() : []
+    };
+
     const existingStudent = await Registers.findOne({
       $or: [
-        { email: req.body.email },
-        { rollNumber: req.body.rollNumber },
-        { universityRollNumber: req.body.universityRollNumber }
+        { email: studentData.email },
+        { rollNumber: studentData.rollNumber },
+        { universityRollNumber: studentData.universityRollNumber }
       ],
       is_deleted: false
     });
@@ -566,40 +573,33 @@ export const registerStudent = async (req, res) => {
       });
     }
 
-    // Hash password ONCE here
+    // Hash password
     const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(req.body.password, salt);
-    console.log('Generated hashed password with bcryptjs:', {
-      password: hashedPassword,
-      prefix: hashedPassword.substring(0, 4)
-    });
-
-    const studentData = {
-      ...req.body,
+    const hashedPassword = await bcrypt.hash(studentData.password, salt);
+    
+    // Create final student object
+    const finalStudentData = {
+      ...studentData,
       subject_ids: subject_ids.map(id => 
         mongoose.Types.ObjectId.isValid(id) ? new mongoose.Types.ObjectId(id) : id
       ),
-      password: hashedPassword, // Use the hashed password
+      password: hashedPassword,
       metadata: initializeMetadata(req),
       is_disabled: false,
       is_deleted: false
     };
 
-    // Remove username field if it exists
-    delete studentData.username;
+    delete finalStudentData.username;
 
-    // Create new student WITHOUT triggering the pre-save password hash
-    const newStudent = await Registers.create(studentData);
+    const newStudent = await Registers.create(finalStudentData);
 
-    // Create subject enrollments for the student
     const academicDetails = {
-      branch_id: studentData.branch_id,
-      year_id: studentData.year_id,
-      division_id: studentData.division_id,
-      batch_id: studentData.batch_id
+      branch_id: finalStudentData.branch_id,
+      year_id: finalStudentData.year_id,
+      division_id: finalStudentData.division_id,
+      batch_id: finalStudentData.batch_id
     };
 
-    // Fetch subject details to determine type (main/elective)
     const subjectDetails = await Subject.find({
       _id: { $in: subject_ids }
     });
@@ -777,82 +777,31 @@ export const getStudentById = async (req, res) => {
 export const updateStudent = async (req, res) => {
   try {
     const { id } = req.params;
-    console.log('Updating student with ID:', id);
-    console.log('Update data:', req.body);
-
     const student = await Registers.findById(id);
+    
     if (!student) {
-      console.log('Student not found with ID:', id);
       return res.status(404).json({ message: 'Student not found' });
     }
 
-    // Create academic details object
-    const academicDetails = {
-      branch_id: req.body.branch_id || student.branch_id,
-      year_id: req.body.year_id || student.year_id,
-      division_id: req.body.division_id || student.division_id,
-      batch_id: req.body.batch_id || student.batch_id
-    };
-
-    // Handle subject enrollments if present
-    if (req.body.subjects) {
-      console.log('Processing subject enrollments:', req.body.subjects);
-      
-      // First, mark all existing enrollments as deleted
-      await SubjectEnrollment.updateMany(
-        { 
-          student_id: id,
-          is_deleted: false
-        },
-        {
-          is_deleted: true,
-          deletion_date: new Date(),
-          metadata: updateDocumentMetadata(req)
-        }
-      );
-
-      // Create new enrollments for main subjects
-      if (req.body.subjects.main?.length > 0) {
-        for (const subject of req.body.subjects.main) {
-          await SubjectEnrollment.create({
-            student_id: id,
-            subject_id: subject.subject_id,
-            subject_name: subject.subject_name,
-            subject_type: 'main',
-            compulsion: 'required',
-            category: 'theory',
-            ...academicDetails,
-            metadata: initializeMetadata(req),
-            is_disabled: false,
-            is_deleted: false
-          });
-        }
-      }
-
-      // Create new enrollments for elective subjects
-      if (req.body.subjects.elective?.length > 0) {
-        for (const subject of req.body.subjects.elective) {
-          await SubjectEnrollment.create({
-            student_id: id,
-            subject_id: subject.subject_id,
-            subject_name: subject.subject_name,
-            subject_type: 'elective',
-            compulsion: 'optional',
-            category: 'practical',
-            ...academicDetails,
-            metadata: initializeMetadata(req),
-            is_disabled: false,
-            is_deleted: false
-          });
-        }
-      }
-    }
-
-    // Update the student record
-    const updateData = {
+    // Handle smsNumbers - ensure it's an array of strings
+    let updateData = {
       ...req.body,
       metadata: updateDocumentMetadata(req, student.metadata)
     };
+
+    // Format smsNumbers
+    if (updateData.smsNumbers) {
+      if (!Array.isArray(updateData.smsNumbers)) {
+        updateData.smsNumbers = [updateData.smsNumbers.toString()];
+      } else {
+        updateData.smsNumbers = updateData.smsNumbers.map(num => num.toString());
+      }
+    }
+
+    // If no smsNumbers provided but mobileNumber exists, use that
+    if ((!updateData.smsNumbers || updateData.smsNumbers.length === 0) && updateData.mobileNumber) {
+      updateData.smsNumbers = [updateData.mobileNumber.toString()];
+    }
 
     // Handle password update if provided
     if (updateData.password) {
@@ -872,32 +821,7 @@ export const updateStudent = async (req, res) => {
     .populate('mentor_id', 'name')
     .select('-password');
 
-    // Fetch updated enrollments
-    const updatedEnrollments = await SubjectEnrollment.find({
-      student_id: id,
-      is_deleted: false
-    });
-
-    // Format the response
-    const formattedResponse = {
-      ...updatedStudent.toObject(),
-      subjects: {
-        main: updatedEnrollments
-          .filter(e => e.subject_type === 'main')
-          .map(e => ({
-            subject_id: e.subject_id,
-            subject_name: e.subject_name
-          })),
-        elective: updatedEnrollments
-          .filter(e => e.subject_type === 'elective')
-          .map(e => ({
-            subject_id: e.subject_id,
-            subject_name: e.subject_name
-          }))
-      }
-    };
-
-    res.json(formattedResponse);
+    res.json(updatedStudent);
   } catch (error) {
     console.error('Update error:', error);
     res.status(500).json({
@@ -999,7 +923,6 @@ export const handleStudentImport = async (req, res) => {
       });
 
       try {
-        // Validate batch existence
         const batch = await Batch.findOne({
           name: { $regex: new RegExp(`^${rowData.batch}$`, 'i') },
           is_deleted: false
@@ -1013,7 +936,6 @@ export const handleStudentImport = async (req, res) => {
           continue;
         }
 
-        // Check for existing student in database
         const existingStudent = await Registers.findOne({
           $or: [
             { rollNumber: rowData.rollNumber },
@@ -1124,8 +1046,7 @@ export const handleStudentImport = async (req, res) => {
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(rowData.password || 'password123', salt);
 
-        // Convert string arrays
-        const arrayFields = ['alternateNumbers', 'fatherNumbers', 'motherNumbers'];
+        const arrayFields = ['alternateNumbers', 'fatherNumbers', 'motherNumbers', 'smsNumbers'];
         arrayFields.forEach(field => {
           if (rowData[field]) {
             rowData[field] = rowData[field].split(',').map(item => item.trim()).filter(Boolean);
@@ -1134,12 +1055,10 @@ export const handleStudentImport = async (req, res) => {
           }
         });
 
-        // Convert DOB to proper date format if provided
         if (rowData.dob) {
           rowData.dob = new Date(rowData.dob);
         }
 
-        // Convert numeric fields
         if (rowData.age) rowData.age = parseInt(rowData.age) || null;
         if (rowData.familyAnnualIncome) rowData.familyAnnualIncome = parseFloat(rowData.familyAnnualIncome) || null;
 
@@ -1182,7 +1101,7 @@ export const handleStudentImport = async (req, res) => {
           designation_id: designation._id,
           username: rowData.username,
           password: hashedPassword,
-          smsNumber: [rowData.mobileNumber], // Set SMS number from mobile number
+          smsNumbers: [rowData.smsNumbers],
           subjects: {
             main: mainSubjects,
             elective: electiveSubjects

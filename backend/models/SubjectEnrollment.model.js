@@ -5,7 +5,7 @@ const Schema = mongoose.Schema;
 const subjectEnrollmentSchema = new Schema({
     student_id: {
         type: Schema.Types.ObjectId,
-        ref: 'StudentRegistration',
+        ref: 'Registers',  // Fix reference to match the actual model name
         required: true
     },
     subject_id: {
@@ -29,6 +29,7 @@ const subjectEnrollmentSchema = new Schema({
     },
     category: {
         type: String,
+        enum: ['theory', 'practical'],
         required: true
     },
     branch_id: {
@@ -49,7 +50,7 @@ const subjectEnrollmentSchema = new Schema({
     batch_id: {
         type: Schema.Types.ObjectId,
         ref: 'Batch',
-        required: true
+        required: false
     }
 });
 
@@ -57,13 +58,13 @@ subjectEnrollmentSchema.add(commonOptionsSchema);
 
 subjectEnrollmentSchema.index(
     { 
-      student_id: 1, 
-      subject_id: 1,
-      branch_id: 1,
-      year_id: 1,
-      division_id: 1,
-      batch_id: 1,
-      is_deleted: 1 
+        student_id: 1, 
+        subject_id: 1,
+        branch_id: 1,
+        year_id: 1,
+        division_id: 1,
+        batch_id: 1,
+        is_deleted: 1 
     },
     { unique: true, partialFilterExpression: { is_deleted: false } }
 );
@@ -72,13 +73,12 @@ subjectEnrollmentSchema.pre('save', async function(next) {
     try {
         const existing = await this.constructor.findOne({
             student_id: this.student_id,
-            subject_id: this.subject_id
+            subject_id: this.subject_id,
+            is_deleted: false
         });
 
         if (existing) {
-            if (existing.is_deleted) {
-                next();
-            } else if (!this._id || !existing._id.equals(this._id)) {
+            if (!this._id || !existing._id.equals(this._id)) {
                 throw new Error('Student is already enrolled in this subject');
             }
         }

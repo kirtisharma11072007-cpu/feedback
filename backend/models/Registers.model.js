@@ -1,19 +1,30 @@
 import mongoose from "mongoose";
-// Change bcrypt to bcryptjs
-import bcrypt from 'bcryptjs'; // Change this line
+import bcrypt from 'bcryptjs';
 import { commonOptionsSchema } from './Metadata.model.js';
 const Schema = mongoose.Schema;
 
 
 const registerSchema = new Schema({
   name: { type: String },
-  email: { type: String, required: true, unique: true }, // Make email required and unique
+  email: { type: String, required: true, unique: true },
+  alternateEmails: {
+    type: [String],
+    default: [],
+    validate: [{
+      validator: function(emails) {
+        return emails.every(email => {
+          return typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        });
+      },
+      message: 'All alternate emails must be valid email addresses'
+    }]
+  },
   password: { type: String },
   designation_id: { type: Schema.Types.ObjectId, ref: 'Designation', required: true },
 
   // Teacher specific fields
   dateOfBirth: { type: Date, sparse: true },
-  mobileNumber: { type: String, sparse: true },
+  mobileNumber: { type: String, required: true },
   department: { type: String, sparse: true },
   comment: { type: String, sparse: true },
   subject_ids: [{
@@ -41,11 +52,11 @@ const registerSchema = new Schema({
   panNumber: { type: String, sparse: true },
   alternateNumbers: {
     type: [String],
-    default: undefined,
-    sparse: true,
-    select: function () {
-      return this.designation_id?.name === 'Student';
-    }
+    default: []
+  },
+  smsNumbers: {
+    type: [String],
+    default: [],
   },
   fatherNumbers: {
     type: [String],
@@ -56,14 +67,6 @@ const registerSchema = new Schema({
     }
   },
   motherNumbers: {
-    type: [String],
-    default: undefined,
-    sparse: true,
-    select: function () {
-      return this.designation_id?.name === 'Student';
-    }
-  },
-  smsNumbers: {
     type: [String],
     default: undefined,
     sparse: true,
@@ -97,7 +100,6 @@ registerSchema.index({ designation_id: 1 });
 
 registerSchema.pre('save', async function(next) {
   try {
-    // Only hash password if it's modified AND not already hashed
     if (this.isModified('password') && this.password && !this.password.startsWith('$2a$')) {
       const salt = await bcrypt.genSalt(10);
       this.password = await bcrypt.hash(this.password, salt);
@@ -125,7 +127,6 @@ registerSchema.pre('save', async function(next) {
   }
 });
 
-// Fix the comparePassword method
 registerSchema.methods.comparePassword = async function(candidatePassword) {
   try {
     // Add debug logs
