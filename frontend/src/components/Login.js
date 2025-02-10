@@ -17,12 +17,13 @@ import {
   CRow,
 } from '@coreui/react'
 import CIcon from '@coreui/icons-react'
-import { cilLockLocked, cilUser } from '@coreui/icons'
+import { cilLockLocked, cilUser, cilPhone, cilAt, cilGlobeAlt } from '@coreui/icons'
 
 const Login = () => {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [institution, setInstitution] = useState(null)
   const navigate = useNavigate()
   const { login, isAuthenticated } = useAuth()
 
@@ -31,6 +32,18 @@ const Login = () => {
       navigate('/dashboard')
     }
   }, [isAuthenticated, navigate])
+
+  useEffect(() => {
+    const fetchInstitution = async () => {
+      try {
+        const response = await axios.get('/api/institution')
+        setInstitution(response.data)
+      } catch (err) {
+        console.error('Error fetching institution:', err)
+      }
+    }
+    fetchInstitution()
+  }, [])
 
   const handleLogin = async (e) => {
     e.preventDefault()
@@ -78,31 +91,260 @@ const Login = () => {
   }
 
   return (
-    <div className="bg-body-tertiary min-vh-100 d-flex flex-row align-items-center">
-      <CContainer>
-        <CRow className="justify-content-center">
-          <CCol md={8}>
-            <CCardGroup>
-              <CCard className="p-4">
-                <CCardBody>
+    <div className="min-vh-100 d-flex flex-column bg-light">
+      {institution && (
+        <div
+          className="bg-primary text-white py-4"
+          style={{
+            transition: 'all 0.5s ease',
+            background: 'linear-gradient(120deg, #1e4d8c 0%, #2986cc 100%)',
+            backgroundSize: '200% 200%',
+            animation: 'gradientShift 15s ease infinite',
+            position: 'relative',
+            overflow: 'hidden',
+          }}
+        >
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background:
+                'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.1) 0%, transparent 60%)',
+              animation: 'pulseGlow 3s ease-in-out infinite',
+            }}
+          />
+          <CContainer>
+            <div className="text-center position-relative">
+              <div
+                className="mb-3 d-inline-block rounded-circle bg-white shadow-lg"
+                style={{
+                  width: '140px',
+                  height: '140px',
+                  padding: '25px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  transform: 'translateY(0)',
+                  transition: 'all 0.3s ease',
+                  animation: 'floatEffect 3s ease-in-out infinite',
+                  border: '5px solid rgba(255,255,255,0.3)',
+                  boxShadow: '0 15px 35px rgba(0,0,0,0.2), inset 0 0 25px rgba(0,0,0,0.1)',
+                  position: 'relative',
+                  background: 'linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%)',
+                }}
+              >
+                <div className="shine-effect"></div>
+                <img
+                  src={institution.logo_path}
+                  alt="Institution Logo"
+                  style={{
+                    width: '85px',
+                    height: '85px',
+                    objectFit: 'contain',
+                    transition: 'transform 0.3s ease',
+                    filter: 'drop-shadow(0 3px 6px rgba(0,0,0,0.15))',
+                    animation: 'rotateLogo 30s linear infinite',
+                  }}
+                  onError={(e) => {
+                    e.target.style.display = 'none'
+                  }}
+                />
+              </div>
+              <p
+                className="mb-2 text-white-50 text-uppercase letter-spacing-2 small fw-bold"
+                style={{
+                  opacity: 0,
+                  animation: 'fadeInUp 0.5s ease-out 0.3s forwards',
+                  textShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                }}
+              >
+                {institution.welcome_page.society_name}
+              </p>
+              <h1
+                className="h3 mb-0 fw-bold text-white"
+                style={{
+                  letterSpacing: '-0.5px',
+                  opacity: 0,
+                  animation: 'fadeInUp 0.5s ease-out 0.5s forwards',
+                  textShadow: '0 2px 4px rgba(0,0,0,0.2)',
+                }}
+              >
+                {institution.welcome_page.college_name}
+              </h1>
+            </div>
+          </CContainer>
+        </div>
+      )}
+
+      <style>
+        {`
+          @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+          }
+          @keyframes pulseGlow {
+            0% { opacity: 0.4; }
+            50% { opacity: 0.7; }
+            100% { opacity: 0.4; }
+          }
+          @keyframes floatEffect {
+            0% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-10px) scale(1.02); }
+            100% { transform: translateY(0px) scale(1); }
+          }
+          @keyframes fadeInUp {
+            from {
+              opacity: 0;
+              transform: translateY(20px);
+            }
+            to {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+          @keyframes rotateLogo {
+            0% { transform: perspective(1000px) rotateY(0deg); }
+            100% { transform: perspective(1000px) rotateY(360deg); }
+          }
+          .shine-effect {
+            position: absolute;
+            top: -100%;
+            left: -100%;
+            width: 300%;
+            height: 300%;
+            background: linear-gradient(
+              45deg,
+              rgba(255,255,255,0) 0%,
+              rgba(255,255,255,0.1) 50%,
+              rgba(255,255,255,0) 100%
+            );
+            animation: shine 3s infinite;
+            transform: rotate(45deg);
+          }
+          @keyframes shine {
+            0% { transform: translateX(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) rotate(45deg); }
+          }
+          @keyframes titleGlow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+          }
+
+          @keyframes shake {
+            10%, 90% { transform: translateX(-1px); }
+            20%, 80% { transform: translateX(2px); }
+            30%, 50%, 70% { transform: translateX(-4px); }
+            40%, 60% { transform: translateX(4px); }
+          }
+
+          .card-hover-effect:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1) !important;
+          }
+
+          .input-group-hover:hover .text-primary {
+            transform: scale(1.1);
+          }
+
+          .input-group-hover:focus-within .text-primary {
+            transform: scale(1.1);
+            color: #1e4d8c !important;
+          }
+
+          .btn-gradient:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(41, 134, 204, 0.4);
+          }
+
+          .btn-gradient:active {
+            transform: translateY(0);
+          }
+
+          .btn-gradient::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+              45deg,
+              transparent,
+              rgba(255,255,255,0.1),
+              transparent
+            );
+            transform: rotate(45deg);
+            animation: btnShine 3s infinite;
+          }
+
+          @keyframes btnShine {
+            0% { transform: translateX(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) rotate(45deg); }
+          }
+        `}
+      </style>
+
+      {/* Main Content */}
+      <div className="flex-grow-1 d-flex align-items-center py-5">
+        <CContainer>
+          <CRow className="justify-content-center">
+            <CCol md={8} lg={6} xl={5}>
+              <CCard
+                className="border-0 shadow-lg rounded-4 overflow-hidden card-hover-effect"
+                style={{
+                  transform: 'translateY(0)',
+                  transition: 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
+                  background: 'rgba(255, 255, 255, 0.95)',
+                  backdropFilter: 'blur(10px)',
+                }}
+              >
+                <CCardBody className="p-5">
                   <CForm>
-                    <h1>Login</h1>
-                    <p className="text-body-secondary">Sign In to your account</p>
-                    {error && <p style={{ color: 'red' }}>{error}</p>}
-                    <CInputGroup className="mb-3">
-                      <CInputGroupText>
-                        <CIcon icon={cilUser} />
+                    <h3
+                      className="text-center mb-4 fw-bold"
+                      style={{
+                        background: 'linear-gradient(45deg, #1e4d8c, #2986cc)',
+                        WebkitBackgroundClip: 'text',
+                        WebkitTextFillColor: 'transparent',
+                        animation: 'titleGlow 2s ease-in-out infinite',
+                      }}
+                    >
+                      Welcome Back
+                    </h3>
+                    {error && (
+                      <div
+                        className="alert alert-danger py-2 fade show"
+                        role="alert"
+                        style={{
+                          animation: 'shake 0.5s cubic-bezier(.36,.07,.19,.97) both',
+                        }}
+                      >
+                        {error}
+                      </div>
+                    )}
+                    <CInputGroup className="mb-4 input-group-hover">
+                      <CInputGroupText className="bg-light border-0 text-primary">
+                        <CIcon icon={cilUser} style={{ transition: 'transform 0.3s ease' }} />
                       </CInputGroupText>
                       <CFormInput
                         placeholder="Email"
                         autoComplete="username"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
+                        className="py-3 border-0 bg-light"
+                        style={{
+                          transition: 'all 0.3s ease',
+                          boxShadow: 'none',
+                        }}
                       />
                     </CInputGroup>
-                    <CInputGroup className="mb-4">
-                      <CInputGroupText>
-                        <CIcon icon={cilLockLocked} />
+                    <CInputGroup className="mb-4 input-group-hover">
+                      <CInputGroupText className="bg-light border-0 text-primary">
+                        <CIcon icon={cilLockLocked} style={{ transition: 'transform 0.3s ease' }} />
                       </CInputGroupText>
                       <CFormInput
                         type="password"
@@ -110,43 +352,86 @@ const Login = () => {
                         autoComplete="current-password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
+                        className="py-3 border-0 bg-light"
+                        style={{
+                          transition: 'all 0.3s ease',
+                          boxShadow: 'none',
+                        }}
                       />
                     </CInputGroup>
-                    <CRow>
-                      <CCol xs={6}>
-                        <CButton color="primary" className="px-4" onClick={handleLogin}>
-                          Login
-                        </CButton>
-                      </CCol>
-                      <CCol xs={6} className="text-right">
-                        <CButton color="link" className="px-0">
-                          Forgot password?
-                        </CButton>
-                      </CCol>
-                    </CRow>
+                    <CButton
+                      color="primary"
+                      className="px-4 w-100 py-3 text-uppercase fw-bold mb-3 btn-gradient"
+                      onClick={handleLogin}
+                      style={{
+                        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                        background: 'linear-gradient(45deg, #1e4d8c, #2986cc)',
+                        border: 'none',
+                        position: 'relative',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      Sign In
+                    </CButton>
                   </CForm>
                 </CCardBody>
               </CCard>
-              <CCard className="text-white bg-primary py-5" style={{ width: '44%' }}>
-                <CCardBody className="text-center">
-                  <div>
-                    <h2>Sign up</h2>
-                    <p>
-                      Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod
-                      tempor incididunt ut labore et dolore magna aliqua.
+            </CCol>
+          </CRow>
+        </CContainer>
+      </div>
+
+      {/* Footer */}
+      {institution && (
+        <footer className="bg-dark text-white-50 py-4">
+          <CContainer>
+            <CRow className="justify-content-center">
+              <CCol md={8} className="text-center">
+                <div className="d-flex flex-wrap justify-content-center gap-4 mb-4">
+                  <a
+                    href={`tel:${institution.phone_number}`}
+                    className="text-white text-decoration-none d-flex align-items-center gap-2 transition-all hover-lift"
+                    style={{ transition: 'all 0.3s ease' }}
+                  >
+                    <CIcon icon={cilPhone} size="lg" className="text-primary" />
+                    <span>{institution.phone_number}</span>
+                  </a>
+                  <a
+                    href={`mailto:${institution.email}`}
+                    className="text-white text-decoration-none d-flex align-items-center gap-2 transition-all hover-lift"
+                    style={{ transition: 'all 0.3s ease' }}
+                  >
+                    <CIcon icon={cilAt} size="lg" className="text-primary" />
+                    <span>{institution.email}</span>
+                  </a>
+                  <a
+                    href={institution.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-white text-decoration-none d-flex align-items-center gap-2 transition-all hover-lift"
+                    style={{ transition: 'all 0.3s ease' }}
+                  >
+                    <CIcon icon={cilGlobeAlt} size="lg" className="text-primary" />
+                    <span>{institution.website}</span>
+                  </a>
+                </div>
+                {institution.help_desk && (
+                  <div className="mt-3 pt-3 border-top border-secondary">
+                    <p className="mb-0">
+                      <strong className="text-white">Need Help?</strong>
+                      <br />
+                      <span className="text-primary">{institution.help_desk}</span>
                     </p>
-                    <Link to="/register">
-                      <CButton color="primary" className="mt-3" active tabIndex={-1}>
-                        Register Now!
-                      </CButton>
-                    </Link>
                   </div>
-                </CCardBody>
-              </CCard>
-            </CCardGroup>
-          </CCol>
-        </CRow>
-      </CContainer>
+                )}
+                <p className="mt-4 mb-0 text-white-50 small">
+                  {institution.welcome_page.full_address}
+                </p>
+              </CCol>
+            </CRow>
+          </CContainer>
+        </footer>
+      )}
     </div>
   )
 }

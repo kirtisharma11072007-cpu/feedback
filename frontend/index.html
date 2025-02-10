@@ -12,12 +12,11 @@
   <meta charset="utf-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-  <meta name="description" content="CoreUI for React - Open Source Bootstrap Admin Template">
-  <meta name="author" content="Łukasz Holeczek">
-  <meta name="keyword" content="Bootstrap,Admin,Template,Open,Source,CSS,SCSS,HTML,RWD,Dashboard,React">
-  <title>Government College of Engineering, Karad </title>
-  <link rel="manifest" href="/manifest.json">
-  <link rel="shortcut icon" href="/favicon.ico">
+  <meta name="description" content="Student Feedback and Exam Management System">
+  <meta name="author" content="Feedback System">
+  <meta name="keyword" content="Feedback,Exam,Student,Management,System">
+  <title id="app-title"></title>
+  <link rel="icon" id="app-favicon" href="" type="image/x-icon">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
 </head>
 
@@ -27,6 +26,22 @@
   </noscript>
   <div id="root"></div>
   <script type="module" src="/src/index.js"></script>
+  <script>
+    // Function to update title and favicon
+    async function updateInstitutionDetails() {
+      try {
+        const response = await fetch('/api/institution');
+        const institution = await response.json();
+        if (institution) {
+          document.title = institution.college_name;
+          document.getElementById('app-favicon').href = institution.logo_path;
+        }
+      } catch (error) {
+        console.error('Error fetching institution details:', error);
+      }
+    }
+    updateInstitutionDetails();
+  </script>
   <!-- built files will be auto injected -->
 </body>
 

@@ -27,12 +27,27 @@ import {
   CPaginationItem,
   CDropdown,
   CDropdownToggle,
+  CFormText,
   CDropdownMenu,
   CDropdownItem,
+  CBadge,
 } from '@coreui/react'
 import { toast } from 'react-toastify'
-import Select from 'react-select'
+import Select, { components } from 'react-select'
+import { default as ReactSelect } from 'react-select/creatable'
 import ExportButtons from './ExportButtons'
+
+const NoOptionsMessage = (props) => {
+  return (
+    <components.NoOptionsMessage {...props}>
+      <span className="custom-css-class">{props.children}</span>
+    </components.NoOptionsMessage>
+  )
+}
+
+NoOptionsMessage.propTypes = {
+  children: PropTypes.node.isRequired,
+}
 
 const formatDate = (dateString) => {
   if (!dateString) return ''
@@ -225,7 +240,6 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
         <h5>Student Progress - {student.fullName}</h5>
       </CModalHeader>
       <CModalBody>
-        {/* Form Controls - Not visible in print */}
         <div className="d-print-none">
           <div className="mb-4">
             <h6 className="border-bottom pb-2">Attendance Report</h6>
@@ -482,7 +496,6 @@ ProgressModal.propTypes = {
 const StudentDetailsModal = ({ student, onClose }) => {
   if (!student) return null
 
-  // Helper function to display array data
   const displayArray = (arr) => (Array.isArray(arr) && arr.length > 0 ? arr.join(', ') : 'None')
 
   const SubSection = ({ title, children }) => (
@@ -493,6 +506,11 @@ const StudentDetailsModal = ({ student, onClose }) => {
       {children}
     </>
   )
+
+  SubSection.propTypes = {
+    title: PropTypes.string.isRequired,
+    children: PropTypes.node.isRequired,
+  }
 
   const DetailField = ({ label, value, isDate }) => (
     <div className="col-md-4 mb-3">
@@ -508,6 +526,16 @@ const StudentDetailsModal = ({ student, onClose }) => {
       </div>
     </div>
   )
+
+  DetailField.propTypes = {
+    label: PropTypes.string.isRequired,
+    value: PropTypes.any,
+    isDate: PropTypes.bool,
+  }
+
+  DetailField.defaultProps = {
+    isDate: false,
+  }
 
   return (
     <CModal visible={true} onClose={onClose} size="xl">
@@ -547,7 +575,7 @@ const StudentDetailsModal = ({ student, onClose }) => {
             <DetailField label="Alternate Numbers" value={displayArray(student.alternateNumbers)} />
             <DetailField label="Father's Numbers" value={displayArray(student.fatherNumbers)} />
             <DetailField label="Mother's Numbers" value={displayArray(student.motherNumbers)} />
-            <DetailField label="Email" value={student.email} />
+            <DetailField label="Alternate Emails" value={displayArray(student.alternateEmails)} />
             <DetailField label="SMS Numbers" value={displayArray(student.smsNumbers)} />
             <DetailField label="Father's Occupation" value={student.fatherOccupation} />
             <DetailField label="Mother's Occupation" value={student.motherOccupation} />
@@ -686,7 +714,7 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
     fatherName: student.fatherName || '',
     motherName: student.motherName || '',
     fullName: student.fullName || '',
-    dob: student.dob ? new Date(student.dob).toISOString().split('T')[0] : '', // Keep ISO format for input field
+    dob: student.dob ? new Date(student.dob).toISOString().split('T')[0] : '',
     gender: student.gender || '',
     age: student.age || '',
     placeOfBirth: student.placeOfBirth || '',
@@ -700,10 +728,15 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
     panNumber: student.panNumber || '',
     mobileNumber: student.mobileNumber || '',
     alternateNumbers: student.alternateNumbers || [],
-    smsNumbers: student.mobileNumber || [],
+    smsNumbers: Array.isArray(student.smsNumbers)
+      ? student.smsNumbers.map((num) => num.toString())
+      : student.mobileNumber
+        ? [student.mobileNumber.toString()]
+        : [],
     fatherNumbers: student.fatherNumbers || [],
     motherNumbers: student.motherNumbers || [],
     email: student.email || '',
+    alternateEmails: student.alternateEmails || [],
     fatherOccupation: student.fatherOccupation || '',
     motherOccupation: student.motherOccupation || '',
     familyAnnualIncome: student.familyAnnualIncome || '',
@@ -761,10 +794,13 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
       })) || [],
   })
 
+  const [selectedEmails, setSelectedEmails] = useState([])
+  const [emailInput, setEmailInput] = useState('')
+
   useEffect(() => {
     const fetchMentors = async () => {
       try {
-        const response = await axios.get('/api/teachers', getAuthHeaders()) // Updated path
+        const response = await axios.get('/api/teachers', getAuthHeaders())
         setMentors(response.data)
       } catch (error) {
         console.error('Error fetching mentors:', error)
@@ -798,7 +834,6 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
     fetchSubjects()
   }, [getAuthHeaders])
 
-  // Add this handler for subject changes
   const handleSubjectChange = (type, selected) => {
     setSelectedSubjects((prev) => ({
       ...prev,
@@ -821,7 +856,6 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
     e.preventDefault()
     setLoading(true)
     try {
-      // Extract subject IDs from both main and elective subjects
       const subject_ids = [
         ...selectedSubjects.main.map((subject) => subject.value),
         ...selectedSubjects.elective.map((subject) => subject.value),
@@ -829,15 +863,17 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
 
       const updateData = {
         ...editData,
-        smsNumbers: editData.mobileNumber ? [editData.mobileNumber] : [],
+        smsNumbers: Array.isArray(editData.smsNumbers)
+          ? editData.smsNumbers.map((num) => num.toString())
+          : editData.mobileNumber
+            ? [editData.mobileNumber.toString()]
+            : [],
         subject_ids: subject_ids,
         email: editData.email,
       }
 
-      // Remove the subjects field since it's not allowed by the backend
       delete updateData.subjects
 
-      // Handle password validation
       if (updateData.password === '********' || !updateData.password) {
         delete updateData.password
       } else if (updateData.password) {
@@ -848,7 +884,6 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
         }
       }
 
-      // Remove empty or undefined fields
       Object.keys(updateData).forEach((key) => {
         if (updateData[key] === '' || updateData[key] === undefined) {
           delete updateData[key]
@@ -889,6 +924,32 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
     }
   }, [student])
 
+  const handlePhoneNumberChange = (e, field) => {
+    let value = e.target.value
+
+    if (field === 'mobileNumber') {
+      value = value.trim()
+      value = value.startsWith('91') ? value : `91${value}`
+      setEditData((prev) => ({
+        ...prev,
+        [field]: value,
+      }))
+    } else {
+      const numbers = value
+        .split(',')
+        .map((num) => {
+          num = num.trim()
+          return num.startsWith('91') ? num : `91${num}`
+        })
+        .filter((num) => num)
+
+      setEditData((prev) => ({
+        ...prev,
+        [field]: numbers,
+      }))
+    }
+  }
+
   return (
     <CModal visible={true} onClose={onClose} size="xl">
       <CModalHeader closeButton>
@@ -897,7 +958,6 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
       <CModalBody>
         <CForm onSubmit={handleSubmit}>
           <div className="row g-3">
-            {/* Personal Information */}
             <div className="col-12">
               <h6 className="border-bottom pb-2">Personal Information</h6>
             </div>
@@ -970,7 +1030,6 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
               />
             </div>
 
-            {/* Additional Personal Details */}
             <div className="col-12">
               <h6 className="border-bottom pb-2">Additional Details</h6>
             </div>
@@ -1003,7 +1062,6 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
               </CFormSelect>
             </div>
 
-            {/* Add these new fields */}
             <div className="d-flex gap-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>Nationality</CFormLabel>
@@ -1079,6 +1137,42 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
                 onChange={(e) => setEditData((prev) => ({ ...prev, panNumber: e.target.value }))}
               />
             </div>
+            <div className="col-md-12 mb-3">
+              <CFormLabel>Alternate Emails</CFormLabel>
+              <Select
+                isMulti
+                value={editData.alternateEmails.map((email) => ({ value: email, label: email }))}
+                onChange={(selected) => {
+                  const emails = selected ? selected.map((option) => option.value) : []
+                  setEditData((prev) => ({
+                    ...prev,
+                    alternateEmails: emails,
+                  }))
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && emailInput) {
+                    const email = emailInput.trim()
+                    if (email && !editData.alternateEmails.includes(email)) {
+                      setEditData((prev) => ({
+                        ...prev,
+                        alternateEmails: [...prev.alternateEmails, email],
+                      }))
+                      setEmailInput('')
+                    }
+                  }
+                }}
+                onInputChange={(input) => setEmailInput(input)}
+                inputValue={emailInput}
+                options={editData.alternateEmails.map((email) => ({ value: email, label: email }))}
+                styles={customStyles}
+                placeholder="Type email and press Enter..."
+                components={{
+                  NoOptionsMessage,
+                }}
+                isClearable
+                isSearchable
+              />
+            </div>
 
             <div className="col-12">
               <h6 className="border-bottom pb-2">Contact Information</h6>
@@ -1087,33 +1181,22 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
               <CFormLabel>Mobile Number</CFormLabel>
               <CFormInput
                 value={editData.mobileNumber}
-                onChange={(e) => setEditData((prev) => ({ ...prev, mobileNumber: e.target.value }))}
+                onChange={(e) => handlePhoneNumberChange(e, 'mobileNumber')}
                 required
               />
             </div>
             <div className="col-md-4">
               <CFormLabel>SMS Numbers</CFormLabel>
               <CFormInput
-                value={editData.mobileNumber}
-                onChange={(e) => setEditData((prev) => ({ ...prev, smsNumbers: e.target.value }))}
+                value={editData.smsNumbers.join(', ')}
+                onChange={(e) => handlePhoneNumberChange(e, 'smsNumbers')}
               />
             </div>
             <div className="col-md-4">
               <CFormLabel>Alternate Numbers</CFormLabel>
               <CFormInput
                 value={editData.alternateNumbers.join(', ')}
-                onChange={(e) => {
-                  const numbers = e.target.value
-                    .split(',')
-                    .map((num) => num.trim())
-                    .filter((num) => num !== '')
-                    .map((num) => num.replace(/\D/g, ''))
-                    .filter((num) => num.length >= 10)
-                  setEditData((prev) => ({
-                    ...prev,
-                    alternateNumbers: numbers,
-                  }))
-                }}
+                onChange={(e) => handlePhoneNumberChange(e, 'alternateNumbers')}
                 placeholder="Enter comma-separated numbers"
               />
             </div>
@@ -1121,24 +1204,14 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
               <CFormLabel>Father&apos;s Numbers</CFormLabel>
               <CFormInput
                 value={editData.fatherNumbers.join(', ')}
-                onChange={(e) =>
-                  setEditData((prev) => ({
-                    ...prev,
-                    fatherNumbers: e.target.value.split(',').map((num) => num.trim()),
-                  }))
-                }
+                onChange={(e) => handlePhoneNumberChange(e, 'fatherNumbers')}
               />
             </div>
             <div className="col-md-4">
               <CFormLabel>Mother&apos;s Numbers</CFormLabel>
               <CFormInput
                 value={editData.motherNumbers.join(', ')}
-                onChange={(e) =>
-                  setEditData((prev) => ({
-                    ...prev,
-                    motherNumbers: e.target.value.split(',').map((num) => num.trim()),
-                  }))
-                }
+                onChange={(e) => handlePhoneNumberChange(e, 'motherNumbers')}
               />
             </div>
             <div className="col-md-4">
@@ -1152,7 +1225,6 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
               />
             </div>
 
-            {/* Address Information */}
             <div className="col-12">
               <h6 className="border-bottom pb-2">Address Information</h6>
             </div>
@@ -1179,7 +1251,6 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
               />
             </div>
 
-            {/* Academic Information */}
             <div className="col-12">
               <h6 className="border-bottom pb-2">Academic Information</h6>
             </div>
@@ -1280,17 +1351,17 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
               <CInputGroup>
                 <CFormInput
                   type={showPassword ? 'text' : 'password'}
-                  value={editData.password ? editData.password : '********'} // Show asterisks for existing password
+                  value={editData.password ? editData.password : '********'}
                   onChange={(e) => {
                     const value = e.target.value
                     setEditData((prev) => ({
                       ...prev,
-                      password: value === '********' ? '' : value, // Clear asterisks when user starts typing
+                      password: value === '********' ? '' : value,
                     }))
                     setIsPasswordTouched(true)
                   }}
                   placeholder="Enter new password (6-12 characters) or leave blank"
-                  required={false} // Remove required attribute
+                  required={false}
                 />
                 <CButton
                   type="button"
@@ -1379,7 +1450,6 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
             />
           </div>
 
-          {/* Subjects Section */}
           <div className="col-12">
             <h6 className="border-bottom pb-2 mt-3">Subject Selection</h6>
           </div>
@@ -1471,7 +1541,7 @@ const StudentSearch = () => {
   const [editModal, setEditModal] = useState({ show: false, student: null })
   const [isSearchSubmitted, setIsSearchSubmitted] = useState(false)
   const [institution, setInstitution] = useState(null)
-  const [allSearchResults, setAllSearchResults] = useState([]) // Store all search results for export
+  const [allSearchResults, setAllSearchResults] = useState([])
   const [progressModal, setProgressModal] = useState({
     show: false,
     student: null,
@@ -1564,8 +1634,8 @@ const StudentSearch = () => {
         return
       }
       setIsSearchSubmitted(true)
-      await performSearch(1, pagination.pageSize) // For display
-      await performSearch(1, 1000000, true) // For export data
+      await performSearch(1, pagination.pageSize)
+      await performSearch(1, 1000000, true)
     },
     [pagination.pageSize, performSearch],
   )
@@ -1590,7 +1660,7 @@ const StudentSearch = () => {
           years: yearsRes.data.map((y) => ({ value: y._id, label: y.name })),
           divisions: divisionsRes.data.map((d) => ({ value: d._id, label: d.name })),
           batches: batchesRes.data.map((b) => ({ value: b._id, label: b.name })),
-          designations: designationsRes.data.map((d) => ({ value: d._id, label: d.name })), // Add designations mapping
+          designations: designationsRes.data.map((d) => ({ value: d._id, label: d.name })),
         })
       } catch (error) {
         console.error('Error fetching options:', error)
@@ -1674,58 +1744,64 @@ const StudentSearch = () => {
   )
 
   const prepareExcelData = () => {
+    // Ensure consistent mapping with properly labeled columns
     const headers = [
-      'firstName',
-      'surName',
-      'fatherName',
-      'motherName',
-      'fullName',
-      'dob',
-      'gender',
-      'age',
-      'placeOfBirth',
-      'motherTongue',
-      'bloodGroup',
-      'nationality',
-      'religion',
-      'caste',
-      'category',
-      'aadharNumber',
-      'panNumber',
-      'mobileNumber',
-      'smsNumbers',
-      'alternateNumbers',
-      'fatherNumbers',
-      'motherNumbers',
-      'email',
-      'fatherOccupation',
-      'motherOccupation',
-      'familyAnnualIncome',
-      'permanentAddress',
-      'temporaryAddress',
-      'mentor',
-      'universityRollNumber',
-      'universityAdditionalNumber',
-      'rollNumber',
-      'branch',
-      'year',
-      'batch',
-      'division',
-      'designation',
-      'password',
-      'documentsComplete',
-      'remarks',
-      'mainSubjects',
-      'electiveSubjects',
+      'Roll Number',
+      'University Roll Number',
+      'University Additional Number',
+      'First Name',
+      'Surname',
+      'Full Name',
+      "Father's Name",
+      "Mother's Name",
+      'Date of Birth',
+      'Gender',
+      'Age',
+      'Place of Birth',
+      'Mother Tongue',
+      'Blood Group',
+      'Nationality',
+      'Religion',
+      'Caste',
+      'Category',
+      'Mobile Number',
+      'Email',
+      'Alternate Emails',
+      'SMS Numbers',
+      'Alternate Numbers',
+      "Father's Numbers",
+      "Mother's Numbers",
+      "Father's Occupation",
+      "Mother's Occupation",
+      'Family Annual Income',
+      'Permanent Address',
+      'Temporary Address',
+      'Branch',
+      'Year',
+      'Division',
+      'Batch',
+      'Designation',
+      'Mentor Name',
+      'Mentor Designation',
+      'Aadhar Number',
+      'PAN Number',
+      'Documents Status',
+      'Main Subjects',
+      'Elective Subjects',
+      'Remarks',
     ]
 
+    // Map student data to rows with proper data type handling and null checks
     const rows = allSearchResults.map((student) => [
+      student.rollNumber || '',
+      student.universityRollNumber || '',
+      student.universityAdditionalNumber || '',
       student.firstName || '',
       student.surName || '',
+      student.fullName || '',
       student.fatherName || '',
       student.motherName || '',
-      student.fullName || '',
-      student.dob ? new Date(student.dob).toISOString().split('T')[0] : '',
+      student.dob ? formatDate(student.dob) : '',
       student.gender || '',
       student.age || '',
       student.placeOfBirth || '',
@@ -1735,32 +1811,31 @@ const StudentSearch = () => {
       student.religion || '',
       student.caste || '',
       student.category || '',
-      student.aadharNumber || '',
-      student.panNumber || '',
       student.mobileNumber || '',
-      (student.alternateNumbers || []).join(', '),
-      (student.smsNumbers || []).join(', '),
-      (student.fatherNumbers || []).join(', '),
-      (student.motherNumbers || []).join(', '),
       student.email || '',
+      Array.isArray(student.alternateEmails) ? student.alternateEmails.join(', ') : '',
+      Array.isArray(student.smsNumbers) ? student.smsNumbers.join(', ') : '',
+      Array.isArray(student.alternateNumbers) ? student.alternateNumbers.join(', ') : '',
+      Array.isArray(student.fatherNumbers) ? student.fatherNumbers.join(', ') : '',
+      Array.isArray(student.motherNumbers) ? student.motherNumbers.join(', ') : '',
       student.fatherOccupation || '',
       student.motherOccupation || '',
-      student.familyAnnualIncome || '',
+      student.familyAnnualIncome ? student.familyAnnualIncome.toString() : '',
       student.permanentAddress || '',
       student.temporaryAddress || '',
-      student.mentor_id?.name || '',
-      student.universityRollNumber || '',
-      student.universityAdditionalNumber || '',
-      student.rollNumber || '',
       student.branch_id?.name || '',
       student.year_id?.name || '',
-      student.batch_id?.name || '',
       student.division_id?.name || '',
+      student.batch_id?.name || '',
       student.designation_id?.name || '',
-      student.documentsComplete || 'pending',
-      student.remarks || '',
+      student.mentor_id?.name || '',
+      student.mentor_id?.designation_id?.name || '',
+      student.aadharNumber || '',
+      student.panNumber || '',
+      (student.documentsComplete || '').toUpperCase(),
       student.subjects?.main?.map((s) => s.subject_name).join(', ') || '',
       student.subjects?.elective?.map((s) => s.subject_name).join(', ') || '',
+      student.remarks || '',
     ])
 
     return [headers, ...rows]
@@ -1953,7 +2028,6 @@ const StudentSearch = () => {
                     </CPaginationItem>
                   )
                 }
-                // Show ellipsis
                 if (
                   pageNumber === pagination.currentPage - 2 ||
                   pageNumber === pagination.currentPage + 2
@@ -1997,7 +2071,7 @@ const StudentSearch = () => {
             reportTitle="Student Search Results"
             excelData={prepareExcelData()}
             institution={institution}
-            exportPdf={false} // Add this line to disable PDF export for StudentSearch
+            exportPdf={false}
           />
         )}
       </CCardHeader>
@@ -2129,7 +2203,7 @@ const StudentSearch = () => {
           onClose={() => setEditModal({ show: false, student: null })}
           onUpdate={handleUpdateStudent}
           options={options}
-          getAuthHeaders={getAuthHeaders} // Add this line
+          getAuthHeaders={getAuthHeaders}
         />
       )}
 
@@ -2162,4 +2236,5 @@ const StudentSearch = () => {
   )
 }
 
+export { StudentDetailsModal }
 export default StudentSearch

@@ -10,6 +10,7 @@ import {
   CFormLabel,
   CButton,
   CSpinner,
+  CFormText,
   CFormTextarea,
   CFormSelect,
 } from '@coreui/react'
@@ -20,7 +21,7 @@ import {
   cilCloudUpload,
   cilArrowCircleBottom,
   cilArrowCircleTop,
-  cilCloudDownload,  // Add this import
+  cilCloudDownload,
 } from '@coreui/icons'
 import CIcon from '@coreui/icons-react'
 import { useDropzone } from 'react-dropzone'
@@ -64,7 +65,7 @@ const CreateStudent = () => {
     aadharNumber: "",
     panNumber: "",
     mobileNumber: "",
-    smsNumbers: [], // Change this from smsNumber to smsNumbers
+    smsNumbers: [],
     alternateNumbers: [],
     fatherNumbers: [],
     motherNumbers: [],
@@ -72,6 +73,7 @@ const CreateStudent = () => {
     motherOccupation: "",
     familyAnnualIncome: "",
     email: "",
+    alternateEmails: [],
     permanentAddress: "",
     temporaryAddress: "",
     mentor_id: "",
@@ -84,7 +86,7 @@ const CreateStudent = () => {
     division_id: "",
     password: "",
     designation_id: "",
-    documentsComplete: "pending", // Changed from empty string to 'pending' as default
+    documentsComplete: "pending",
     remarks: "",
     subjects: {
       main: [],
@@ -106,7 +108,6 @@ const CreateStudent = () => {
     { value: 'Other', label: 'Other' },
   ]
 
-  // Add religion options
   const religions = [
     { value: 'Hinduism', label: 'Hinduism' },
     { value: 'Islam', label: 'Islam' },
@@ -117,7 +118,6 @@ const CreateStudent = () => {
     { value: 'Other', label: 'Other' },
   ]
 
-  // Add blood group options
   const bloodGroups = [
     { value: 'A+', label: 'A+' },
     { value: 'A-', label: 'A-' },
@@ -129,19 +129,16 @@ const CreateStudent = () => {
     { value: 'AB-', label: 'AB-' },
   ]
 
-  // Remove hardcoded options and add new states
   const [branchOptions, setBranchOptions] = useState([])
   const [divisionOptions, setDivisionOptions] = useState([])
   const [batchOptions, setBatchOptions] = useState([])
   const [yearOptions, setYearOptions] = useState([])
   const [designationOptions, setDesignationOptions] = useState([])
 
-  // Update the getAuthHeaders function to handle missing tokens
   const getAuthHeaders = () => {
     const token = localStorage.getItem('token')?.trim() // Add trim() to remove any whitespace
     if (!token) {
       toast.error('Authentication token missing. Please login again.')
-      // You might want to redirect to login page here
       return null
     }
     return {
@@ -170,7 +167,6 @@ const CreateStudent = () => {
     }
   }
 
-  // Add useEffect to fetch mentors
   useEffect(() => {
     const fetchMentors = async () => {
       const data = await makeAuthenticatedRequest('/api/teachers')
@@ -181,7 +177,6 @@ const CreateStudent = () => {
     fetchMentors()
   }, [])
 
-  // Update the useEffect that fetches subjects to sort them by type
   useEffect(() => {
     const fetchSubjects = async () => {
       const data = await makeAuthenticatedRequest('/api/subjects')
@@ -198,7 +193,6 @@ const CreateStudent = () => {
     fetchSubjects()
   }, [])
 
-  // Add new useEffect hooks to fetch data
   useEffect(() => {
     const fetchBranches = async () => {
       const data = await makeAuthenticatedRequest('/api/branches')
@@ -289,11 +283,25 @@ const CreateStudent = () => {
   }, [])
 
   const handlePhoneNumberChange = (e, field) => {
-    const value = e.target.value;
-    setFormData(prev => ({
-      ...prev,
-      [field]: field === 'mobileNumber' ? value : value.split(',').map(num => num.trim()).filter(num => num)
-    }));
+    let value = e.target.value;
+
+    if (field === 'mobileNumber') {
+      value = value.trim();
+      setFormData(prev => ({
+        ...prev,
+        [field]: value.replace(/[^0-9]/g, '')
+      }));
+    } else {
+      const numbers = value
+        .split(',')
+        .map(num => num.trim().replace(/[^0-9]/g, ''))
+        .filter(num => num);
+
+      setFormData(prev => ({
+        ...prev,
+        [field]: numbers
+      }));
+    }
   };
 
   const initialFormState = {
@@ -315,7 +323,7 @@ const CreateStudent = () => {
     aadharNumber: "",
     panNumber: "",
     mobileNumber: "",
-    smsNumbers: [], // Change this from smsNumber to smsNumbers
+    smsNumbers: [],
     alternateNumbers: [],
     fatherNumbers: [],
     motherNumbers: [],
@@ -323,6 +331,7 @@ const CreateStudent = () => {
     motherOccupation: "",
     familyAnnualIncome: "",
     email: "",
+    alternateEmails: [],
     permanentAddress: "",
     temporaryAddress: "",
     mentor_id: "",
@@ -335,7 +344,7 @@ const CreateStudent = () => {
     division_id: "",
     password: "",
     designation_id: "",
-    documentsComplete: "pending", // Changed from empty string to 'pending' as default
+    documentsComplete: "pending",
     remarks: "",
     subjects: {
       main: [],
@@ -348,100 +357,42 @@ const CreateStudent = () => {
     setIsLoading(true);
 
     try {
-      // Validate roll numbers first
-      if (!formData.rollNumber?.toString().trim()) {
-        toast.error('Roll number is required');
-        setIsLoading(false);
-        return;
+      const submissionData = { ...formData };
+
+      if (submissionData.smsNumbers && submissionData.smsNumbers.length > 0) {
+        submissionData.smsNumbers = submissionData.smsNumbers.map(num => {
+          return num.toString().replace(/^91/, '');
+        });
       }
 
-      if (!formData.universityRollNumber?.toString().trim()) {
-        toast.error('University roll number is required');
-        setIsLoading(false);
-        return;
-      }
-
-      const { subjects, ...studentData } = formData;
-
-      // Convert roll numbers to strings and trim
-      studentData.rollNumber = studentData.rollNumber.toString().trim();
-      studentData.universityRollNumber = studentData.universityRollNumber.toString().trim();
-
-      if (!studentData.documentsComplete) {
-        studentData.documentsComplete = "pending";
-      }
-
-      // Validate required fields
-      if (!studentData.rollNumber?.trim()) {
-        throw new Error('Roll number is required');
-      }
-      if (!studentData.universityRollNumber?.trim()) {
-        throw new Error('University roll number is required');
-      }
-
-      // Validate that at least one subject is selected
-      const subject_ids = [
-        ...selectedMainSubjects.map(subject => subject.value),
-        ...selectedElectiveSubjects.map(subject => subject.value)
+      submissionData.subject_ids = [
+        ...selectedMainSubjects.map(sub => sub.value),
+        ...selectedElectiveSubjects.map(sub => sub.value)
       ];
 
-      if (subject_ids.length === 0) {
-        toast.error('Please select at least one subject');
-        setIsLoading(false);
-        return;
-      }
-
-      studentData.subject_ids = subject_ids;
-      studentData.smsNumbers = [studentData.mobileNumber];
-
-      console.log('Sending student data:', studentData);
+      delete submissionData.subjects;
 
       const response = await axios.post(
-        "/api/students/register",
-        studentData,
+        '/api/students/register',
+        submissionData,
         getAuthHeaders()
       );
 
-      if (response.data) {
-        console.log('Student registration successful:', response.data);
-        toast.success("Student registered successfully");
-
-        // Reset form to initial state
-        setFormData(initialFormState);
-        setSelectedMainSubjects([]);
-        setSelectedElectiveSubjects([]);
-        setSelectedFile(null);
-        setFormErrors({});
-
-        // Reset other states if needed
-      }
+      toast.success('Student registered successfully');
+      setFormData(initialFormState);
+      setSelectedMainSubjects([]);
+      setSelectedElectiveSubjects([]);
     } catch (error) {
       console.error('Registration error:', error);
-
-      // Handle specific error cases
-      if (error.response?.data?.message) {
-        toast.error(error.response.data.message);
-      } else if (error.response?.data?.errors) {
-        // Handle validation errors
-        error.response.data.errors.forEach(err => {
-          toast.error(err.msg || err.message);
-        });
-      } else if (error.message) {
-        toast.error(error.message);
-      } else {
-        toast.error('Failed to register student. Please try again.');
-      }
-
-      // Handle specific field errors if they exist
-      if (error.response?.data?.fields) {
-        setFormErrors(error.response.data.fields);
-      }
+      const errorMessage = error.response?.data?.details?.map(err => err.message).join(', ') ||
+        error.response?.data?.message ||
+        'Registration failed';
+      toast.error('Registration error: ' + errorMessage);
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Optimized input handlers with validation
   const handleInputChange = useCallback((field, value) => {
     setFormData(prev => {
       if (field.includes('.')) {
@@ -456,7 +407,6 @@ const CreateStudent = () => {
       }
       return { ...prev, [field]: value };
     });
-    // Clear error when user starts typing
     if (formErrors[field]) {
       setFormErrors(prev => ({ ...prev, [field]: null }))
     }
@@ -467,9 +417,16 @@ const CreateStudent = () => {
       ...prev,
       ...changes
     }));
+    const changedFields = Object.keys(changes);
+    if (changedFields.length > 0) {
+      setFormErrors(prev => {
+        const newErrors = { ...prev };
+        changedFields.forEach(field => delete newErrors[field]);
+        return newErrors;
+      });
+    }
   };
 
-  // Calculate age from DOB
   const calculateAge = (dob) => {
     const today = new Date()
     const birthDate = new Date(dob)
@@ -481,7 +438,6 @@ const CreateStudent = () => {
     return age
   }
 
-  // Handle DOB change
   const handleDOBChange = (e) => {
     const dob = e.target.value
     const age = calculateAge(dob)
@@ -561,7 +517,6 @@ const CreateStudent = () => {
       formData.append('file', selectedFile);
 
       const headers = getAuthHeaders();
-      // Remove Content-Type as it will be set automatically for FormData
       delete headers.headers['Content-Type'];
 
       const response = await axios.post(
@@ -595,109 +550,66 @@ const CreateStudent = () => {
 
   const generateExcelTemplate = () => {
     try {
-      const headers = [
-        'firstName',
-        'surName',
-        'fatherName',
-        'motherName',
-        'fullName',
-        'dob',
-        'gender',
-        'age',
-        'placeOfBirth',
-        'motherTongue',
-        'bloodGroup',
-        'nationality',
-        'religion',
-        'caste',
-        'category',
-        'aadharNumber',
-        'panNumber',
-        'mobileNumber',
-        'alternateNumbers',
-        'fatherNumbers',
-        'motherNumbers',
-        'fatherOccupation',
-        'motherOccupation',
-        'familyAnnualIncome',
-        'email',
-        'permanentAddress',
-        'temporaryAddress',
-        'mentor',
-        'universityRollNumber',
-        'universityAdditionalNumber',
-        'rollNumber',
-        'branch',
-        'year',
-        'batch',
-        'division',
-        'designation',
-        'password',
-        'documentsComplete',
-        'remarks',
-        'mainSubjects',
-        'electiveSubjects'
-      ];
-
-      const sampleRow = [
-        'John',           // firstName*
-        'Doe',            // surName*
-        'James',          // fatherName*
-        'Jane',           // motherName
-        'John James Doe', // fullName
-        '2000-01-01',    // dob
-        'Male',          // gender
-        '23',            // age
-        'New York',      // placeOfBirth
-        'English',       // motherTongue
-        'O+',           // bloodGroup
-        'Indian',       // nationality
-        'Christianity', // religion
-        'General',      // caste
-        'General',      // category
-        '123456789012', // aadharNumber
-        'ABCDE1234F',   // panNumber
-        '919876543210', // mobileNumber
-        '919876543211', // alternateNumbers
-        '919876543212', // fatherNumbers
-        '919876543213', // motherNumbers
-        'Engineer',     // fatherOccupation
-        'Doctor',       // motherOccupation
-        '1200000',      // familyAnnualIncome
-        'john.doe@example.com', // email
-        '123 Main St',   // permanentAddress
-        '456 Second St', // temporaryAddress
-        'Mrs. Anubha',   // mentor
-        'UNI123456',     // universityRollNumber
-        'ADD123456',     // universityAdditionalNumber
-        'ROLL123',       // rollNumber
-        'Mechanical Engineering', // branch
-        '1st Year',      // year
-        'A1',            // batch
-        'A',             // division
-        'Student',       // designation
-        'password123',   // password
-        'pending',       // documentsComplete
-        'Sample remarks', // remarks
-        'Data Structures And Algorithms,Database Managaement System', // mainSubjects
-        'Cloud Computing' // electiveSubjects
+      const headerInfo = [
+        { id: 'firstName', label: 'First Name*', sample: 'John' },
+        { id: 'surName', label: 'Surname*', sample: 'Doe' },
+        { id: 'fullName', label: 'Full Name (As per Documents)*', sample: 'John James Doe' },
+        { id: 'rollNumber', label: 'Roll Number*', sample: 'CS001' },
+        { id: 'universityRollNumber', label: 'University Roll Number*', sample: 'UNI123456' },
+        { id: 'universityAdditionalNumber', label: 'University Additional Number', sample: 'ADD123456' },
+        { id: 'branch', label: 'Branch*', sample: 'Computer Science' },
+        { id: 'year', label: 'Year*', sample: 'First Year' },
+        { id: 'division', label: 'Division*', sample: 'A' },
+        { id: 'batch', label: 'Batch*', sample: 'A1' },
+        { id: 'email', label: 'Email*', sample: 'john.doe@example.com' },
+        { id: 'alternateEmails', label: 'Alternate Emails (Comma separated)', sample: 'john.alt@example.com, john.other@example.com' },
+        { id: 'mobileNumber', label: 'Mobile Number* (Start with 91)', sample: '919876543210' },
+        { id: 'smsNumbers', label: 'SMS Numbers (Comma separated)', sample: '919876543210, 919876543211' },
+        { id: 'alternateNumbers', label: 'Alternate Numbers (Comma separated)', sample: '919876543212, 919876543213' },
+        { id: 'fatherName', label: 'Father Name', sample: 'James Doe' },
+        { id: 'fatherNumbers', label: 'Father Numbers (Comma separated)', sample: '919876543214, 919876543215' },
+        { id: 'fatherOccupation', label: 'Father Occupation', sample: 'Engineer' },
+        { id: 'motherName', label: 'Mother Name', sample: 'Jane Doe' },
+        { id: 'motherNumbers', label: 'Mother Numbers (Comma separated)', sample: '919876543216, 919876543217' },
+        { id: 'motherOccupation', label: 'Mother Occupation', sample: 'Doctor' },
+        { id: 'dob', label: 'Date of Birth* (YYYY-MM-DD)', sample: '2000-01-01' },
+        { id: 'gender', label: 'Gender*', sample: 'Male' },
+        { id: 'placeOfBirth', label: 'Place of Birth*', sample: 'Mumbai' },
+        { id: 'motherTongue', label: 'Mother Tongue', sample: 'English' },
+        { id: 'bloodGroup', label: 'Blood Group', sample: 'O+' },
+        { id: 'nationality', label: 'Nationality', sample: 'Indian' },
+        { id: 'religion', label: 'Religion', sample: 'Hinduism' },
+        { id: 'caste', label: 'Caste', sample: 'General' },
+        { id: 'category', label: 'Category', sample: 'General' },
+        { id: 'aadharNumber', label: 'Aadhar Number (12 digits)', sample: '123456789012' },
+        { id: 'panNumber', label: 'PAN Number', sample: 'ABCDE1234F' },
+        { id: 'familyAnnualIncome', label: 'Family Annual Income', sample: '1200000' },
+        { id: 'permanentAddress', label: 'Permanent Address*', sample: '123 Main Street, City, State, PIN' },
+        { id: 'temporaryAddress', label: 'Temporary Address*', sample: '456 Second Street, City, State, PIN' },
+        { id: 'mentor', label: 'Mentor Name*', sample: 'Dr. Smith' },
+        { id: 'mainSubjects', label: 'Main Subjects* (Comma separated)', sample: 'Mathematics, Physics, Chemistry' },
+        { id: 'electiveSubjects', label: 'Elective Subjects (Comma separated)', sample: 'Computer Science, Electronics' },
+        { id: 'password', label: 'Password* (6-12 chars)', sample: 'password123' },
+        { id: 'designation', label: 'Designation*', sample: 'Student' },
+        { id: 'documentsComplete', label: 'Documents Status', sample: 'pending' },
+        { id: 'remarks', label: 'Remarks', sample: 'Sample remarks' }
       ];
 
       const workbook = XLSX.utils.book_new();
-      const worksheet = XLSX.utils.aoa_to_sheet([headers, sampleRow]);
+      const headers = headerInfo.map(h => h.label);
+      const sampleData = headerInfo.map(h => h.sample);
+      const templateWS = XLSX.utils.aoa_to_sheet([headers, sampleData]);
 
-      // Add note about required fields
-      worksheet['!cols'] = headers.map(() => ({ wch: 15 })); // Set column width
-      const requiredFields = [
+      // Set column widths
+      const colWidths = headers.map(h => ({ wch: Math.max(h.length, 15) }));
+      templateWS['!cols'] = colWidths;
 
-      ];
+      XLSX.utils.book_append_sheet(workbook, templateWS, 'Template');
 
-
-      const wsName = "Template";
-      XLSX.utils.book_append_sheet(workbook, worksheet, wsName);
-
+      // Save the workbook
       XLSX.writeFile(workbook, 'student_import_template.xlsx');
       toast.success('Template downloaded successfully');
+
     } catch (error) {
       console.error('Error generating template:', error);
       toast.error('Error generating template');
@@ -725,7 +637,6 @@ const CreateStudent = () => {
           </CButton>
         </CCardHeader>
 
-        {/* Wrap the collapsible content in a single div */}
         <div className={`form-collapse ${showImport ? 'show' : ''}`}
           style={{
             maxHeight: showImport ? '5000px' : '0',
@@ -733,7 +644,6 @@ const CreateStudent = () => {
             transition: 'max-height 0.5s ease-in-out'
           }}>
           <CCardBody>
-            {/* Import section content */}
             <div className="d-flex justify-content-between mb-4">
               <div>
                 <h5>Before importing:</h5>
@@ -845,7 +755,6 @@ const CreateStudent = () => {
         </CCardHeader>
         <CCardBody>
           <CForm onSubmit={handleSubmit}>
-            {/* First Name and Surname side by side */}
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>First Name</CFormLabel>
@@ -1066,13 +975,19 @@ const CreateStudent = () => {
                 placeholder="91XXXXXXXXXX, 91XXXXXXXXXX" />
             </div>
             <div className="mb-3">
-              <CFormLabel> SMS Number</CFormLabel>
+              <CFormLabel> SMS Numbers</CFormLabel>
               <CFormInput
                 type="text"
-                value={formData.mobileNumber}
-                onChange={(e) => handlePhoneNumberChange(e, 'mobileNumber')}
-                placeholder="91XXXXXXXXXX, 91XXXXXXXXXX"
-                required />
+                value={formData.smsNumbers.join(', ')}
+                onChange={(e) => {
+                  const numbers = e.target.value.split(',').map(num => num.trim()).filter(Boolean);
+                  handleFormChange({
+                    smsNumbers: numbers
+                  });
+                }}
+                placeholder="Enter SMS numbers separated by commas"
+              />
+              <CFormText>Add SMS numbers separated by commas</CFormText>
             </div>
 
             <div className="mb-3">
@@ -1130,6 +1045,21 @@ const CreateStudent = () => {
                 placeholder="Enter email address"
                 required />
             </div>
+            <div className="mb-3">
+              <CFormLabel>Alternate Emails</CFormLabel>
+              <CFormInput
+                type="text"
+                value={formData.alternateEmails.join(', ')}
+                onChange={(e) => {
+                  const emails = e.target.value.split(',').map(email => email.trim()).filter(Boolean);
+                  handleFormChange({
+                    alternateEmails: emails
+                  });
+                }}
+                placeholder="example1@email.com, example2@email.com"
+              />
+              <CFormText>Add additional email addresses separated by commas</CFormText>
+            </div>
 
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
@@ -1144,7 +1074,7 @@ const CreateStudent = () => {
                 <CFormTextarea
                   value={formData.temporaryAddress}
                   onChange={(e) => handleInputChange('temporaryAddress', e.target.value)}
-                  rows={3}/>
+                  rows={3} />
               </div>
             </div>
 
@@ -1266,7 +1196,6 @@ const CreateStudent = () => {
               </div>
             </div>
 
-            {/* Designation and Documents Status in one line */}
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>Designation *</CFormLabel>
