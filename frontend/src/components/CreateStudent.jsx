@@ -270,7 +270,7 @@ const CreateStudent = () => {
           const formattedDesignations = response.data.map(designation => ({
             value: designation._id,
             label: designation.name.charAt(0).toUpperCase() + designation.name.slice(1).toLowerCase()
-          }));
+          }))
           setDesignationOptions(formattedDesignations);
         } else {
           toast.error('Failed to load designations properly');
@@ -550,61 +550,124 @@ const CreateStudent = () => {
 
   const generateExcelTemplate = () => {
     try {
-      const headerInfo = [
-        { id: 'firstName', label: 'First Name*', sample: 'John' },
-        { id: 'surName', label: 'Surname*', sample: 'Doe' },
-        { id: 'fullName', label: 'Full Name (As per Documents)*', sample: 'John James Doe' },
-        { id: 'rollNumber', label: 'Roll Number*', sample: 'CS001' },
-        { id: 'universityRollNumber', label: 'University Roll Number*', sample: 'UNI123456' },
-        { id: 'universityAdditionalNumber', label: 'University Additional Number', sample: 'ADD123456' },
-        { id: 'branch', label: 'Branch*', sample: 'Computer Science' },
-        { id: 'year', label: 'Year*', sample: 'First Year' },
-        { id: 'division', label: 'Division*', sample: 'A' },
-        { id: 'batch', label: 'Batch*', sample: 'A1' },
-        { id: 'email', label: 'Email*', sample: 'john.doe@example.com' },
-        { id: 'alternateEmails', label: 'Alternate Emails (Comma separated)', sample: 'john.alt@example.com, john.other@example.com' },
-        { id: 'mobileNumber', label: 'Mobile Number* (Start with 91)', sample: '919876543210' },
-        { id: 'smsNumbers', label: 'SMS Numbers (Comma separated)', sample: '919876543210, 919876543211' },
-        { id: 'alternateNumbers', label: 'Alternate Numbers (Comma separated)', sample: '919876543212, 919876543213' },
-        { id: 'fatherName', label: 'Father Name', sample: 'James Doe' },
-        { id: 'fatherNumbers', label: 'Father Numbers (Comma separated)', sample: '919876543214, 919876543215' },
-        { id: 'fatherOccupation', label: 'Father Occupation', sample: 'Engineer' },
-        { id: 'motherName', label: 'Mother Name', sample: 'Jane Doe' },
-        { id: 'motherNumbers', label: 'Mother Numbers (Comma separated)', sample: '919876543216, 919876543217' },
-        { id: 'motherOccupation', label: 'Mother Occupation', sample: 'Doctor' },
-        { id: 'dob', label: 'Date of Birth* (YYYY-MM-DD)', sample: '2000-01-01' },
-        { id: 'gender', label: 'Gender*', sample: 'Male' },
-        { id: 'placeOfBirth', label: 'Place of Birth*', sample: 'Mumbai' },
-        { id: 'motherTongue', label: 'Mother Tongue', sample: 'English' },
-        { id: 'bloodGroup', label: 'Blood Group', sample: 'O+' },
-        { id: 'nationality', label: 'Nationality', sample: 'Indian' },
-        { id: 'religion', label: 'Religion', sample: 'Hinduism' },
-        { id: 'caste', label: 'Caste', sample: 'General' },
-        { id: 'category', label: 'Category', sample: 'General' },
-        { id: 'aadharNumber', label: 'Aadhar Number (12 digits)', sample: '123456789012' },
-        { id: 'panNumber', label: 'PAN Number', sample: 'ABCDE1234F' },
-        { id: 'familyAnnualIncome', label: 'Family Annual Income', sample: '1200000' },
-        { id: 'permanentAddress', label: 'Permanent Address*', sample: '123 Main Street, City, State, PIN' },
-        { id: 'temporaryAddress', label: 'Temporary Address*', sample: '456 Second Street, City, State, PIN' },
-        { id: 'mentor', label: 'Mentor Name*', sample: 'Dr. Smith' },
-        { id: 'mainSubjects', label: 'Main Subjects* (Comma separated)', sample: 'Mathematics, Physics, Chemistry' },
-        { id: 'electiveSubjects', label: 'Elective Subjects (Comma separated)', sample: 'Computer Science, Electronics' },
-        { id: 'password', label: 'Password* (6-12 chars)', sample: 'password123' },
-        { id: 'designation', label: 'Designation*', sample: 'Student' },
-        { id: 'documentsComplete', label: 'Documents Status', sample: 'pending' },
-        { id: 'remarks', label: 'Remarks', sample: 'Sample remarks' }
+      const headers = [
+        'firstName',
+        'surName',
+        'fatherName',
+        'motherName',
+        'fullName',
+        'dob',
+        'gender',
+        'age',
+        'placeOfBirth',
+        'motherTongue',
+        'bloodGroup',
+        'nationality',
+        'religion',
+        'caste',
+        'category',
+        'aadharNumber',
+        'panNumber',
+        'mobileNumber',
+        'alternateNumbers',
+        'smsNumbers',
+        'fatherNumbers',
+        'motherNumbers',
+        'email',
+        'alternateEmails',
+        'fatherOccupation',
+        'motherOccupation',
+        'familyAnnualIncome',
+        'permanentAddress',
+        'temporaryAddress',
+        'mentor',
+        'universityRollNumber',
+        'universityAdditionalNumber',
+        'rollNumber',
+        'branch',
+        'year',
+        'batch',
+        'division',
+        'mainSubjects',
+        'electiveSubjects',
+        'password',
+        'documentsComplete',
+        'remarks'
+      ];
+
+      const sampleData = [
+        'John',
+        'Doe',
+        'James Doe',
+        'Jane Doe',
+        'John James Doe',
+        '2000-01-01',
+        'Male',
+        '20',
+        'New York',
+        'English',
+        'A+',
+        'Indian',
+        'Hinduism',
+        'General',
+        'General',
+        '123456789012',
+        'ABCDE1234F',
+        '919876543210',
+        '919876543211,919876543212',
+        '919876543210',
+        '919876543213,919876543214',
+        '919876543215,919876543216',
+        'john.doe@example.com',
+        'john.alt@example.com',
+        'Business',
+        'Teacher',
+        '500000',
+        '123 Main St, City',
+        '456 Second St, City',
+        'Dr. Smith',
+        'UNI123456',
+        'ADD123456',
+        'CS001',
+        'Computer Science',
+        'First Year',
+        'A',
+        'A',
+        'Mathematics,Physics,Chemistry',
+        'Computer Science,Electronics',
+        'password123',
+        'pending',
+        'Sample remarks'
       ];
 
       const workbook = XLSX.utils.book_new();
-      const headers = headerInfo.map(h => h.label);
-      const sampleData = headerInfo.map(h => h.sample);
       const templateWS = XLSX.utils.aoa_to_sheet([headers, sampleData]);
 
       // Set column widths
-      const colWidths = headers.map(h => ({ wch: Math.max(h.length, 15) }));
+      const colWidths = headers.map(() => ({ wch: 30 }));
       templateWS['!cols'] = colWidths;
 
+      // Add instructions worksheet
+      const instructions = [
+        ['Student Import Instructions'],
+        [''],
+        ['1. All fields marked with * are required'],
+        ['2. Date format should be YYYY-MM-DD'],
+        ['3. Mobile numbers should start with 91'],
+        ['4. Multiple values (like alternate numbers) should be comma-separated'],
+        ['5. mainSubjects: List main subjects separated by commas (Required)'],
+        ['6. electiveSubjects: List elective subjects separated by commas (Optional)'],
+        ['7. Subjects must match exactly with the names in the system'],
+        ['Example: mainSubjects: Mathematics,Physics,Chemistry'],
+        ['Example: electiveSubjects: Computer Science,Electronics'],
+        [''],
+        ['NOTE: At least one main subject is required']
+      ];
+
+      const instructionsWS = XLSX.utils.aoa_to_sheet(instructions);
+
       XLSX.utils.book_append_sheet(workbook, templateWS, 'Template');
+      XLSX.utils.book_append_sheet(workbook, instructionsWS, 'Instructions');
 
       // Save the workbook
       XLSX.writeFile(workbook, 'student_import_template.xlsx');
