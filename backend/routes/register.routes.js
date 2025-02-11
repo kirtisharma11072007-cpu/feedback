@@ -26,7 +26,20 @@ import {
 
 const router = express.Router();
 const storage = multer.memoryStorage();
-const upload = multer({ storage: storage });
+const upload = multer({
+  storage: storage,
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || 
+        file.mimetype === 'application/vnd.ms-excel') {
+      cb(null, true);
+    } else {
+      cb(new Error('Only Excel files are allowed'));
+    }
+  },
+  limits: {
+    fileSize: 5 * 1024 * 1024 // 5MB limit
+  }
+});
 
 router.post("/login", login);
 router.post("/auth/change-password", authenticate, changePassword); 
@@ -50,24 +63,17 @@ router.get("/auth/me", authenticate, async (req, res) => {
 router.get("/student-registration/search", authenticate, searchStudents);
 router.post("/student-registration/import", 
   authenticate, 
-  upload.single('file'), 
+  upload.single('file'),
   async (req, res, next) => {
     if (!req.file) {
       return res.status(400).json({ message: 'No file uploaded' });
     }
     try {
-      const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
-      req.workbook = workbook;
-      next();
+      await handleStudentImport(req, res);
     } catch (error) {
-      console.error('XLSX parsing error:', error);
-      res.status(500).json({ 
-        message: 'Error parsing Excel file',
-        error: error.message 
-      });
+      next(error);
     }
-  },
-  handleStudentImport
+  }
 );
 
 router.get('/students/:id/enrollments', authenticate, async (req, res) => {
