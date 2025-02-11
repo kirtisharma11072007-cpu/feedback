@@ -1744,63 +1744,57 @@ const StudentSearch = () => {
   )
 
   const prepareExcelData = () => {
-    // Ensure consistent mapping with properly labeled columns
     const headers = [
-      'Roll Number',
-      'University Roll Number',
-      'University Additional Number',
-      'First Name',
-      'Surname',
-      'Full Name',
-      "Father's Name",
-      "Mother's Name",
-      'Date of Birth',
-      'Gender',
-      'Age',
-      'Place of Birth',
-      'Mother Tongue',
-      'Blood Group',
-      'Nationality',
-      'Religion',
-      'Caste',
-      'Category',
-      'Mobile Number',
-      'Email',
-      'Alternate Emails',
-      'SMS Numbers',
-      'Alternate Numbers',
-      "Father's Numbers",
-      "Mother's Numbers",
-      "Father's Occupation",
-      "Mother's Occupation",
-      'Family Annual Income',
-      'Permanent Address',
-      'Temporary Address',
-      'Branch',
-      'Year',
-      'Division',
-      'Batch',
-      'Designation',
-      'Mentor Name',
-      'Mentor Designation',
-      'Aadhar Number',
-      'PAN Number',
-      'Documents Status',
-      'Main Subjects',
-      'Elective Subjects',
-      'Remarks',
+      'firstName',
+      'surName',
+      'fatherName',
+      'motherName',
+      'fullName',
+      'dob',
+      'gender',
+      'age',
+      'placeOfBirth',
+      'motherTongue',
+      'bloodGroup',
+      'nationality',
+      'religion',
+      'caste',
+      'category',
+      'aadharNumber',
+      'panNumber',
+      'mobileNumber',
+      'alternateNumbers',
+      'smsNumbers',
+      'fatherNumbers',
+      'motherNumbers',
+      'email',
+      'alternateEmails',
+      'fatherOccupation',
+      'motherOccupation',
+      'familyAnnualIncome',
+      'permanentAddress',
+      'temporaryAddress',
+      'mentor',
+      'universityRollNumber',
+      'universityAdditionalNumber',
+      'rollNumber',
+      'branch',
+      'year',
+      'batch',
+      'division',
+      'mainSubjects',
+      'electiveSubjects',
+      'password',
+      'documentsComplete',
+      'remarks',
     ]
 
-    // Map student data to rows with proper data type handling and null checks
     const rows = allSearchResults.map((student) => [
-      student.rollNumber || '',
-      student.universityRollNumber || '',
-      student.universityAdditionalNumber || '',
       student.firstName || '',
       student.surName || '',
-      student.fullName || '',
       student.fatherName || '',
       student.motherName || '',
+      student.fullName || '',
       student.dob ? formatDate(student.dob) : '',
       student.gender || '',
       student.age || '',
@@ -1811,70 +1805,37 @@ const StudentSearch = () => {
       student.religion || '',
       student.caste || '',
       student.category || '',
+      student.aadharNumber || '',
+      student.panNumber || '',
       student.mobileNumber || '',
-      student.email || '',
-      Array.isArray(student.alternateEmails) ? student.alternateEmails.join(', ') : '',
-      Array.isArray(student.smsNumbers) ? student.smsNumbers.join(', ') : '',
       Array.isArray(student.alternateNumbers) ? student.alternateNumbers.join(', ') : '',
+      Array.isArray(student.smsNumbers) ? student.smsNumbers.join(', ') : '',
       Array.isArray(student.fatherNumbers) ? student.fatherNumbers.join(', ') : '',
       Array.isArray(student.motherNumbers) ? student.motherNumbers.join(', ') : '',
+      student.email || '',
+      Array.isArray(student.alternateEmails) ? student.alternateEmails.join(', ') : '',
       student.fatherOccupation || '',
       student.motherOccupation || '',
       student.familyAnnualIncome ? student.familyAnnualIncome.toString() : '',
       student.permanentAddress || '',
       student.temporaryAddress || '',
+      student.mentor_id?.name || '',
+      student.universityRollNumber || '',
+      student.universityAdditionalNumber || '',
+      student.rollNumber || '',
       student.branch_id?.name || '',
       student.year_id?.name || '',
-      student.division_id?.name || '',
       student.batch_id?.name || '',
-      student.designation_id?.name || '',
-      student.mentor_id?.name || '',
-      student.mentor_id?.designation_id?.name || '',
-      student.aadharNumber || '',
-      student.panNumber || '',
-      (student.documentsComplete || '').toUpperCase(),
+      student.division_id?.name || '',
       student.subjects?.main?.map((s) => s.subject_name).join(', ') || '',
       student.subjects?.elective?.map((s) => s.subject_name).join(', ') || '',
+      '', // Password field should be empty in export
+      (student.documentsComplete || '').toLowerCase(),
       student.remarks || '',
     ])
 
     return [headers, ...rows]
   }
-
-  // const handleProgressSubmit = async (studentId) => {
-  //   try {
-  //     if (!progressModal.dateRange.startDate || !progressModal.dateRange.endDate) {
-  //       toast.error('Please select both start and end dates')
-  //       return
-  //     }
-
-  //     setProgressModal((prev) => ({ ...prev, loading: true }))
-  //     const headers = getAuthHeaders()
-  //     if (!headers) return
-
-  //     const response = await axios.get('/api/attendance/student-report', {
-  //       ...headers,
-  //       params: {
-  //         startDate: progressModal.dateRange.startDate,
-  //         endDate: progressModal.dateRange.endDate,
-  //         student_id: studentId,
-  //         branch_id: progressModal.student.branch_id._id,
-  //         year_id: progressModal.student.year_id._id,
-  //         division_id: progressModal.student.division_id._id,
-  //       },
-  //     })
-
-  //     setProgressModal((prev) => ({
-  //       ...prev,
-  //       attendanceData: response.data,
-  //       loading: false,
-  //     }))
-  //   } catch (error) {
-  //     console.error('Error fetching attendance:', error)
-  //     toast.error('Failed to fetch attendance data')
-  //     setProgressModal((prev) => ({ ...prev, loading: false }))
-  //   }
-  // }
 
   const ListView = () => (
     <>
@@ -1957,106 +1918,105 @@ const StudentSearch = () => {
       </CTable>
 
       <div className="d-flex justify-content-between align-items-center mt-3 mb-3">
-        <div className="d-flex align-items-center">
-          <span className="me-2">Show</span>
-          <div style={{ minWidth: '120px' }}>
-            {' '}
-            <CDropdown>
-              <CDropdownToggle caret color="secondary" size="sm" className="w-100">
-                {pagination.pageSize} entries
-              </CDropdownToggle>
-              <CDropdownMenu style={{ minWidth: '100%' }}>
-                {' '}
-                {[5, 10, 25, 50, 100].map((size) => (
-                  <CDropdownItem
-                    key={size}
-                    onClick={() => handlePageSizeChange(size)}
-                    active={pagination.pageSize === size}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    {size} entries
-                  </CDropdownItem>
-                ))}
-              </CDropdownMenu>
-            </CDropdown>
-          </div>
-          <span className="ms-2">
-            {students.length > 0 ? (
-              <>
-                Showing {(pagination.currentPage - 1) * pagination.pageSize + 1} to{' '}
-                {Math.min(pagination.currentPage * pagination.pageSize, pagination.total)} of{' '}
-                {pagination.total} entries
-              </>
-            ) : (
-              'No entries to show'
-            )}
-          </span>
+        <div className="d-flex align-items-center"></div>
+        <span className="me-2">Show</span>
+        <div style={{ minWidth: '120px' }}>
+          {' '}
+          <CDropdown>
+            <CDropdownToggle caret color="secondary" size="sm" className="w-100">
+              {pagination.pageSize} entries
+            </CDropdownToggle>
+            <CDropdownMenu style={{ minWidth: '100%' }}>
+              {' '}
+              {[5, 10, 25, 50, 100].map((size) => (
+                <CDropdownItem
+                  key={size}
+                  onClick={() => handlePageSizeChange(size)}
+                  active={pagination.pageSize === size}
+                  style={{ cursor: 'pointer' }}
+                >
+                  {size} entries
+                </CDropdownItem>
+              ))}
+            </CDropdownMenu>
+          </CDropdown>
         </div>
-
-        {pagination.totalPages > 1 && (
-          <nav>
-            <CPagination size="sm" className="mb-0">
-              <CPaginationItem
-                onClick={() => handlePageChange(1)}
-                disabled={pagination.currentPage === 1}
-              >
-                «
-              </CPaginationItem>
-              <CPaginationItem
-                onClick={() => handlePageChange(pagination.currentPage - 1)}
-                disabled={pagination.currentPage === 1}
-              >
-                ‹
-              </CPaginationItem>
-
-              {[...Array(pagination.totalPages)].map((_, idx) => {
-                const pageNumber = idx + 1
-                // Show page numbers logic
-                if (
-                  pageNumber === 1 ||
-                  pageNumber === pagination.totalPages ||
-                  (pageNumber >= pagination.currentPage - 1 &&
-                    pageNumber <= pagination.currentPage + 1)
-                ) {
-                  return (
-                    <CPaginationItem
-                      key={pageNumber}
-                      active={pageNumber === pagination.currentPage}
-                      onClick={() => handlePageChange(pageNumber)}
-                    >
-                      {pageNumber}
-                    </CPaginationItem>
-                  )
-                }
-                if (
-                  pageNumber === pagination.currentPage - 2 ||
-                  pageNumber === pagination.currentPage + 2
-                ) {
-                  return (
-                    <CPaginationItem key={`ellipsis-${pageNumber}`} disabled>
-                      ...
-                    </CPaginationItem>
-                  )
-                }
-                return null
-              })}
-
-              <CPaginationItem
-                onClick={() => handlePageChange(pagination.currentPage + 1)}
-                disabled={pagination.currentPage === pagination.totalPages}
-              >
-                ›
-              </CPaginationItem>
-              <CPaginationItem
-                onClick={() => handlePageChange(pagination.totalPages)}
-                disabled={pagination.currentPage === pagination.totalPages}
-              >
-                »
-              </CPaginationItem>
-            </CPagination>
-          </nav>
-        )}
+        <span className="ms-2">
+          {students.length > 0 ? (
+            <>
+              Showing {(pagination.currentPage - 1) * pagination.pageSize + 1} to{' '}
+              {Math.min(pagination.currentPage * pagination.pageSize, pagination.total)} of{' '}
+              {pagination.total} entries
+            </>
+          ) : (
+            'No entries to show'
+          )}
+        </span>
       </div>
+
+      {pagination.totalPages > 1 && (
+        <nav>
+          <CPagination size="sm" className="mb-0">
+            <CPaginationItem
+              onClick={() => handlePageChange(1)}
+              disabled={pagination.currentPage === 1}
+            >
+              «
+            </CPaginationItem>
+            <CPaginationItem
+              onClick={() => handlePageChange(pagination.currentPage - 1)}
+              disabled={pagination.currentPage === 1}
+            >
+              ‹
+            </CPaginationItem>
+
+            {[...Array(pagination.totalPages)].map((_, idx) => {
+              const pageNumber = idx + 1
+              // Show page numbers logic
+              if (
+                pageNumber === 1 ||
+                pageNumber === pagination.totalPages ||
+                (pageNumber >= pagination.currentPage - 1 &&
+                  pageNumber <= pagination.currentPage + 1)
+              ) {
+                return (
+                  <CPaginationItem
+                    key={pageNumber}
+                    active={pageNumber === pagination.currentPage}
+                    onClick={() => handlePageChange(pageNumber)}
+                  >
+                    {pageNumber}
+                  </CPaginationItem>
+                )
+              }
+              if (
+                pageNumber === pagination.currentPage - 2 ||
+                pageNumber === pagination.currentPage + 2
+              ) {
+                return (
+                  <CPaginationItem key={`ellipsis-${pageNumber}`} disabled>
+                    ...
+                  </CPaginationItem>
+                )
+              }
+              return null
+            })}
+
+            <CPaginationItem
+              onClick={() => handlePageChange(pagination.currentPage + 1)}
+              disabled={pagination.currentPage === pagination.totalPages}
+            >
+              ›
+            </CPaginationItem>
+            <CPaginationItem
+              onClick={() => handlePageChange(pagination.totalPages)}
+              disabled={pagination.currentPage === pagination.totalPages}
+            >
+              »
+            </CPaginationItem>
+          </CPagination>
+        </nav>
+      )}
     </>
   )
 
