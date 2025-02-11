@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import bcrypt from 'bcryptjs'; // Change this line
+import bcrypt from 'bcryptjs';
 import jwt from "jsonwebtoken";
 import Register from '../models/Registers.model.js';
 import Designation from "../models/Designation.model.js"
@@ -1133,7 +1133,6 @@ export const handleStudentImport = async (req, res) => {
 
         // Create student data with proper IDs
         const studentData = {
-          // ...Same student fields as before...
           email: rowData.email,
           alternateEmails: rowData.alternateEmails ? rowData.alternateEmails.split(',').map(e => e.trim()) : [],
           password: hashedPassword,
@@ -1282,7 +1281,21 @@ const calculateAge = (dob) => {
 export const searchStudents = async (req, res) => {
   try {
     const { branch_id, year_id, division_id, batch_id, page = 1, limit = 10 } = req.query;
-    const query = { is_deleted: false };
+    
+    // First get the student designation
+    const studentDesignation = await Designation.findOne({ 
+      name: "Student",
+      is_deleted: false 
+    });
+
+    if (!studentDesignation) {
+      return res.status(404).json({ message: 'Student designation not found' });
+    }
+
+    const query = { 
+      is_deleted: false,
+      designation_id: studentDesignation._id // Add designation filter
+    };
 
     if (branch_id) query.branch_id = branch_id;
     if (year_id) query.year_id = year_id;
@@ -1291,7 +1304,7 @@ export const searchStudents = async (req, res) => {
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
-    // First, get the base student data
+    // Get the base student data
     const students = await Registers
       .find(query)
       .populate('branch_id', 'name')
@@ -1309,7 +1322,6 @@ export const searchStudents = async (req, res) => {
       .limit(parseInt(limit))
       .sort({ firstName: 1, surName: 1 });
 
-    // Then, for each student, get their subject enrollments
     const enrichedStudents = await Promise.all(students.map(async (student) => {
       const enrollments = await SubjectEnrollment.find({
         student_id: student._id,
