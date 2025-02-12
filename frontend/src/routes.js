@@ -26,6 +26,8 @@ const Marks = React.lazy(() => import('./components/CreateMarks'))
 const ConsalidatedMarksReport = React.lazy(() => import('./components/ConsolidatedMarksReport'))
 const Institution = React.lazy(() => import('./components/EditInstituion'))
 const MarksStatement = React.lazy(() => import('./components/MarksStatement'))
+const StudentNumberUpdate = React.lazy(() => import('./components/StudentNumberUpdate'))
+const StudentNameUpdate = React.lazy(() => import('./components/StudentNameUpdate'))
 
 // Base
 const Accordion = React.lazy(() => import('./views/base/accordion/Accordion'))
@@ -108,6 +110,8 @@ const routes = [
   },
   { path: '/institution', name: 'Institution', element: Institution },
   { path: '/marks-statement', name: 'Marks Statement', element: MarksStatement },
+  { path: '/studentNo-update', name: 'Student Number Update', element: StudentNumberUpdate },
+  { path: '/studentName-update', name: 'Student Name Update', element: StudentNameUpdate },
   { path: '/base/accordion', name: 'Accordion', element: Accordion },
   { path: '/base/breadcrumbs', name: 'Breadcrumbs', element: Breadcrumbs },
   { path: '/base/cards', name: 'Cards', element: Cards },

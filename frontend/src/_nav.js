@@ -25,6 +25,7 @@ import {
   cilSchool,
 } from '@coreui/icons'
 import { CNavGroup, CNavItem } from '@coreui/react'
+import { components } from 'react-select'
 
 const _nav = () => {
   const role = localStorage.getItem('userRole')
@@ -70,6 +71,16 @@ const _nav = () => {
         component: CNavItem,
         name: 'Search',
         to: '/student-search',
+      },
+      {
+        component: CNavItem,
+        name: 'Student Number Update',
+        to: '/studentNo-update',
+      },
+      {
+        component: CNavItem,
+        name: 'Student Name Update',
+        to: '/studentName-update',
       },
     ],
   })
@@ -214,7 +225,6 @@ const _nav = () => {
     ],
   })
 
-  // Role-specific navigation items
   const studentNav = [
     ...commonItems,
     {

@@ -27,10 +27,16 @@ export const StudentProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
 
   useEffect(() => {
-    const storedUser = JSON.parse(localStorage.getItem('user'))
-    if (storedUser) {
-      setUser(storedUser)
-      setIsAuthenticated(true)
+    const storedUserData = localStorage.getItem('user')
+    if (storedUserData) {
+      try {
+        const storedUser = JSON.parse(storedUserData)
+        setUser(storedUser)
+        setIsAuthenticated(true)
+      } catch (error) {
+        console.error('Error parsing user data from localStorage:', error)
+        localStorage.removeItem('user') // Clear invalid data
+      }
     }
   }, [])
 
