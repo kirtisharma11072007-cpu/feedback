@@ -911,7 +911,7 @@ export const handleStudentImport = async (req, res) => {
     }
 
     // Get faculty mentors only
-    const facultyMentors = mentors.filter(m => 
+    const facultyMentors = mentors.filter(m =>
       m.designation_id && m.designation_id._id.toString() === facultyDesignation._id.toString()
     );
 
@@ -993,7 +993,7 @@ export const handleStudentImport = async (req, res) => {
 
       // Process and validate mentor
       if (rowData.mentor) {
-        const mentor = facultyMentors.find(m => 
+        const mentor = facultyMentors.find(m =>
           m.name && rowData.mentor &&
           m.name.toLowerCase() === rowData.mentor.toLowerCase()
         );
@@ -1095,7 +1095,7 @@ export const handleStudentImport = async (req, res) => {
 
     // Second pass - Process and save valid students
     let processedStudents = [];
-    
+
     for (const row of data) {
       try {
         if (!row || row.length === 0 || row.every(cell => !cell)) {
@@ -1219,7 +1219,7 @@ export const handleStudentImport = async (req, res) => {
 
         // Create enrollments with proper academic details
         const allSubjects = [...record.subjects.mainSubjects, ...record.subjects.electiveSubjects];
-        
+
         const enrollments = allSubjects.map(subject => ({
           student_id: student._id,
           subject_id: subject._id,
@@ -1281,18 +1281,18 @@ const calculateAge = (dob) => {
 export const searchStudents = async (req, res) => {
   try {
     const { branch_id, year_id, division_id, batch_id, page = 1, limit = 10 } = req.query;
-    
+
     // First get the student designation
-    const studentDesignation = await Designation.findOne({ 
+    const studentDesignation = await Designation.findOne({
       name: "Student",
-      is_deleted: false 
+      is_deleted: false
     });
 
     if (!studentDesignation) {
       return res.status(404).json({ message: 'Student designation not found' });
     }
 
-    const query = { 
+    const query = {
       is_deleted: false,
       designation_id: studentDesignation._id // Add designation filter
     };
@@ -1365,6 +1365,92 @@ export const searchStudents = async (req, res) => {
     console.error('Error searching students:', error);
     res.status(500).json({
       message: 'Error searching students',
+      error: error.message
+    });
+  }
+};
+
+export const updateStudentNumbers = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { rollNumber, universityRollNumber, universityAdditionalNumber, changedFields } = req.body;
+
+    // For individual student updates
+    const student = await Registers.findById(id);
+    if (!student) {
+      return res.status(404).json({ message: 'Student not found' });
+    }
+
+    // Only process fields that have actually changed
+    const updateData = {
+      metadata: updateDocumentMetadata(req, student.metadata)
+    };
+
+    let hasChanges = false;
+
+    if (changedFields) {
+      // Validate and handle roll number changes
+      if (changedFields.rollNumber && rollNumber !== student.rollNumber) {
+        if (!Number.isInteger(Number(rollNumber)) || Number(rollNumber) < 0) {
+          return res.status(400).json({
+            message: 'Roll number must be a positive integer'
+          });
+        }
+
+        // Check for roll number uniqueness
+        const existingStudent = await Registers.findOne({
+          _id: { $ne: id },
+          rollNumber,
+          is_deleted: false
+        });
+
+        if (existingStudent) {
+          return res.status(400).json({
+            message: `Roll number ${rollNumber} is already assigned to another student`
+          });
+        }
+        updateData.rollNumber = rollNumber;
+        hasChanges = true;
+      }
+
+      // Handle university roll number changes
+      if (changedFields.universityRollNumber && universityRollNumber !== student.universityRollNumber) {
+        updateData.universityRollNumber = universityRollNumber;
+        hasChanges = true;
+      }
+
+      // Handle university additional number changes
+      if (changedFields.universityAdditionalNumber && universityAdditionalNumber !== student.universityAdditionalNumber) {
+        updateData.universityAdditionalNumber = universityAdditionalNumber;
+        hasChanges = true;
+      }
+    }
+
+    // Only update if there are actual changes
+    if (hasChanges) {
+      const updatedStudent = await Registers.findByIdAndUpdate(
+        id,
+        updateData,
+        { new: true }
+      ).select('-password');
+
+      res.json({
+        message: 'Student numbers updated successfully',
+        student: updatedStudent,
+        changedFields
+      });
+    } else {
+      // Return current data if no changes
+      res.json({
+        message: 'No changes detected',
+        student,
+        changedFields: {}
+      });
+    }
+  } catch (error) {
+    console.error('Error updating student numbers:', error);
+    res.status(500).json({
+      message: 'Error updating student numbers',
       error: error.message
     });
   }

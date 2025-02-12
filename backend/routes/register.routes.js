@@ -2,6 +2,7 @@ import express from "express";
 import authenticate from '../middleware/adminOnly.js';
 import multer from 'multer';
 import * as XLSX from 'xlsx';
+import { updateDocumentMetadata } from "../controller/metadata.controller.js";
 import { validateStudentRegistration } from '../middleware/validateStudent.js';
 import SubjectEnrollment from '../models/SubjectEnrollment.model.js';
 import Registers from '../models/Registers.model.js';
@@ -21,6 +22,7 @@ import {
   getStudentById,
   updateStudent,
   handleStudentImport,
+  updateStudentNumbers,
   searchStudents
 } from "../controller/register.controller.js";
 
@@ -29,26 +31,26 @@ const storage = multer.memoryStorage();
 const upload = multer({
   storage: storage,
   fileFilter: (req, file, cb) => {
-    if (file.mimetype === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || 
-        file.mimetype === 'application/vnd.ms-excel') {
+    if (file.mimetype === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
+      file.mimetype === 'application/vnd.ms-excel') {
       cb(null, true);
     } else {
       cb(new Error('Only Excel files are allowed'));
     }
   },
   limits: {
-    fileSize: 5 * 1024 * 1024 // 5MB limit
+    fileSize: 5 * 1024 * 1024
   }
 });
 
 router.post("/login", login);
-router.post("/auth/change-password", authenticate, changePassword); 
+router.post("/auth/change-password", authenticate, changePassword);
 router.get("/auth/me", authenticate, async (req, res) => {
   try {
     const user = await Registers.findById(req.admin.adminId)
       .populate('designation_id', 'name')
       .select('-password');
-      
+
     res.json({
       adminId: user._id,
       role: req.admin.role,
@@ -61,8 +63,8 @@ router.get("/auth/me", authenticate, async (req, res) => {
 });
 
 router.get("/student-registration/search", authenticate, searchStudents);
-router.post("/student-registration/import", 
-  authenticate, 
+router.post("/student-registration/import",
+  authenticate,
   upload.single('file'),
   async (req, res, next) => {
     if (!req.file) {
@@ -100,7 +102,81 @@ router.put("/students/:id", authenticate, validateStudentRegistration, updateStu
 router.put("/students/:id/subjects", updateStudentSubjects);
 router.post("/students/register", authenticate, validateStudentRegistration, registerStudent);
 
-router.get("/teachers", getTeachers); 
+router.put("/student-registration/:id/numbers", authenticate, updateStudentNumbers);
+
+router.put("/student-registration/:id", authenticate, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { firstName, surName, fullName, fatherName, motherName, changedFields } = req.body;
+
+    const student = await Registers.findById(id);
+    if (!student) {
+      return res.status(404).json({ message: 'Student not found' });
+    }
+
+    const updateData = {
+      metadata: updateDocumentMetadata(req, student.metadata)
+    };
+
+    let hasChanges = false;
+
+    if (changedFields) {
+      if (changedFields.firstName && firstName !== student.firstName) {
+        updateData.firstName = firstName?.trim();
+        hasChanges = true;
+      }
+
+      if (changedFields.surName && surName !== student.surName) {
+        updateData.surName = surName?.trim();
+        hasChanges = true;
+      }
+
+      if (changedFields.fullName && fullName !== student.fullName) {
+        updateData.fullName = fullName?.trim();
+        hasChanges = true;
+      }
+
+      if (changedFields.fatherName && fatherName !== student.fatherName) {
+        updateData.fatherName = fatherName?.trim();
+        hasChanges = true;
+      }
+
+      if (changedFields.motherName && motherName !== student.motherName) {
+        updateData.motherName = motherName?.trim();
+        hasChanges = true;
+      }
+    }
+
+    if (hasChanges) {
+      const updatedStudent = await Registers.findByIdAndUpdate(
+        id,
+        updateData,
+        { new: true }
+      ).select('-password');
+
+      res.json({
+        message: 'Student names updated successfully',
+        student: updatedStudent,
+        changedFields
+      });
+    } else {
+      // Return current data if no changes
+      res.json({
+        message: 'No changes detected',
+        student,
+        changedFields: {}
+      });
+    }
+  } catch (error) {
+    console.error('Error updating student:', error);
+    res.status(500).json({
+      message: 'Error updating student',
+      error: error.message
+    });
+  }
+});
+
+router.get("/teachers", getTeachers);
 router.post("/teachers", authenticate, createTeacher);
 router.get("/teachers/:id", authenticate, getRegisterById);
 router.put("/teachers/:id", authenticate, updateRegister);
