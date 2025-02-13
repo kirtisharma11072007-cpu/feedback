@@ -15,15 +15,17 @@ export const authenticateAdmin = async (req, res, next) => {
             return res.status(401).json({ message: 'Authentication failed' });
         }
 
+        const adminObj = admin.toObject();
         req.admin = {
-            ...admin.toObject(),
-            adminId: admin._id // Ensure adminId is available for metadata
+            ...adminObj,
+            _id: admin._id,
+            adminId: admin._id // Ensure both _id and adminId are available for metadata
         };
         
-        // Add request metadata
+        // Add request metadata with proper format
         req.requestMeta = {
-            ip: req.ip || req.connection.remoteAddress,
-            userAgent: req.headers['user-agent'],
+            ip: req.ip || req.connection.remoteAddress || 'unknown',
+            browser_name: req.headers['user-agent'] || 'unknown',
             timestamp: new Date()
         };
 

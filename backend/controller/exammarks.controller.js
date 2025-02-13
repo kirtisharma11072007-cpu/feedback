@@ -23,50 +23,9 @@ export const createMarks = async (req, res) => {
       throw new Error('Faculty not assigned to this subject');
     }
 
-    // Validate student data structure
-    students.forEach((student, index) => {
-      if (!student.student_id || !student.theory || !student.practical || !student.assignment) {
-        throw new Error(`Invalid student data at index ${index}`);
-      }
-    });
-
-    // Process students in batches to handle both creation and updates
+    // Validate and process students in batches
     const operations = await Promise.all(students.map(async (student) => {
-      const studentData = {
-        theory: {
-          marks: student.theory.isAbsent ? 0 : (student.theory.marks || 0),
-          isAbsent: student.theory.isAbsent
-        },
-        practical: {
-          marks: student.practical.isAbsent ? 0 : (student.practical.marks || 0),
-          isAbsent: student.practical.isAbsent
-        },
-        assignment: {
-          marks: student.assignment.isAbsent ? 0 : (student.assignment.marks || 0),
-          isAbsent: student.assignment.isAbsent
-        }
-      };
-
-      const totalMarks = calculateTotalMarks(studentData);
-
-      const marksDoc = {
-        examcategory,
-        branch,
-        year,
-        division,
-        subject,
-        subject_code,
-        faculty_ids,
-        student_id: student.student_id,
-        ...studentData,
-        total_marks: totalMarks,
-        result: determineResult(studentData, totalMarks),
-        status: 'Draft',
-        is_deleted: false,
-        is_disabled: false
-      };
-
-      // Check if marks already exist for this student
+      // Get existing marks for comparison
       const existingMarks = await ExamMarks.findOne({
         examcategory,
         branch,
@@ -77,8 +36,61 @@ export const createMarks = async (req, res) => {
         is_deleted: false
       });
 
+      // Initialize updated data with existing data
+      const updatedData = existingMarks ? {
+        theory: existingMarks.theory,
+        practical: existingMarks.practical,
+        assignment: existingMarks.assignment
+      } : {
+        theory: { marks: 0, isAbsent: false },
+        practical: { marks: 0, isAbsent: false },
+        assignment: { marks: 0, isAbsent: false }
+      };
+
+      // Only update fields that have changed
+      if (student.changedFields) {
+        if (student.changedFields.theory && student.theory) {
+          updatedData.theory = {
+            marks: student.theory.isAbsent ? 0 : (student.theory.marks || 0),
+            isAbsent: student.theory.isAbsent || false
+          };
+        }
+        if (student.changedFields.practical && student.practical) {
+          updatedData.practical = {
+            marks: student.practical.isAbsent ? 0 : (student.practical.marks || 0),
+            isAbsent: student.practical.isAbsent || false
+          };
+        }
+        if (student.changedFields.assignment && student.assignment) {
+          updatedData.assignment = {
+            marks: student.assignment.isAbsent ? 0 : (student.assignment.marks || 0),
+            isAbsent: student.assignment.isAbsent || false
+          };
+        }
+      }
+
+      const totalMarks = calculateTotalMarks(updatedData);
+      const result = determineResult(updatedData, totalMarks);
+
+      const marksDoc = {
+        examcategory,
+        branch,
+        year,
+        division,
+        subject,
+        subject_code,
+        faculty_ids,
+        student_id: student.student_id,
+        ...updatedData,
+        total_marks: totalMarks,
+        result: result,
+        status: 'Draft',
+        is_deleted: false,
+        is_disabled: false
+      };
+
+      // Update metadata
       if (existingMarks) {
-        // Update existing marks
         marksDoc.metadata = {
           ...existingMarks.metadata,
           last_updated: createMetadataObject(user_id, ip, browser_name)
@@ -87,9 +99,8 @@ export const createMarks = async (req, res) => {
           existingMarks._id,
           marksDoc,
           { new: true }
-        );
+        ).populate('student_id', 'firstName surName rollNumber');
       } else {
-        // Create new marks
         marksDoc.metadata = metadata;
         return ExamMarks.create(marksDoc);
       }
@@ -190,34 +201,71 @@ export const updateMarks = async (req, res) => {
     if (mark.is_deleted || mark.is_disabled) throw new Error('Mark is deleted or disabled');
 
     const { ip, browser_name, user_id } = extractRequestMetadata(req);
-    mark.metadata.last_updated = createMetadataObject(user_id, ip, browser_name);
+    const { changedFields, theory, practical, assignment } = req.body;
 
-    const updates = {
-      ...req.body,
-      metadata: mark.metadata
-    };
+    // Only update fields that have actually changed
+    const updateFields = {};
 
-    if (req.body.theory || req.body.practical || req.body.assignment) {
-      const totalMarks = calculateTotalMarks({
-        theory: req.body.theory || mark.theory,
-        practical: req.body.practical || mark.practical,
-        assignment: req.body.assignment || mark.assignment
-      });
-      updates.total_marks = totalMarks;
-      updates.result = determineResult({
-        theory: req.body.theory || mark.theory,
-        practical: req.body.practical || mark.practical,
-        assignment: req.body.assignment || mark.assignment
-      }, totalMarks);
+    if (changedFields?.theory && theory) {
+      updateFields.theory = {
+        marks: theory.isAbsent ? 0 : (theory.marks || 0),
+        isAbsent: theory.isAbsent || false
+      };
     }
+
+    if (changedFields?.practical && practical) {
+      updateFields.practical = {
+        marks: practical.isAbsent ? 0 : (practical.marks || 0),
+        isAbsent: practical.isAbsent || false
+      };
+    }
+
+    if (changedFields?.assignment && assignment) {
+      updateFields.assignment = {
+        marks: assignment.isAbsent ? 0 : (assignment.marks || 0),
+        isAbsent: assignment.isAbsent || false
+      };
+    }
+
+    // If no fields have changed, return current data
+    if (Object.keys(updateFields).length === 0) {
+      return res.json({
+        message: 'No changes detected',
+        data: mark
+      });
+    }
+
+    // Calculate total marks only if any component has changed
+    const totalMarks = calculateTotalMarks({
+      theory: updateFields.theory || mark.theory,
+      practical: updateFields.practical || mark.practical,
+      assignment: updateFields.assignment || mark.assignment
+    });
+
+    updateFields.total_marks = totalMarks;
+    updateFields.result = determineResult({
+      theory: updateFields.theory || mark.theory,
+      practical: updateFields.practical || mark.practical,
+      assignment: updateFields.assignment || mark.assignment
+    }, totalMarks);
+
+    // Update metadata
+    updateFields.metadata = {
+      ...mark.metadata,
+      last_updated: createMetadataObject(user_id, ip, browser_name)
+    };
 
     const updatedMark = await ExamMarks.findByIdAndUpdate(
       req.params.id,
-      updates,
+      { $set: updateFields },
       { new: true }
-    );
+    ).populate('student_id', 'firstName surName rollNumber')
+      .populate('subject', 'name subject_code');
 
-    res.json(updatedMark);
+    res.json({
+      message: 'Marks updated successfully',
+      data: updatedMark
+    });
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
@@ -256,7 +304,6 @@ export const getSubjectsWithFaculty = async (req, res) => {
       });
     }
 
-    // Base query for subject enrollments
     const enrollmentQuery = {
       branch_id: branch,
       year_id: year,
@@ -264,7 +311,6 @@ export const getSubjectsWithFaculty = async (req, res) => {
       is_deleted: false
     };
 
-    // If user is faculty, get only their allocated subjects
     if (req.admin.role === 'faculty') {
       const facultyAllocations = await Allocation.find({
         register_ids: req.admin.adminId,
@@ -277,17 +323,14 @@ export const getSubjectsWithFaculty = async (req, res) => {
       enrollmentQuery.subject_id = { $in: facultyAllocations };
     }
 
-    // Use a Map to track unique subjects
     const subjectMap = new Map();
 
-    // Get the subject enrollments with faculty filter
     const enrollments = await SubjectEnrollment.find(enrollmentQuery)
       .populate({
         path: 'subject_id',
         select: 'name subject_code category'
       }).lean();
 
-    // Get the marks data
     const marksData = await ExamMarks.find({
       branch: branch,
       year: year,
@@ -296,17 +339,14 @@ export const getSubjectsWithFaculty = async (req, res) => {
       is_deleted: false
     }).distinct('subject');
 
-    // Process each enrollment
     await Promise.all(
       enrollments.map(async (enrollment) => {
         const subjectId = enrollment.subject_id._id.toString();
 
-        // Skip if we've already processed this subject
         if (subjectMap.has(subjectId)) {
           return;
         }
 
-        // Get faculty allocations for this subject
         const allocations = await Allocation.find({
           subject_id: enrollment.subject_id._id,
           branch_id: branch,
@@ -346,7 +386,6 @@ export const getSubjectsWithFaculty = async (req, res) => {
       })
     );
 
-    // Convert Map to array and send response
     const subjectsWithFaculty = Array.from(subjectMap.values());
 
     res.json(subjectsWithFaculty);
@@ -400,12 +439,10 @@ export const getMarksBySubject = async (req, res) => {
       examcategory
     };
 
-    // Add subject filter only if it's provided
     if (subject) {
       query.subject = subject;
     }
 
-    // Add student filter if provided
     if (student_id) {
       query.student_id = student_id;
     }
@@ -415,9 +452,7 @@ export const getMarksBySubject = async (req, res) => {
       .populate('subject', 'name subject_code')
       .sort({ 'student_id.rollNumber': 1, 'subject.subject_code': 1 });
 
-    // If student_id is provided, enrich the response with subject details for empty marks
     if (student_id) {
-      // Get all enrolled subjects for the student
       const enrollments = await SubjectEnrollment.find({
         student_id,
         branch_id: branch,
@@ -426,10 +461,8 @@ export const getMarksBySubject = async (req, res) => {
         is_deleted: false
       }).populate('subject_id', 'name subject_code');
 
-      // Create a map of existing marks by subject ID
       const marksMap = new Map(marks.map(mark => [mark.subject._id.toString(), mark]));
 
-      // Create response including all subjects, with empty marks for subjects without entries
       const response = enrollments.map(enrollment => {
         const subjectId = enrollment.subject_id._id.toString();
         const existingMark = marksMap.get(subjectId);
@@ -466,13 +499,11 @@ export const getMarksBySubject = async (req, res) => {
 export const getConsolidatedMarks = async (req, res) => {
   try {
     const { branch, year, division, examCategory, student_id } = req.query;
-    
-    // For student role, force filter by student_id
-    const { role, adminId } = req.admin;
-    const studentFilter = role === 'student' ? { _id: adminId } : 
-                         student_id ? { _id: student_id } : {};
 
-    // Get students based on role and filters
+    const { role, adminId } = req.admin;
+    const studentFilter = role === 'student' ? { _id: adminId } :
+      student_id ? { _id: student_id } : {};
+
     const studentsQuery = {
       branch_id: branch,
       year_id: year,
@@ -487,7 +518,6 @@ export const getConsolidatedMarks = async (req, res) => {
       .sort({ rollNumber: 1 })
       .lean();
 
-    // 2. Get all subject enrollments for these students
     const subjectEnrollments = await SubjectEnrollment.find({
       branch_id: branch,
       year_id: year,
@@ -497,7 +527,6 @@ export const getConsolidatedMarks = async (req, res) => {
       .populate('subject_id', 'name subject_code part')
       .lean();
 
-    // 3. Get all marks for these students in this exam category
     const marks = await ExamMarks.find({
       branch,
       year,
@@ -509,7 +538,6 @@ export const getConsolidatedMarks = async (req, res) => {
       .populate('subject', 'name subject_code part')
       .lean();
 
-    // Organize subjects by part (A/B)
     const processedSubjects = {
       A: [],
       B: []

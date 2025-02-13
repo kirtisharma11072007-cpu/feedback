@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import ConductedClass from '../models/ConductedClass.model.js';
 import Absent from '../models/Absent.model.js';
 import SubjectEnrollment from '../models/SubjectEnrollment.model.js';
-import Register from '../models/Registers.model.js';  // Changed from Student to Register
+import Register from '../models/Registers.model.js';
 import { initializeMetadata, updateDocumentMetadata } from './metadata.controller.js';
 
 export const createConductedClass = async (req, res) => {
@@ -35,6 +35,15 @@ export const createConductedClass = async (req, res) => {
         const presentPercentage = (presentCount / enrolledStudents) * 100;
         const dayName = new Date(date).toLocaleString('en-us', { weekday: 'long' });
 
+        const metadata = {
+            created: {
+                date: new Date(),
+                user_id: req.admin?.adminId || 'system',
+                ip: req.ip || 'unknown',
+                browser_name: req.headers['user-agent'] || 'unknown'
+            }
+        };
+
         const conductedClass = new ConductedClass({
             date: new Date(date),
             day: dayName,
@@ -51,7 +60,7 @@ export const createConductedClass = async (req, res) => {
             presentPercentage,
             startTime,
             endTime,
-            metadata: initializeMetadata(req)
+            metadata
         });
 
         await conductedClass.save();
@@ -85,7 +94,14 @@ export const createConductedClass = async (req, res) => {
             comment: req.body.comments?.[student_id],
             startTime,
             endTime,
-            metadata: initializeMetadata(req)
+            metadata: {
+                created: {
+                    date: new Date(),
+                    user_id: req.admin?.adminId || 'system',
+                    ip: req.ip || 'unknown',
+                    browser_name: req.headers['user-agent'] || 'unknown'
+                }
+            }
         }));
 
         if (absentRecords.length > 0) {
@@ -111,11 +127,12 @@ export const createConductedClass = async (req, res) => {
 };
 
 export const getConductedClasses = async (req, res) => {
+    console.log('req.admin:', req.admin, 130);
     try {
-        const { 
-            branch_id, 
-            year_id, 
-            division_id, 
+        const {
+            branch_id,
+            year_id,
+            division_id,
             subject_id,
             batch_id,
             startDate,
@@ -173,27 +190,13 @@ export const getConductedClasses = async (req, res) => {
 export const updateConductedClass = async (req, res) => {
     try {
         const { id } = req.params;
-        const { presentStudentIds, comments } = req.body;
+        const { presentStudentIds, comments, changedFields } = req.body;
+
+        // Fetch current conducted class and validate it exists
         const conductedClass = await ConductedClass.findById(id);
-        
         if (!conductedClass) {
             return res.status(404).json({ message: 'Conducted class not found' });
         }
-
-        const presentCount = presentStudentIds.length;
-        const presentPercentage = (presentCount / conductedClass.maxStudents) * 100;
-
-        const updateData = {
-            presentCount,
-            presentPercentage,
-            metadata: updateDocumentMetadata(req, conductedClass.metadata)
-        };
-
-        const updatedClass = await ConductedClass.findByIdAndUpdate(
-            id,
-            updateData,
-            { new: true }
-        );
 
         const allEnrolledStudentIds = await SubjectEnrollment.distinct('student_id', {
             branch_id: conductedClass.branch_id,
@@ -204,16 +207,41 @@ export const updateConductedClass = async (req, res) => {
             is_deleted: false
         });
 
-        const existingAbsentRecords = await Absent.find({ 
-            conducted_class_id: id,
-            is_deleted: { $in: [true, false] } // Get both active and soft-deleted records
-        });
+        // Calculate present count and percentage only if attendance was changed
+        let updateData = {};
+
+        const hasAttendanceChanges = Object.values(changedFields).some(fields => fields.attendance);
+        if (hasAttendanceChanges) {
+            const presentCount = presentStudentIds.length;
+            const presentPercentage = (presentCount / conductedClass.maxStudents) * 100;
+            updateData = {
+                presentCount,
+                presentPercentage,
+                metadata: {
+                    ...conductedClass.metadata,
+                    last_updated: initializeMetadata(req)
+                }
+            };
+        }
+
+        // Update conducted class if there are changes
+        if (Object.keys(updateData).length > 0) {
+            await ConductedClass.findByIdAndUpdate(id, updateData);
+        }
 
         const currentlyAbsentStudentIds = allEnrolledStudentIds.filter(
             id => !presentStudentIds.includes(id.toString())
         );
 
+        const existingAbsentRecords = await Absent.find({
+            conducted_class_id: id,
+            is_deleted: { $in: [true, false] }
+        });
+
         for (const studentId of allEnrolledStudentIds) {
+            const studentChanges = changedFields[studentId];
+            if (!studentChanges) continue; // Skip if no changes for this student
+
             const isCurrentlyAbsent = currentlyAbsentStudentIds.includes(studentId);
             const existingRecord = existingAbsentRecords.find(
                 record => record.student_id.toString() === studentId.toString()
@@ -226,16 +254,14 @@ export const updateConductedClass = async (req, res) => {
                             is_deleted: false,
                             is_disabled: false,
                             deletion_date: null,
-                            comment: comments?.[studentId] || existingRecord.comment,
+                            ...(studentChanges.comment ? { comment: comments[studentId] } : {}),
                             metadata: updateDocumentMetadata(req, existingRecord.metadata)
                         });
-                    } else {
-                        if (comments?.[studentId] !== existingRecord.comment) {
-                            await Absent.findByIdAndUpdate(existingRecord._id, {
-                                comment: comments?.[studentId],
-                                metadata: updateDocumentMetadata(req, existingRecord.metadata)
-                            });
-                        }
+                    } else if (studentChanges.comment) {
+                        await Absent.findByIdAndUpdate(existingRecord._id, {
+                            comment: comments[studentId],
+                            metadata: updateDocumentMetadata(req, existingRecord.metadata)
+                        });
                     }
                 } else {
                     await Absent.create({
@@ -251,13 +277,13 @@ export const updateConductedClass = async (req, res) => {
                         conducted_class_id: conductedClass._id,
                         student_id: studentId,
                         category: conductedClass.category,
-                        comment: comments?.[studentId],
+                        comment: comments[studentId],
                         startTime: conductedClass.startTime,
                         endTime: conductedClass.endTime,
                         metadata: initializeMetadata(req)
                     });
                 }
-            } else if (existingRecord && !existingRecord.is_deleted) {
+            } else if (existingRecord && !existingRecord.is_deleted && studentChanges.attendance) {
                 await Absent.findByIdAndUpdate(existingRecord._id, {
                     is_deleted: true,
                     is_disabled: true,
@@ -323,7 +349,7 @@ export const deleteConductedClass = async (req, res) => {
 export const getAttendanceDetails = async (req, res) => {
     try {
         const { id } = req.params;
-        
+
         const conductedClass = await ConductedClass.findById(id)
             .populate('branch_id year_id division_id subject_id faculty_id batch_id')
             .lean();
@@ -332,23 +358,26 @@ export const getAttendanceDetails = async (req, res) => {
             return res.status(404).json({ message: 'Class not found' });
         }
 
+        const enrolledStudents = await SubjectEnrollment.find({
+            branch_id: conductedClass.branch_id._id,
+            year_id: conductedClass.year_id._id,
+            division_id: conductedClass.division_id._id,
+            subject_id: conductedClass.subject_id._id,
+            ...(conductedClass.batch_id ? { batch_id: conductedClass.batch_id._id } : {}),
+            is_deleted: false
+        }).populate('student_id', 'firstName surName rollNumber').lean();
+
+        // Get absent records for this class
         const absentRecords = await Absent.find({
             conducted_class_id: id,
             is_deleted: false
         }).populate('student_id', 'firstName surName rollNumber').lean();
 
-        const allStudents = await Register.find({  // Changed from Student to Register and fixed variable name
-            branch_id: conductedClass.branch_id._id,
-            year_id: conductedClass.year_id._id,
-            division_id: conductedClass.division_id._id,
-            is_deleted: false
-        }).lean();
-
         const absentStudentIds = new Set(absentRecords.map(record => record.student_id._id.toString()));
 
-        const presentStudents = allStudents.filter(student => 
-            !absentStudentIds.has(student._id.toString())
-        );
+        const presentStudents = enrolledStudents
+            .filter(enrollment => !absentStudentIds.has(enrollment.student_id._id.toString()))
+            .map(enrollment => enrollment.student_id);
 
         const absentStudents = absentRecords.map(record => ({
             ...record.student_id,
