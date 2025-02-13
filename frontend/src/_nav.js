@@ -30,7 +30,6 @@ import { components } from 'react-select'
 const _nav = () => {
   const role = localStorage.getItem('userRole')
 
-  // Common items for all roles
   const commonItems = [
     {
       component: CNavItem,
@@ -91,17 +90,17 @@ const _nav = () => {
     items: [
       {
         component: CNavItem,
-        name: 'Attendance',
+        name: 'Create',
         to: '/attendance',
       },
       {
         component: CNavItem,
-        name: 'View Attendance',
+        name: 'View',
         to: '/view-attendance',
       },
       {
         component: CNavItem,
-        name: 'Attendance Report',
+        name: 'Report',
         to: '/attendance-report',
       },
     ],
@@ -113,17 +112,17 @@ const _nav = () => {
     items: [
       {
         component: CNavItem,
-        name: 'Marks',
+        name: 'Create',
         to: '/marks',
       },
       {
         component: CNavItem,
-        name: 'Consolidated Marks',
+        name: 'Consolidated',
         to: '/consolidated-marks',
       },
       {
         component: CNavItem,
-        name: 'Marks Statement',
+        name: 'Statement',
         to: '/marks-statement',
       },
       {
@@ -140,12 +139,12 @@ const _nav = () => {
     items: [
       {
         component: CNavItem,
-        name: 'Allocation',
+        name: 'Create',
         to: '/allocation',
       },
       {
         component: CNavItem,
-        name: 'View Allocations',
+        name: 'View',
         to: '/view-allocation',
       },
     ],
@@ -232,7 +231,7 @@ const _nav = () => {
       items: [
         {
           component: CNavItem,
-          name: 'Attendance Report',
+          name: 'Report',
           to: '/attendance-report',
         },
       ],
@@ -262,17 +261,17 @@ const _nav = () => {
       items: [
         {
           component: CNavItem,
-          name: 'Attendance',
+          name: 'Create',
           to: '/attendance',
         },
         {
           component: CNavItem,
-          name: 'View Attendance',
+          name: 'View',
           to: '/view-attendance',
         },
         {
           component: CNavItem,
-          name: 'Attendance Report',
+          name: 'Report',
           to: '/attendance-report',
         },
       ],
@@ -288,7 +287,7 @@ const _nav = () => {
       items: [
         {
           component: CNavItem,
-          name: 'Marks',
+          name: 'Create',
           to: '/marks',
         },
       ],

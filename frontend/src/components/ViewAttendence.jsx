@@ -50,6 +50,8 @@ const ViewAttendence = () => {
   const [viewModal, setViewModal] = useState({ show: false, classData: null })
   const [viewAttendanceData, setViewAttendanceData] = useState({ present: [], absent: [] })
   const [userRole] = useState(localStorage.getItem('userRole'))
+  const [originalAttendanceData, setOriginalAttendanceData] = useState(null)
+  const [changedFields, setChangedFields] = useState({})
 
   const getAuthHeaders = () => ({
     headers: {
@@ -119,12 +121,15 @@ const ViewAttendence = () => {
       })
 
       setConductedClasses(response.data)
+      console.log(response.data)
 
       if (showMessage) {
         response.data.length === 0
-          ? toast.info(userRole === 'faculty'
-              ? 'No classes found for your schedule'
-              : 'No conducted classes found for the selected criteria')
+          ? toast.info(
+              userRole === 'faculty'
+                ? 'No classes found for your schedule'
+                : 'No conducted classes found for the selected criteria',
+            )
           : toast.success(`Found ${response.data.length} class(es)`)
       }
     } catch (error) {
@@ -150,63 +155,59 @@ const ViewAttendence = () => {
 
   const handleEdit = async (classData) => {
     try {
-      const [studentsResponse, absentResponse] = await Promise.all([
-        axios.get('/api/attendance/students', {
-          ...getAuthHeaders(),
-          params: {
-            branch_id: classData.branch_id._id,
-            year_id: classData.year_id._id,
-            division_id: classData.division_id._id,
-            subject_id: classData.subject_id._id,
-            batch_id: classData.batch_id?._id,
-          },
-        }),
-        axios.get('/api/absent', {
-          ...getAuthHeaders(),
-          params: {
-            conducted_class_id: classData._id,
-          },
-        }),
-      ])
+      const headers = getAuthHeaders()
+      if (!headers) return
 
-      const sortedStudents = [...studentsResponse.data].sort((a, b) => a.rollNumber - b.rollNumber)
-
-      const absentStudents = absentResponse.data.map(
-        (record) => record.student_id._id || record.student_id,
+      const response = await axios.get(
+        `/api/conducted-classes/${classData._id}/attendance`,
+        headers,
       )
-      const comments = {}
-      absentResponse.data.forEach((record) => {
-        if (record.comment) {
-          const studentId = record.student_id._id || record.student_id
-          comments[studentId] = record.comment
-        }
+
+      const { present, absent } = response.data
+
+      const originalData = {
+        absentStudents: absent.map((s) => s._id),
+        comments: absent.reduce((acc, s) => ({ ...acc, [s._id]: s.comment || '' }), {}),
+      }
+      setOriginalAttendanceData(originalData)
+      setAttendanceData({
+        absentStudents: [...originalData.absentStudents],
+        comments: { ...originalData.comments },
       })
 
-      setStudents(sortedStudents)
-      setAttendanceData({
-        absentStudents: absentStudents, // This will mark checkboxes for absent students
-        comments: comments,
-      })
-      setSelectedClassDetails({
-        ...classData,
-        branch: classData.branch_id?.name,
-        year: classData.year_id?.name,
-        division: classData.division_id?.name,
-      })
+      setChangedFields({})
+
+      setSelectedClassDetails(classData)
+      setStudents([...present, ...absent].sort((a, b) => a.rollNumber - b.rollNumber))
       setShowAttendanceForm(true)
     } catch (error) {
-      console.error('Edit error:', error)
-      toast.error('Failed to load student data')
+      console.error('Error fetching attendance details:', error)
+      toast.error('Failed to fetch attendance details')
     }
   }
 
   const handleAbsentToggle = (studentId) => {
-    setAttendanceData((prev) => ({
-      ...prev,
-      absentStudents: prev.absentStudents.includes(studentId)
+    setAttendanceData((prev) => {
+      const wasAbsent = prev.absentStudents.includes(studentId)
+      const newAbsentStudents = wasAbsent
         ? prev.absentStudents.filter((id) => id !== studentId)
-        : [...prev.absentStudents, studentId],
-    }))
+        : [...prev.absentStudents, studentId]
+
+      setChangedFields((prev) => ({
+        ...prev,
+        [studentId]: {
+          ...prev[studentId],
+          attendance: originalAttendanceData
+            ? originalAttendanceData.absentStudents.includes(studentId) !== !wasAbsent
+            : true,
+        },
+      }))
+
+      return {
+        ...prev,
+        absentStudents: newAbsentStudents,
+      }
+    })
   }
 
   const handleMarkAllAbsent = (e) => {
@@ -218,10 +219,27 @@ const ViewAttendence = () => {
   }
 
   const handleCommentChange = (studentId, comment) => {
-    setAttendanceData((prev) => ({
-      ...prev,
-      comments: { ...prev.comments, [studentId]: comment },
-    }))
+    setAttendanceData((prev) => {
+      const newComments = {
+        ...prev.comments,
+        [studentId]: comment,
+      }
+
+      setChangedFields((prev) => ({
+        ...prev,
+        [studentId]: {
+          ...prev[studentId],
+          comment: originalAttendanceData
+            ? originalAttendanceData.comments[studentId] !== comment
+            : comment !== '',
+        },
+      }))
+
+      return {
+        ...prev,
+        comments: newComments,
+      }
+    })
   }
 
   const handleShowSubmitConfirmation = () => {
@@ -230,31 +248,38 @@ const ViewAttendence = () => {
 
   const handleUpdateAttendance = async () => {
     try {
-      const allStudentIds = students.map((student) => student._id)
-      const presentStudentIds = allStudentIds.filter(
-        (id) => !attendanceData.absentStudents.includes(id),
+      const headers = getAuthHeaders()
+      if (!headers) return
+
+      const studentsWithChanges = Object.keys(changedFields).filter(
+        (studentId) => changedFields[studentId].attendance || changedFields[studentId].comment,
       )
 
-      const updateData = {
-        presentStudentIds: presentStudentIds,
-        comments: attendanceData.comments || {},
+      const payload = {
+        presentStudentIds: students
+          .filter((student) => !attendanceData.absentStudents.includes(student._id))
+          .map((student) => student._id),
+        comments: attendanceData.comments,
+        changedFields,
       }
 
-      await axios.put(
+      const response = await axios.put(
         `/api/conducted-classes/${selectedClassDetails._id}`,
-        updateData,
-        getAuthHeaders(),
+        payload,
+        headers,
       )
 
       toast.success('Attendance updated successfully')
-      setShowSubmitConfirmation(false)
       setShowAttendanceForm(false)
       setSelectedClassDetails(null)
       setAttendanceData({ absentStudents: [], comments: {} })
       setStudents([])
+      setChangedFields({})
+      setOriginalAttendanceData(null)
+
       await fetchConductedClasses(false)
     } catch (error) {
-      console.error('Update error:', error)
+      console.error('Error updating attendance:', error)
       toast.error(error.response?.data?.message || 'Failed to update attendance')
     }
   }
@@ -727,7 +752,8 @@ const ViewAttendence = () => {
           <CCardHeader>
             <strong>
               {userRole === 'faculty' ? 'Your Classes for ' : 'Conducted Classes for '}
-              {formatDate(formData.date)} ({new Date(formData.date).toLocaleDateString('en-US', { weekday: 'long' })})
+              {formatDate(formData.date)} (
+              {new Date(formData.date).toLocaleDateString('en-US', { weekday: 'long' })})
             </strong>
           </CCardHeader>
           <CCardBody>

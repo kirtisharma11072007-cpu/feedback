@@ -63,6 +63,10 @@ const CreateMarks = () => {
   const [selectedFile, setSelectedFile] = useState(null)
   const [userRole] = useState(localStorage.getItem('userRole'))
 
+  // Add new state for tracking original marks data
+  const [originalMarksData, setOriginalMarksData] = useState({})
+  const [changedFields, setChangedFields] = useState({})
+
   // Define callbacks before useEffect
   const onDrop = useCallback((acceptedFiles) => {
     const file = acceptedFiles[0]
@@ -206,6 +210,7 @@ const CreateMarks = () => {
     }
   }
 
+  // Update handleEditClick to store original data
   const handleEditClick = async (subject) => {
     setSelectedSubject(subject)
     setLoadingStudents(true)
@@ -233,10 +238,11 @@ const CreateMarks = () => {
 
       const sortedStudents = studentsResponse.data.sort((a, b) => a.rollNumber - b.rollNumber)
       const initialMarksData = {}
+      const originalData = {}
 
       sortedStudents.forEach((student) => {
         const existingMark = marksResponse.data.find((mark) => mark.student_id._id === student._id)
-        initialMarksData[student._id] = existingMark
+        const markData = existingMark
           ? {
               theory: existingMark.theory,
               practical: existingMark.practical,
@@ -247,16 +253,15 @@ const CreateMarks = () => {
               practical: { marks: '', isAbsent: false },
               assignment: { marks: '', isAbsent: false },
             }
+
+        initialMarksData[student._id] = markData
+        originalData[student._id] = JSON.parse(JSON.stringify(markData)) // Deep copy
       })
-
-      const sortedMarks = marksResponse.data.sort(
-        (a, b) => a.student_id.rollNumber - b.student_id.rollNumber,
-      )
-
-      const students = sortedMarks.map((mark) => mark.student_id)
 
       setStudents(sortedStudents)
       setMarksData(initialMarksData)
+      setOriginalMarksData(originalData)
+      setChangedFields({}) // Reset changed fields
       setShowCreateForm(true)
       setViewMode(false)
     } catch (error) {
@@ -266,6 +271,7 @@ const CreateMarks = () => {
     }
   }
 
+  // Update handleViewClick to store original data
   const handleViewClick = async (subject) => {
     setSelectedSubject(subject)
     setLoadingStudents(true)
@@ -294,10 +300,11 @@ const CreateMarks = () => {
 
       const sortedStudents = studentsResponse.data.sort((a, b) => a.rollNumber - b.rollNumber)
       const initialMarksData = {}
+      const originalData = {}
 
       sortedStudents.forEach((student) => {
         const existingMark = marksResponse.data.find((mark) => mark.student_id._id === student._id)
-        initialMarksData[student._id] = existingMark
+        const markData = existingMark
           ? {
               theory: existingMark.theory,
               practical: existingMark.practical,
@@ -308,10 +315,15 @@ const CreateMarks = () => {
               practical: { marks: '', isAbsent: false },
               assignment: { marks: '', isAbsent: false },
             }
+
+        initialMarksData[student._id] = markData
+        originalData[student._id] = JSON.parse(JSON.stringify(markData)) // Deep copy
       })
 
       setStudents(sortedStudents)
       setMarksData(initialMarksData)
+      setOriginalMarksData(originalData)
+      setChangedFields({}) // Reset changed fields
       setShowCreateForm(true)
     } catch (error) {
       toast.error('Error fetching marks data')
@@ -320,6 +332,12 @@ const CreateMarks = () => {
     }
   }
 
+  // Add isFieldChanged helper function
+  const isFieldChanged = (studentId, type) => {
+    return changedFields[studentId]?.[type] || false
+  }
+
+  // Update handleMarkChange to track changes
   const handleMarkChange = (studentId, type, field, value) => {
     setMarksData((prev) => ({
       ...prev,
@@ -329,6 +347,18 @@ const CreateMarks = () => {
           ...prev[studentId][type],
           [field]: value,
         },
+      },
+    }))
+
+    // Compare with original value to track changes
+    const originalValue = originalMarksData[studentId]?.[type]?.[field]
+    const isChanged = JSON.stringify(originalValue) !== JSON.stringify(value)
+
+    setChangedFields((prev) => ({
+      ...prev,
+      [studentId]: {
+        ...prev[studentId],
+        [type]: isChanged,
       },
     }))
   }
@@ -354,6 +384,7 @@ const CreateMarks = () => {
     setStudentsCurrentPage(pageNumber)
   }
 
+  // Update handleSaveMarks to only send changed data
   const handleSaveMarks = async () => {
     if (!selectedSubject || students.length === 0) {
       toast.error('No data to save')
@@ -361,12 +392,36 @@ const CreateMarks = () => {
     }
 
     try {
-      const studentsData = students.map((student) => ({
-        student_id: student._id,
-        theory: marksData[student._id].theory,
-        practical: marksData[student._id].practical,
-        assignment: marksData[student._id].assignment,
-      }))
+      const changedStudents = students.filter((student) => {
+        const studentChanges = changedFields[student._id]
+        return studentChanges && Object.values(studentChanges).some(Boolean)
+      })
+
+      if (changedStudents.length === 0) {
+        toast.info('No changes detected')
+        return
+      }
+
+      const studentsData = changedStudents.map((student) => {
+        const changes = changedFields[student._id]
+        const dataToUpdate = {
+          student_id: student._id,
+          changedFields: changes,
+        }
+
+        // Only include changed fields
+        if (changes?.theory) {
+          dataToUpdate.theory = marksData[student._id].theory
+        }
+        if (changes?.practical) {
+          dataToUpdate.practical = marksData[student._id].practical
+        }
+        if (changes?.assignment) {
+          dataToUpdate.assignment = marksData[student._id].assignment
+        }
+
+        return dataToUpdate
+      })
 
       const payload = {
         examcategory: selectedExam,
@@ -380,7 +435,7 @@ const CreateMarks = () => {
       }
 
       await axios.post('/api/marks', payload)
-      toast.success('Marks saved successfully')
+      toast.success('Marks updated successfully')
       setShowCreateForm(false)
       fetchSubjects()
     } catch (error) {
@@ -686,7 +741,11 @@ const CreateMarks = () => {
                         {student.firstName} {student.surName}
                       </CTableDataCell>
                       <CTableDataCell>
-                        <div className="d-flex align-items-center gap-2">
+                        <div
+                          className={`d-flex align-items-center gap-2 ${
+                            isFieldChanged(student._id, 'theory') ? 'changed-field' : ''
+                          }`}
+                        >
                           <CFormInput
                             type="number"
                             value={marksData[student._id]?.theory.marks || ''}
@@ -706,7 +765,11 @@ const CreateMarks = () => {
                         </div>
                       </CTableDataCell>
                       <CTableDataCell>
-                        <div className="d-flex align-items-center gap-2">
+                        <div
+                          className={`d-flex align-items-center gap-2 ${
+                            isFieldChanged(student._id, 'practical') ? 'changed-field' : ''
+                          }`}
+                        >
                           <CFormInput
                             type="number"
                             value={marksData[student._id]?.practical.marks || ''}
@@ -731,7 +794,11 @@ const CreateMarks = () => {
                         </div>
                       </CTableDataCell>
                       <CTableDataCell>
-                        <div className="d-flex align-items-center gap-2">
+                        <div
+                          className={`d-flex align-items-center gap-2 ${
+                            isFieldChanged(student._id, 'assignment') ? 'changed-field' : ''
+                          }`}
+                        >
                           <CFormInput
                             type="number"
                             value={marksData[student._id]?.assignment.marks || ''}
