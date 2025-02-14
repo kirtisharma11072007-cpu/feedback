@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect } from 'react'
-import { BrowserRouter, Route, Routes, Navigate, createRoutesFromElements } from 'react-router-dom'
+import { BrowserRouter, Route, Routes, Navigate, useLocation } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import { useAuth } from './components/StudentContext'
 
@@ -27,6 +27,28 @@ const loading = (
   </div>
 )
 
+const ProtectedRoute = ({ children }) => {
+  const { isAuthenticated } = useAuth()
+  const location = useLocation()
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" state={{ from: location }} replace />
+  }
+
+  return children
+}
+
+const PublicRoute = ({ children }) => {
+  const { isAuthenticated } = useAuth()
+  const location = useLocation()
+
+  if (isAuthenticated) {
+    return <Navigate to={location.state?.from?.pathname || '/dashboard'} replace />
+  }
+
+  return children
+}
+
 const App = () => {
   const { isColorModeSet, setColorMode } = useColorModes('coreui-free-react-admin-template-theme')
   const storedTheme = useSelector((state) => state.theme)
@@ -45,11 +67,6 @@ const App = () => {
     setColorMode(storedTheme)
   }, [])
 
-  const ProtectedLayout = () => {
-    const { isAuthenticated } = useAuth()
-    return isAuthenticated ? <DefaultLayout /> : <Navigate to="/login" />
-  }
-
   return (
     <BrowserRouter future={{ v7_startTransition: true }}>
       <StudentProvider>
@@ -57,12 +74,26 @@ const App = () => {
           <Routes>
             <Route path="/" element={<Navigate to="/select-login" />} />
             <Route path="/select-login" element={<LoginSelection />} />
-            <Route path="/login" element={<Login />} />
+            <Route
+              path="/login"
+              element={
+                <PublicRoute>
+                  <Login />
+                </PublicRoute>
+              }
+            />
             <Route path="/student-form" element={<StudentForm />} />
             <Route path="/subject-selection" element={<SubjectSelection />} />
             <Route path="/feedback" element={<FeedbackForm />} />
             <Route path="/thank-you" element={<ThankYouPage />} />
-            <Route path="/*" element={<ProtectedLayout />} />
+            <Route
+              path="/*"
+              element={
+                <ProtectedRoute>
+                  <DefaultLayout />
+                </ProtectedRoute>
+              }
+            />
           </Routes>
           <ToastContainer position="top-right" autoClose={3000} />
         </Suspense>

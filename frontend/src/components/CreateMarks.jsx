@@ -63,11 +63,9 @@ const CreateMarks = () => {
   const [selectedFile, setSelectedFile] = useState(null)
   const [userRole] = useState(localStorage.getItem('userRole'))
 
-  // Add new state for tracking original marks data
   const [originalMarksData, setOriginalMarksData] = useState({})
   const [changedFields, setChangedFields] = useState({})
 
-  // Define callbacks before useEffect
   const onDrop = useCallback((acceptedFiles) => {
     const file = acceptedFiles[0]
     setSelectedFile(file)
@@ -85,15 +83,22 @@ const CreateMarks = () => {
     onDragLeave: () => setIsDropActive(false),
   })
 
-  // Move useEffect after all hooks are defined
+  // Modify useEffect to handle token check properly
   useEffect(() => {
     const fetchData = async () => {
-      setLoading(true)
-      setError(null)
       try {
+        const token = localStorage.getItem('token')
+        if (!token) {
+          navigate('/login')
+          return
+        }
+
+        // Set authorization header for all requests
+        axios.defaults.headers.common['Authorization'] = `Bearer ${token}`
+
         const [examResponse, branchResponse, yearResponse, divisionResponse, institutionResponse] =
           await Promise.all([
-            axios.get('/api/examcategory'),
+            axios.get('/api/examCategory'),
             axios.get('/api/branches'),
             axios.get('/api/years'),
             axios.get('/api/divisions'),
@@ -104,31 +109,44 @@ const CreateMarks = () => {
         setBranches(branchResponse.data)
         setYears(yearResponse.data)
         setDivisions(divisionResponse.data)
-        setInstitution(institutionResponse.data) // The institution data is already a single object
+        setInstitution(institutionResponse.data)
       } catch (error) {
-        console.error('Error fetching institution:', error)
+        console.error('Error fetching data:', error)
+        // Only navigate to login if it's truly an auth error
         if (error.response?.status === 401) {
-          navigate('/login')
-          toast.error('Please login to continue')
+          const errorMessage =
+            error.response.data?.message || 'Session expired. Please login again.'
+          navigate(`/login?error=${encodeURIComponent(errorMessage)}`)
           return
         }
-        setError('Error fetching data')
+        setError('Failed to load required data. Please try again.')
+        toast.error('Failed to load required data')
       } finally {
         setLoading(false)
       }
     }
+
     fetchData()
   }, [navigate])
 
+  // Add an axios interceptor to handle auth errors globally
   useEffect(() => {
-    const checkAuth = () => {
-      const role = localStorage.getItem('userRole')
-      const token = localStorage.getItem('token')
-      if (!role || !token) {
-        navigate('/login')
-      }
+    const interceptor = axios.interceptors.response.use(
+      (response) => response,
+      (error) => {
+        if (error.response?.status === 401) {
+          const errorMessage =
+            error.response.data?.message || 'Session expired. Please login again.'
+          navigate(`/login?error=${encodeURIComponent(errorMessage)}`)
+        }
+        return Promise.reject(error)
+      },
+    )
+
+    // Cleanup interceptor on component unmount
+    return () => {
+      axios.interceptors.response.eject(interceptor)
     }
-    checkAuth()
   }, [navigate])
 
   const fetchSubjects = async () => {
@@ -384,7 +402,8 @@ const CreateMarks = () => {
     setStudentsCurrentPage(pageNumber)
   }
 
-  // Update handleSaveMarks to only send changed data
+  // In CreateMarks.jsx, update handleSaveMarks:
+
   const handleSaveMarks = async () => {
     if (!selectedSubject || students.length === 0) {
       toast.error('No data to save')
@@ -434,8 +453,15 @@ const CreateMarks = () => {
         students: studentsData,
       }
 
-      await axios.post('/api/marks', payload)
-      toast.success('Marks updated successfully')
+      // Determine if creating new or updating existing marks
+      if (selectedSubject.hasMarks) {
+        await axios.put('/api/marks', payload) // Use PUT for updates
+        toast.success('Marks updated successfully')
+      } else {
+        await axios.post('/api/marks', payload) // Use POST for new marks
+        toast.success('Marks created successfully')
+      }
+
       setShowCreateForm(false)
       fetchSubjects()
     } catch (error) {

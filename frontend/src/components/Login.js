@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from './StudentContext.jsx'
 import axios from '../utils'
 import { Link } from 'react-router-dom'
@@ -25,13 +25,15 @@ const Login = () => {
   const [error, setError] = useState('')
   const [institution, setInstitution] = useState(null)
   const navigate = useNavigate()
+  const location = useLocation()
   const { login, isAuthenticated } = useAuth()
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/dashboard')
+      const intendedPath = location.state?.from?.pathname || '/dashboard'
+      navigate(intendedPath, { replace: true })
     }
-  }, [isAuthenticated, navigate])
+  }, [isAuthenticated, navigate, location])
 
   useEffect(() => {
     const fetchInstitution = async () => {
@@ -80,7 +82,6 @@ const Login = () => {
           email: response.data.email,
           role: response.data.role,
         })
-        navigate('/dashboard')
       } else {
         setError('Invalid login response')
       }

@@ -2,14 +2,21 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axios from '../utils'
 import { CCard, CCardBody, CContainer, CButton, CSpinner, CAlert } from '@coreui/react'
+import { useAuth } from './StudentContext'
 
 const LoginSelection = () => {
   const navigate = useNavigate()
   const [institution, setInstitution] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const { isAuthenticated } = useAuth()
 
   useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/dashboard', { replace: true })
+      return
+    }
+
     const fetchInstitutionDetails = async () => {
       try {
         const response = await axios.get('/api/institution')
@@ -23,7 +30,7 @@ const LoginSelection = () => {
     }
 
     fetchInstitutionDetails()
-  }, [])
+  }, [navigate, isAuthenticated])
 
   const handleGuestLogin = () => {
     navigate('/student-form')

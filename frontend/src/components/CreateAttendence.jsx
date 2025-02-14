@@ -358,7 +358,7 @@ const CreateAttendence = () => {
           </div>
         </CCardHeader>
         <CCardBody>
-          <div className="bg-light p-3 mb-4 rounded">
+          <div className="p-3 mb-4 rounded">
             <h5 className="mb-3">Class Details:</h5>
             <div className="row g-3">
               <div className="col-md-3">
@@ -392,7 +392,7 @@ const CreateAttendence = () => {
 
           <CTable bordered hover responsive>
             <CTableHead>
-              <CTableRow className="bg-light">
+              <CTableRow className="">
                 <CTableHeaderCell style={{ width: '10%' }}>Roll No</CTableHeaderCell>
                 <CTableHeaderCell style={{ width: '30%' }}>Name</CTableHeaderCell>
                 <CTableHeaderCell style={{ width: '10%' }} className="text-center">
