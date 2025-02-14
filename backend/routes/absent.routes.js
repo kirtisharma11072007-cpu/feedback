@@ -1,5 +1,5 @@
 import express from 'express';
-import authenticate from '../middleware/adminOnly.js';
+import authenticate, { adminOnly, facultyAndAdmin } from '../middleware/adminOnly.js';
 import {
     getAbsentRecords,
     updateAbsentRecord,
@@ -11,7 +11,8 @@ const router = express.Router();
 
 router.get('/', authenticate, getAbsentRecords);
 router.get('/stats', authenticate, getAbsentStudentStats);
-router.put('/:id', authenticate, updateAbsentRecord);
-router.delete('/:id', authenticate, deleteAbsentRecord);
+// Faculty and Admin routes
+router.put('/:id', [authenticate, facultyAndAdmin], updateAbsentRecord);
+router.delete('/:id', [authenticate, facultyAndAdmin], deleteAbsentRecord);
 
 export default router;

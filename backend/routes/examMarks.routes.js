@@ -1,5 +1,5 @@
 import express from 'express';
-import authenticate from '../middleware/adminOnly.js';
+import authenticate, { adminOnly, facultyAndAdmin } from '../middleware/adminOnly.js';
 import {
   createMarks,
   getMarks,
@@ -12,14 +12,18 @@ import {
 } from '../controller/exammarks.controller.js';
 
 const router = express.Router();
+// Routes that only admin can access
+router.delete('/:id', [authenticate, adminOnly], deleteMarks);
 
-router.post('/', authenticate, createMarks);
+// Routes that both faculty and admin can access
+router.post('/', [authenticate, facultyAndAdmin], createMarks);
+router.put('/', [authenticate, facultyAndAdmin], updateMarks);
+router.get('/subjects', [authenticate, facultyAndAdmin], getSubjectsWithFaculty);
+
+// Routes accessible by all authenticated users (admin, faculty, students)
 router.get('/', authenticate, getMarks);
 router.get('/consolidated', authenticate, getConsolidatedMarks);
-router.get('/subjects', authenticate, getSubjectsWithFaculty);
 router.get('/subject', authenticate, getMarksBySubject);
-router.get('/:id', authenticate, getMarkById);
-router.put('/:id', authenticate, updateMarks);
-router.delete('/:id', authenticate, deleteMarks);
+router.get('/:id', authenticate, getMarkById)
 
 export default router;

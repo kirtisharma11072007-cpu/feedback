@@ -1,5 +1,5 @@
 import express from "express";
-import authenticate from "../middleware/adminOnly.js";
+import authenticate, { adminOnly, facultyAndAdmin } from '../middleware/adminOnly.js';
 import {
   createQuestion,
   getQuestions,
@@ -10,10 +10,14 @@ import {
 
 const router = express.Router();
 
-router.post("/", authenticate, createQuestion);
-router.get("/", getQuestions); // Removed authenticate
-router.get("/:id", authenticate, getQuestionById);
-router.put("/:id", authenticate, updateQuestion);
-router.delete("/:id", authenticate, deleteQuestion);
+// All authenticated users
+router.get('/', authenticate, getQuestions);
+router.get('/:id', authenticate, getQuestionById);
+
+// Faculty and Admin routes
+router.post('/', [authenticate, facultyAndAdmin], createQuestion);
+router.put('/:id', [authenticate, facultyAndAdmin], updateQuestion);
+router.delete('/:id', [authenticate, facultyAndAdmin], deleteQuestion);
+
 
 export default router;

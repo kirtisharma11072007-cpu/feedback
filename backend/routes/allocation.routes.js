@@ -1,6 +1,6 @@
 import express from 'express';
 import mongoose from 'mongoose';
-import authenticate from '../middleware/adminOnly.js';
+import authenticate, { adminOnly } from '../middleware/adminOnly.js';
 import { validateAllocation } from '../middleware/validateAllocation.js';
 import {
     createAllocation,
@@ -13,11 +13,15 @@ import Registers from '../models/Registers.model.js';
 
 const router = express.Router();
 
-router.post('/', [authenticate, validateAllocation], createAllocation);
+// Routes accessible by all authenticated users (admin, faculty, students)
 router.get('/', authenticate, getAllocations);
 router.get('/:id', authenticate, getAllocationById);
-router.put('/:id', authenticate, updateAllocation);
-router.delete('/:id', authenticate, deleteAllocation);
+
+// Routes only accessible by admin
+router.post('/', [authenticate,adminOnly, validateAllocation], createAllocation);
+router.put('/:id', [authenticate, adminOnly], updateAllocation);
+router.delete('/:id', [authenticate, adminOnly], deleteAllocation);
+
 
 router.get('/student/:id', authenticate, async (req, res) => {
     try {
@@ -47,7 +51,6 @@ router.get('/student/:id', authenticate, async (req, res) => {
     }
 });
 
-// Get allocations for a specific student
 router.get('/student/:id/allocations', authenticate, async (req, res) => {
     try {
         const student = await Registers.findById(req.params.id).lean();
@@ -56,14 +59,12 @@ router.get('/student/:id/allocations', authenticate, async (req, res) => {
             return res.status(404).json({ message: 'Student not found' });
         }
 
-        // Verify the logged-in user is accessing their own data
         if (req.admin.role === 'student' && req.admin.adminId !== req.params.id) {
             return res.status(403).json({ message: 'Access denied' });
         }
 
         const Allocation = mongoose.model('Allocation');
         
-        // Build query based on student's academic details
         let query = {
             is_deleted: false,
             branch_id: student.branch_id,
@@ -71,7 +72,6 @@ router.get('/student/:id/allocations', authenticate, async (req, res) => {
             division_id: student.division_id
         };
 
-        // Include batch-specific and non-batch allocations if student has a batch
         if (student.batch_id) {
             query.$or = [
                 { batch_id: student.batch_id },
@@ -100,3 +100,4 @@ router.get('/student/:id/allocations', authenticate, async (req, res) => {
 });
 
 export default router;
+

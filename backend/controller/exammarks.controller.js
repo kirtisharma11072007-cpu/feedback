@@ -18,14 +18,11 @@ export const createMarks = async (req, res) => {
       throw new Error('Missing or invalid required fields');
     }
 
-    // Add validation for faculty_ids
     if (!faculty_ids || !Array.isArray(faculty_ids) || faculty_ids.length === 0) {
       throw new Error('Faculty not assigned to this subject');
     }
 
-    // Validate and process students in batches
     const operations = await Promise.all(students.map(async (student) => {
-      // Get existing marks for comparison
       const existingMarks = await ExamMarks.findOne({
         examcategory,
         branch,
@@ -36,41 +33,27 @@ export const createMarks = async (req, res) => {
         is_deleted: false
       });
 
-      // Initialize updated data with existing data
-      const updatedData = existingMarks ? {
-        theory: existingMarks.theory,
-        practical: existingMarks.practical,
-        assignment: existingMarks.assignment
-      } : {
-        theory: { marks: 0, isAbsent: false },
-        practical: { marks: 0, isAbsent: false },
-        assignment: { marks: 0, isAbsent: false }
-      };
-
-      // Only update fields that have changed
-      if (student.changedFields) {
-        if (student.changedFields.theory && student.theory) {
-          updatedData.theory = {
-            marks: student.theory.isAbsent ? 0 : (student.theory.marks || 0),
-            isAbsent: student.theory.isAbsent || false
-          };
-        }
-        if (student.changedFields.practical && student.practical) {
-          updatedData.practical = {
-            marks: student.practical.isAbsent ? 0 : (student.practical.marks || 0),
-            isAbsent: student.practical.isAbsent || false
-          };
-        }
-        if (student.changedFields.assignment && student.assignment) {
-          updatedData.assignment = {
-            marks: student.assignment.isAbsent ? 0 : (student.assignment.marks || 0),
-            isAbsent: student.assignment.isAbsent || false
-          };
-        }
+      if (existingMarks) {
+        throw new Error(`Marks already exist for student ${student.student_id}`);
       }
 
-      const totalMarks = calculateTotalMarks(updatedData);
-      const result = determineResult(updatedData, totalMarks);
+      const marksData = {
+        theory: {
+          marks: student.theory.isAbsent ? 0 : (student.theory.marks || 0),
+          isAbsent: student.theory.isAbsent || false
+        },
+        practical: {
+          marks: student.practical.isAbsent ? 0 : (student.practical.marks || 0),
+          isAbsent: student.practical.isAbsent || false
+        },
+        assignment: {
+          marks: student.assignment.isAbsent ? 0 : (student.assignment.marks || 0),
+          isAbsent: student.assignment.isAbsent || false
+        }
+      };
+
+      const totalMarks = calculateTotalMarks(marksData);
+      const result = determineResult(marksData, totalMarks);
 
       const marksDoc = {
         examcategory,
@@ -81,39 +64,27 @@ export const createMarks = async (req, res) => {
         subject_code,
         faculty_ids,
         student_id: student.student_id,
-        ...updatedData,
+        ...marksData,
         total_marks: totalMarks,
         result: result,
         status: 'Draft',
         is_deleted: false,
-        is_disabled: false
+        is_disabled: false,
+        metadata
       };
 
-      // Update metadata
-      if (existingMarks) {
-        marksDoc.metadata = {
-          ...existingMarks.metadata,
-          last_updated: createMetadataObject(user_id, ip, browser_name)
-        };
-        return ExamMarks.findByIdAndUpdate(
-          existingMarks._id,
-          marksDoc,
-          { new: true }
-        ).populate('student_id', 'firstName surName rollNumber');
-      } else {
-        marksDoc.metadata = metadata;
-        return ExamMarks.create(marksDoc);
-      }
+      return ExamMarks.create(marksDoc);
     }));
 
-    res.status(200).json({
-      message: 'Marks saved successfully',
+    res.status(201).json({
+      message: 'Marks created successfully',
       data: operations
     });
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
 };
+
 
 const calculateTotalMarks = (student) => {
   if (!student || typeof student !== 'object') {
@@ -196,75 +167,83 @@ export const getMarkById = async (req, res) => {
 
 export const updateMarks = async (req, res) => {
   try {
-    const mark = await ExamMarks.findById(req.params.id);
-    if (!mark) throw new Error('Mark not found');
-    if (mark.is_deleted || mark.is_disabled) throw new Error('Mark is deleted or disabled');
-
     const { ip, browser_name, user_id } = extractRequestMetadata(req);
-    const { changedFields, theory, practical, assignment } = req.body;
+    const { examcategory, branch, year, division, subject, students } = req.body;
 
-    // Only update fields that have actually changed
-    const updateFields = {};
-
-    if (changedFields?.theory && theory) {
-      updateFields.theory = {
-        marks: theory.isAbsent ? 0 : (theory.marks || 0),
-        isAbsent: theory.isAbsent || false
-      };
+    // Validate required fields
+    if (!examcategory || !branch || !year || !division || !subject || !students || !Array.isArray(students)) {
+      throw new Error('Missing or invalid required fields');
     }
 
-    if (changedFields?.practical && practical) {
-      updateFields.practical = {
-        marks: practical.isAbsent ? 0 : (practical.marks || 0),
-        isAbsent: practical.isAbsent || false
-      };
-    }
-
-    if (changedFields?.assignment && assignment) {
-      updateFields.assignment = {
-        marks: assignment.isAbsent ? 0 : (assignment.marks || 0),
-        isAbsent: assignment.isAbsent || false
-      };
-    }
-
-    // If no fields have changed, return current data
-    if (Object.keys(updateFields).length === 0) {
-      return res.json({
-        message: 'No changes detected',
-        data: mark
+    const operations = await Promise.all(students.map(async (student) => {
+      const existingMark = await ExamMarks.findOne({
+        examcategory,
+        branch,
+        year,
+        division,
+        subject,
+        student_id: student.student_id,
+        is_deleted: false
       });
-    }
 
-    // Calculate total marks only if any component has changed
-    const totalMarks = calculateTotalMarks({
-      theory: updateFields.theory || mark.theory,
-      practical: updateFields.practical || mark.practical,
-      assignment: updateFields.assignment || mark.assignment
-    });
+      if (!existingMark) {
+        throw new Error(`No marks found for student ${student.student_id}`);
+      }
 
-    updateFields.total_marks = totalMarks;
-    updateFields.result = determineResult({
-      theory: updateFields.theory || mark.theory,
-      practical: updateFields.practical || mark.practical,
-      assignment: updateFields.assignment || mark.assignment
-    }, totalMarks);
+      // Only update changed fields
+      const updateFields = {};
 
-    // Update metadata
-    updateFields.metadata = {
-      ...mark.metadata,
-      last_updated: createMetadataObject(user_id, ip, browser_name)
-    };
+      if (student.changedFields?.theory) {
+        updateFields.theory = {
+          marks: student.theory.isAbsent ? 0 : (student.theory.marks || 0),
+          isAbsent: student.theory.isAbsent || false
+        };
+      }
 
-    const updatedMark = await ExamMarks.findByIdAndUpdate(
-      req.params.id,
-      { $set: updateFields },
-      { new: true }
-    ).populate('student_id', 'firstName surName rollNumber')
-      .populate('subject', 'name subject_code');
+      if (student.changedFields?.practical) {
+        updateFields.practical = {
+          marks: student.practical.isAbsent ? 0 : (student.practical.marks || 0),
+          isAbsent: student.practical.isAbsent || false
+        };
+      }
 
-    res.json({
+      if (student.changedFields?.assignment) {
+        updateFields.assignment = {
+          marks: student.assignment.isAbsent ? 0 : (student.assignment.marks || 0),
+          isAbsent: student.assignment.isAbsent || false
+        };
+      }
+
+      if (Object.keys(updateFields).length === 0) {
+        return existingMark;
+      }
+
+      const totalMarks = calculateTotalMarks({
+        theory: updateFields.theory || existingMark.theory,
+        practical: updateFields.practical || existingMark.practical,
+        assignment: updateFields.assignment || existingMark.assignment
+      });
+
+      updateFields.total_marks = totalMarks;
+      updateFields.result = determineResult({
+        theory: updateFields.theory || existingMark.theory,
+        practical: updateFields.practical || existingMark.practical,
+        assignment: updateFields.assignment || existingMark.assignment
+      }, totalMarks);
+
+      // Update metadata
+      updateFields['metadata.last_updated'] = createMetadataObject(user_id, ip, browser_name);
+
+      return ExamMarks.findByIdAndUpdate(
+        existingMark._id,
+        { $set: updateFields },
+        { new: true }
+      ).populate('student_id', 'firstName surName rollNumber');
+    }));
+
+    res.status(200).json({
       message: 'Marks updated successfully',
-      data: updatedMark
+      data: operations
     });
   } catch (error) {
     res.status(400).json({ message: error.message });

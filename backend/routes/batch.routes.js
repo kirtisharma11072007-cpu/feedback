@@ -1,5 +1,5 @@
 import express from 'express';
-import authenticate from '../middleware/adminOnly.js';
+import authenticate,{ adminOnly,facultyAndAdmin} from '../middleware/adminOnly.js';
 import {
     createBatch,
     getBatches,
@@ -10,11 +10,12 @@ import {
 
 const router = express.Router();
 
-router.get('/', getBatches);
-router.get('/:id', getBatchById);
-router.post('/', authenticate, createBatch);
-router.put('/:id', authenticate, updateBatch);
-router.delete('/:id', authenticate, deleteBatch);
+router.get('/', authenticate, getBatches);
+router.get('/:id', authenticate, getBatchById);
+// Admin only routes 
+router.post('/', [authenticate,adminOnly], createBatch);
+router.put('/:id', [authenticate,adminOnly], updateBatch);
+router.delete('/:id', [authenticate,adminOnly], deleteBatch);
 
 export default router;
 

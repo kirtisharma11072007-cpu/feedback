@@ -5,7 +5,7 @@ import authenticate from '../middleware/adminOnly.js';
 const router = express.Router();
 
 router.post('/', authenticate, createExamCategory);
-router.get('/', authenticate, getExamCategories);
+router.get('/', getExamCategories);
 router.put('/:id', authenticate, updateExamCategory);
 router.delete('/:id', authenticate, deleteExamCategory);
 

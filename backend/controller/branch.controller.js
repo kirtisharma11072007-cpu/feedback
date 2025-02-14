@@ -6,6 +6,7 @@ export const createBranch = async (req, res) => {
         if (!req.admin?.adminId) {
             return res.status(401).json({ message: 'User ID is required for metadata' });
         }
+
         const metadata = initializeMetadata(req);
         const newBranch = new Branch({
             ...req.body,

@@ -1,5 +1,5 @@
 import express from "express";
-import authenticate from "../middleware/adminOnly.js";
+import authenticate, { adminOnly, facultyAndAdmin } from '../middleware/adminOnly.js';
 import {
     createDivision,
     getDivisions,
@@ -10,10 +10,13 @@ import {
 
 const router = express.Router();
 
-router.get("/", getDivisions); // Remove authenticate for GET
-router.post("/", authenticate, createDivision);
+// Admin only routes - full control over divisions
+router.post('/', [authenticate, adminOnly], createDivision);
+router.put('/:id', [authenticate, adminOnly], updateDivision);
+router.delete('/:id', [authenticate, adminOnly], deleteDivision);
+
+// Routes accessible by all authenticated users (admin, faculty, students)
+router.get("/",authenticate, getDivisions);
 router.get("/:id", authenticate, getDivisionById);
-router.put("/:id", authenticate, updateDivision);
-router.delete("/:id", authenticate, deleteDivision);
 
 export default router;

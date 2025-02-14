@@ -1,19 +1,22 @@
 import express from 'express';
-import authenticate from '../middleware/adminOnly.js';
+import authenticate, { adminOnly } from '../middleware/adminOnly.js';
 import {
     createYear,
     getYears,
     getYearById,
     updateYear,
-    deleteYear,
+    deleteYear
 } from '../controller/year.controller.js';
 
 const router = express.Router();
 
-router.get('/', getYears); // Remove authenticate for GET
-router.post('/', authenticate, createYear);
+// Admin only routes
+router.post('/', [authenticate, adminOnly], createYear);
+router.put('/:id', [authenticate, adminOnly], updateYear);
+router.delete('/:id', [authenticate, adminOnly], deleteYear);
+
+// All authenticated users
+router.get('/', authenticate, getYears);
 router.get('/:id', authenticate, getYearById);
-router.put('/:id', authenticate, updateYear);
-router.delete('/:id', authenticate, deleteYear);
 
 export default router;

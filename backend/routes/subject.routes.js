@@ -1,5 +1,5 @@
 import express from 'express';
-import authenticate from '../middleware/adminOnly.js';
+import authenticate, { adminOnly } from '../middleware/adminOnly.js';
 import {
   createSubject,
   getSubjects,
@@ -10,10 +10,13 @@ import {
 
 const router = express.Router();
 
-router.post('/', authenticate, createSubject);
-router.get('/', getSubjects);
+// Admin only routes
+router.post('/', [authenticate, adminOnly], createSubject);
+router.put('/:id', [authenticate, adminOnly], updateSubject);
+router.delete('/:id', [authenticate, adminOnly], deleteSubject);
+
+// All authenticated users
+router.get('/', authenticate, getSubjects);
 router.get('/:id', authenticate, getSubjectById);
-router.put('/:id', authenticate, updateSubject);
-router.delete('/:id', authenticate, deleteSubject);
 
 export default router;

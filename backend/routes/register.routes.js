@@ -1,7 +1,6 @@
 import express from "express";
 import authenticate from '../middleware/adminOnly.js';
 import multer from 'multer';
-import * as XLSX from 'xlsx';
 import { updateDocumentMetadata } from "../controller/metadata.controller.js";
 import { validateStudentRegistration } from '../middleware/validateStudent.js';
 import SubjectEnrollment from '../models/SubjectEnrollment.model.js';
@@ -27,6 +26,7 @@ import {
 } from "../controller/register.controller.js";
 
 const router = express.Router();
+
 const storage = multer.memoryStorage();
 const upload = multer({
   storage: storage,
@@ -43,67 +43,18 @@ const upload = multer({
   }
 });
 
+
 router.post("/login", login);
-router.post("/auth/change-password", authenticate, changePassword);
-router.get("/auth/me", authenticate, async (req, res) => {
-  try {
-    const user = await Registers.findById(req.admin.adminId)
-      .populate('designation_id', 'name')
-      .select('-password');
-
-    res.json({
-      adminId: user._id,
-      role: req.admin.role,
-      designation: user.designation_id?.name,
-      email: user.email
-    });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-});
-
-router.get("/student-registration/search", authenticate, searchStudents);
-router.post("/student-registration/import",
-  authenticate,
-  upload.single('file'),
-  async (req, res, next) => {
-    if (!req.file) {
-      return res.status(400).json({ message: 'No file uploaded' });
-    }
-    try {
-      await handleStudentImport(req, res);
-    } catch (error) {
-      next(error);
-    }
-  }
-);
-
-router.get('/students/:id/enrollments', authenticate, async (req, res) => {
-  try {
-    const studentId = req.params.id;
-    const enrollments = await SubjectEnrollment.find({
-      student_id: studentId,
-      is_deleted: false
-    }).populate('subject_id', 'name').lean();
-
-    res.json(enrollments);
-  } catch (error) {
-    res.status(500).json({
-      message: 'Error fetching student enrollments',
-      error: error.message
-    });
-  }
-});
-
 router.post("/students", createRegister);
+router.get("/teachers", getTeachers);
+router.get('/by-designation', getByDesignation);
+
 router.get("/students", authenticate, getAllStudents);
 router.get("/students/:id", authenticate, getStudentById);
 router.put("/students/:id", authenticate, validateStudentRegistration, updateStudent);
 router.put("/students/:id/subjects", updateStudentSubjects);
 router.post("/students/register", authenticate, validateStudentRegistration, registerStudent);
-
 router.put("/student-registration/:id/numbers", authenticate, updateStudentNumbers);
-
 router.put("/student-registration/:id", authenticate, async (req, res) => {
   try {
     const { id } = req.params;
@@ -175,13 +126,60 @@ router.put("/student-registration/:id", authenticate, async (req, res) => {
     });
   }
 });
+router.post("/auth/change-password", authenticate, changePassword);
+router.get("/auth/me", authenticate, async (req, res) => {
+  try {
+    const user = await Registers.findById(req.admin.adminId)
+      .populate('designation_id', 'name')
+      .select('-password');
 
-router.get("/teachers", getTeachers);
+    res.json({
+      adminId: user._id,
+      role: req.admin.role,
+      designation: user.designation_id?.name,
+      email: user.email
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+router.get("/student-registration/search", authenticate, searchStudents);
+router.post("/student-registration/import",
+  authenticate,
+  upload.single('file'),
+  async (req, res, next) => {
+    if (!req.file) {
+      return res.status(400).json({ message: 'No file uploaded' });
+    }
+    try {
+      await handleStudentImport(req, res);
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+router.get('/students/:id/enrollments', authenticate, async (req, res) => {
+  try {
+    const studentId = req.params.id;
+    const enrollments = await SubjectEnrollment.find({
+      student_id: studentId,
+      is_deleted: false
+    }).populate('subject_id', 'name').lean();
+
+    res.json(enrollments);
+  } catch (error) {
+    res.status(500).json({
+      message: 'Error fetching student enrollments',
+      error: error.message
+    });
+  }
+});
+
+
+
 router.post("/teachers", authenticate, createTeacher);
 router.get("/teachers/:id", authenticate, getRegisterById);
 router.put("/teachers/:id", authenticate, updateRegister);
 router.delete("/teachers/:id", authenticate, deleteRegister);
-
-router.get('/by-designation', getByDesignation);
 
 export default router;

@@ -1,6 +1,6 @@
 import express from 'express';
 import { getAllocationsBySearchCriteria, getStudentsByAllocation, generateSingleReport, getStudentAttendanceReport, getStudentProfile } from '../controller/attendance.controller.js';
-import authenticate from '../middleware/adminOnly.js';
+import authenticate,{adminOnly,facultyAndAdmin} from '../middleware/adminOnly.js';
 
 const router = express.Router();
 
