@@ -58,8 +58,8 @@ const _nav = () => {
     items: [
       {
         component: CNavItem,
-        name: 'Teacher',
-        to: '/teacher',
+        name: 'Create Faculty/Admin',
+        to: '/create-faculty-admin',
       },
       {
         component: CNavItem,

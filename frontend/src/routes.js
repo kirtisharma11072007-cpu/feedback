@@ -14,7 +14,6 @@ const Batch = React.lazy(() => import('./components/CreateBatch'))
 const Year = React.lazy(() => import('./components/CreateYear'))
 const Division = React.lazy(() => import('./components/CreateDivision'))
 const Subject = React.lazy(() => import('./components/CreateSubject'))
-const Teacher = React.lazy(() => import('./components/CreateTeacher'))
 const Question = React.lazy(() => import('./components/CreateQuestion'))
 const Student = React.lazy(() => import('./components/CreateStudent'))
 const StudentSearch = React.lazy(() => import('./components/StudentSearch'))
@@ -28,6 +27,7 @@ const Institution = React.lazy(() => import('./components/EditInstituion'))
 const MarksStatement = React.lazy(() => import('./components/MarksStatement'))
 const StudentNumberUpdate = React.lazy(() => import('./components/StudentNumberUpdate'))
 const StudentNameUpdate = React.lazy(() => import('./components/StudentNameUpdate'))
+const CreateFacultyAdmin = React.lazy(() => import('./components/CreateFacultyAdmin'))
 
 // Base
 const Accordion = React.lazy(() => import('./views/base/accordion/Accordion'))
@@ -94,7 +94,6 @@ const routes = [
   { path: '/year', name: ' Year', element: Year },
   { path: '/division', name: ' Division', element: Division },
   { path: '/subject', name: ' Subject', element: Subject },
-  { path: '/teacher', name: ' Teacher', element: Teacher },
   { path: '/question', name: ' Question', element: Question },
   { path: '/student', name: 'Student', element: Student },
   { path: '/student-search', name: 'Student Search', element: StudentSearch },
@@ -112,6 +111,7 @@ const routes = [
   { path: '/marks-statement', name: 'Marks Statement', element: MarksStatement },
   { path: '/studentNo-update', name: 'Student Number Update', element: StudentNumberUpdate },
   { path: '/studentName-update', name: 'Student Name Update', element: StudentNameUpdate },
+  { path: '/create-faculty-admin', name: 'Create Faculty/Admin', element: CreateFacultyAdmin },
   { path: '/base/accordion', name: 'Accordion', element: Accordion },
   { path: '/base/breadcrumbs', name: 'Breadcrumbs', element: Breadcrumbs },
   { path: '/base/cards', name: 'Cards', element: Cards },

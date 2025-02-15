@@ -134,6 +134,7 @@ const CreateStudent = () => {
   const [batchOptions, setBatchOptions] = useState([])
   const [yearOptions, setYearOptions] = useState([])
   const [designationOptions, setDesignationOptions] = useState([])
+  const [mentorOptions, setMentorOptions] = useState([])
 
   const getAuthHeaders = () => {
     const token = localStorage.getItem('token')?.trim() // Add trim() to remove any whitespace
@@ -169,12 +170,26 @@ const CreateStudent = () => {
 
   useEffect(() => {
     const fetchMentors = async () => {
-      const data = await makeAuthenticatedRequest('/api/teachers')
-      if (data) {
-        setMentors(data)
+      try {
+        const headers = getAuthHeaders();
+        if (!headers) return;
+
+        const response = await axios.get('/api/faculty', headers);
+        if (response.data) {
+          console.log('Fetched mentors:', response.data);
+          const formattedMentors = response.data.map(mentor => ({
+            value: mentor._id,
+            label: mentor.fullName
+          }));
+          setMentors(response.data);
+          setMentorOptions(formattedMentors);
+        }
+      } catch (error) {
+        console.error('Error fetching mentors:', error);
+        toast.error('Failed to fetch mentors');
       }
     }
-    fetchMentors()
+    fetchMentors();
   }, [])
 
   useEffect(() => {
@@ -534,7 +549,6 @@ const CreateStudent = () => {
     } catch (error) {
       console.error('Import error:', error);
       if (error.response?.data?.errors) {
-        // Display validation errors
         error.response.data.errors.forEach(err => {
           toast.error(`Row ${err.row}: ${err.error}`);
         });
@@ -625,7 +639,7 @@ const CreateStudent = () => {
         '500000',
         '123 Main St, City',
         '456 Second St, City',
-        'Mrs. Anubha',
+        'Anubha', // Changed from 'Mrs. Anubha' to just 'Anubha'
         'UNI123456',
         'ADD123456',
         'CS001',
@@ -633,7 +647,7 @@ const CreateStudent = () => {
         '1st Year',
         'A1',
         'A',
-        'Database Managaement System',
+        'Database Management System',
         'Cloud Computing',
         'password123',
         'pending',
@@ -1142,28 +1156,21 @@ const CreateStudent = () => {
             </div>
 
             <div className="mb-3">
-              <CFormLabel>Mentor Faculty </CFormLabel>
+              <CFormLabel>Mentor Faculty</CFormLabel>
               <Select
-                value={mentors
-                  .filter((mentor) => mentor._id === formData.mentor_id)
-                  .map((mentor) => ({
-                    value: mentor._id,
-                    label: mentor.name,
-                  }))[0]}
-                onChange={(selected) => handleInputChange('mentor_id', selected ? selected.value : '')}
-                options={mentors.map((mentor) => ({
+                value={mentorOptions.find(option => option.value === formData.mentor_id)}
+                onChange={(selected) => handleInputChange('mentor_id', selected?.value || '')}
+                options={mentors.map(mentor => ({
                   value: mentor._id,
-                  label: mentor.name,
+                  label: mentor.fullName // Use just the firstName as requested
                 }))}
                 isClearable
                 isSearchable
-                placeholder="Search and select mentor..."
-                noOptionsMessage={() => 'No matching mentors found'}
+                placeholder="Search mentor..."
                 styles={customStyles}
                 components={{ NoOptionsMessage }}
               />
             </div>
-
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>University Roll Number</CFormLabel>

@@ -800,7 +800,7 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
   useEffect(() => {
     const fetchMentors = async () => {
       try {
-        const response = await axios.get('/api/teachers', getAuthHeaders())
+        const response = await axios.get('/api/faculty', getAuthHeaders())
         setMentors(response.data)
       } catch (error) {
         console.error('Error fetching mentors:', error)
