@@ -12,7 +12,6 @@ import Division from "../models/Division.model.js";
 import Batch from "../models/Batch.model.js";
 import XLSX from 'xlsx';
 import { updateDocumentMetadata, initializeMetadata } from "./metadata.controller.js";
-import { createMetadataObject, extractRequestMetadata } from '../utils/metadata.utils.js';
 
 export const createRegister = async (req, res) => {
   try {
@@ -55,77 +54,6 @@ export const createRegister = async (req, res) => {
   }
 };
 
-export const createTeacher = async (req, res) => {
-  try {
-    const { ip, browser_name, user_id } = extractRequestMetadata(req);
-    const metadata = {
-      created: createMetadataObject(user_id, ip, browser_name)
-    };
-
-    const {
-      name,
-      email,
-      password,
-      dateOfBirth,
-      mobileNumber,
-      department,
-      comment,
-      subject_ids
-    } = req.body;
-
-    // Validate required fields
-    if (!name || !email || !password || !department) {
-      return res.status(400).json({ message: 'Missing required fields' });
-    }
-
-    // Ensure subject_ids is an array and not empty
-    if (!Array.isArray(subject_ids) || subject_ids.length === 0) {
-      return res.status(400).json({ message: 'At least one subject must be selected' });
-    }
-
-    const facultyDesignation = await Designation.findOne({
-      name: "Faculty",
-      is_deleted: false,
-      is_disabled: false
-    });
-
-    if (!facultyDesignation) {
-      return res.status(404).json({ message: 'Faculty designation not found' });
-    }
-
-    const newTeacher = new Register({
-      name,
-      email,
-      password,
-      designation_id: facultyDesignation._id,
-      dateOfBirth,
-      mobileNumber,
-      department,
-      comment,
-      subject_ids: subject_ids.map(id => new mongoose.Types.ObjectId(id)),
-      metadata,
-      is_disabled: false,
-      is_deleted: false
-    });
-
-    await newTeacher.save();
-
-    const populatedTeacher = await Register.findById(newTeacher._id)
-      .populate('subject_ids', 'name subjects_abbr')
-      .populate('designation_id', 'name')
-      .select('-password');
-
-    return res.status(201).json(populatedTeacher);
-
-  } catch (err) {
-    console.error('Error in createTeacher:', err);
-    return res.status(500).json({
-      message: 'Error creating teacher',
-      error: err.message
-    });
-  }
-};
-
 export const getRegisters = async (req, res) => {
   try {
     const { designation_id } = req.query;
@@ -146,130 +74,6 @@ export const getRegisters = async (req, res) => {
     res.json(registers);
   } catch (error) {
     res.status(500).json({ message: error.message });
-  }
-};
-
-export const getTeachers = async (req, res) => {
-  try {
-    const facultyDesignation = await Designation.findOne({
-      name: "Faculty",
-      is_deleted: false
-    });
-
-    if (!facultyDesignation) {
-      return res.status(404).json({
-        message: 'Faculty designation not found'
-      });
-    }
-
-    const teachers = await Register.find({
-      designation_id: facultyDesignation._id,
-      is_deleted: false,
-      is_disabled: false
-    })
-      .populate('designation_id', 'name')
-      .populate('subject_ids', 'name')
-      .select('name designation_id email department subject_ids');
-
-    if (!teachers) {
-      return res.json([]);
-    }
-
-    res.json(teachers);
-  } catch (error) {
-    console.error('Error fetching teachers:', error);
-    res.status(500).json({
-      message: 'Error fetching teachers',
-      error: error.message
-    });
-  }
-};
-
-export const getRegisterById = async (req, res) => {
-  try {
-    const teacher = await Teacher.findById(req.params.id)
-      .populate('subject_ids', 'name subjects_abbr')
-      .populate('designation_id', 'name');
-    if (!teacher) {
-      return res.status(404).json({ error: "Teacher not found" });
-    }
-    res.status(200).json(teacher);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-export const updateRegister = async (req, res) => {
-  try {
-    const teacher = await Registers.findById(req.params.id);
-    if (!teacher) {
-      return res.status(404).json({ error: "Teacher not found" });
-    }
-
-    const {
-      name,
-      email,
-      dateOfBirth,
-      mobileNumber,
-      department,
-      subject_ids,
-      password,
-      comment
-    } = req.body;
-
-    if (!name?.trim() || !email?.trim() || !dateOfBirth || !mobileNumber?.trim() || !department?.trim()) {
-      return res.status(400).json({ message: 'Missing required fields' });
-    }
-
-    const updateData = {
-      name,
-      email,
-      teacherProfile: {
-        dateOfBirth,
-        mobileNumber,
-        department,
-        comment,
-        subject_ids: subject_ids?.map(id => new mongoose.Types.ObjectId(id))
-      },
-      metadata: updateDocumentMetadata(req, teacher.metadata)
-    };
-
-    if (password?.trim()) {
-      const salt = await bcrypt.genSalt(10);
-      updateData.password = await bcrypt.hash(password, salt);
-    }
-
-    const updatedTeacher = await Registers.findByIdAndUpdate(
-      req.params.id,
-      updateData,
-      { new: true }
-    )
-      .populate('teacherProfile.subject_ids', 'name subjects_abbr')
-      .populate('designation_id', 'name');
-
-    res.status(200).json(updatedTeacher);
-  } catch (error) {
-    res.status(500).json({ message: "Error updating teacher", error: error.message });
-  }
-};
-
-export const deleteRegister = async (req, res) => {
-  try {
-    const teacher = await Register.findById(req.params.id);
-    if (!teacher) {
-      return res.status(404).json({ error: "Teacher not found" });
-    }
-
-    const updateData = {
-      is_deleted: true,
-      deletion_date: new Date(),
-      ...updateDocumentMetadata(req, teacher.metadata)
-    };
-
-    await Register.findByIdAndUpdate(req.params.id, updateData);
-    res.status(200).json({ message: "Teacher deleted successfully" });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
   }
 };
 
@@ -295,37 +99,9 @@ export const updateStudentSubjects = async (req, res) => {
   }
 };
 
-export const getByDesignation = async (req, res) => {
-  try {
-    const { designation } = req.query;
-    const designationDoc = await Designation.findOne({ name: designation });
-
-    if (!designationDoc) {
-      return res.status(404).json({ message: 'Designation not found' });
-    }
-
-    const users = await Register.find({
-      designation_id: designationDoc._id,
-      is_deleted: false
-    }).populate([
-      'designation_id',
-      'branch_id',
-      'year_id',
-      'division_id',
-      'batch_id',
-      'subject_ids'
-    ]);
-
-    res.json(users);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
 export const login = async (req, res) => {
-  const { email, password } = req.body;
-
   try {
+    const { email, password } = req.body;
     const user = await Registers.findOne({ email })
       .populate('designation_id', 'name')
       .select('+password');
@@ -335,7 +111,6 @@ export const login = async (req, res) => {
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
-
     if (!isMatch) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
@@ -345,12 +120,9 @@ export const login = async (req, res) => {
       : user.designation_id.name.toLowerCase() === 'student'
         ? 'student'
         : 'admin';
+
     const token = jwt.sign(
-      {
-        adminId: user._id,
-        designation_id: user.designation_id,
-        role: role
-      },
+      { adminId: user._id, designation_id: user.designation_id, role },
       process.env.JWT_SECRET,
       { expiresIn: "6h" }
     );
@@ -364,10 +136,31 @@ export const login = async (req, res) => {
       message: "Login successful"
     });
   } catch (error) {
-    console.error("Error during login:", error);
+    console.error("Login error:", error);
     res.status(500).json({ message: "Server error" });
   }
-}
+};
+
+export const getCurrentUser = async (req, res) => {
+  try {
+    const user = await Registers.findById(req.admin.adminId)
+      .populate('designation_id', 'name')
+      .select('-password');
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    res.json({
+      user,
+      role: req.admin.role,
+      designation: user.designation_id?.name,
+    });
+  } catch (error) {
+    console.error('Get current user error:', error);
+    res.status(500).json({ message: error.message });
+  }
+};
 
 export const changePassword = async (req, res) => {
   try {
@@ -377,30 +170,25 @@ export const changePassword = async (req, res) => {
 
     console.log(`Password change attempt for user ${userId} with role ${userRole}`);
 
-    // Find user by ID and include password field
     const user = await Registers.findById(userId).select('+password');
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    // Verify old password
     const isMatch = await bcrypt.compare(oldPassword, user.password);
     if (!isMatch) {
       return res.status(401).json({ message: 'Current password is incorrect' });
     }
 
-    // Validate new password
     if (!newPassword || newPassword.length < 6 || newPassword.length > 12) {
       return res.status(400).json({
         message: 'New password must be between 6 and 12 characters'
       });
     }
 
-    // Hash new password
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(newPassword, salt);
 
-    // Update password
     user.password = hashedPassword;
     user.metadata = updateDocumentMetadata(req, user.metadata);
     await user.save();
@@ -411,13 +199,214 @@ export const changePassword = async (req, res) => {
       message: 'Password changed successfully',
       userRole: userRole
     });
-
   } catch (error) {
     console.error('Password change error:', error);
-    res.status(500).json({
+    res.status(500).json({ 
       message: 'Error changing password',
       error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
+  }
+};
+
+export const createFaculty = async (req, res) => {
+  try {
+    const {
+      firstName, surName, fullName, email, password,
+      dob, gender, age, motherTongue, bloodGroup,
+      nationality, religion, caste, category,
+      aadharNumber, panNumber, mobileNumber,
+      alternateNumbers, alternateEmails, smsNumbers,
+      permanentAddress, temporaryAddress,
+      department, designation_id
+    } = req.body;
+
+    if (!firstName || !surName || !email || !password || !mobileNumber || !designation_id) {
+      return res.status(400).json({ message: 'Missing required fields' });
+    }
+
+    const existingFaculty = await Registers.findOne({
+      email,
+      is_deleted: false
+    });
+
+    if (existingFaculty) {
+      return res.status(400).json({ message: 'Faculty with this email already exists' });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    const facultyData = {
+      firstName, surName, fullName,
+      email, password: hashedPassword,
+      dob: dob ? new Date(dob) : undefined,
+      gender, age, motherTongue, bloodGroup,
+      nationality: nationality || 'Indian',
+      religion, caste, category,
+      aadharNumber, panNumber, mobileNumber,
+      alternateNumbers: alternateNumbers || [],
+      alternateEmails: alternateEmails || [],
+      smsNumbers: smsNumbers || [mobileNumber],
+      permanentAddress, temporaryAddress,
+      department, designation_id,
+      metadata: initializeMetadata(req),
+      is_disabled: false,
+      is_deleted: false
+    };
+
+    const newFaculty = await Registers.create(facultyData);
+    const faculty = await Registers.findById(newFaculty._id)
+      .populate('designation_id', 'name')
+      .select('-password');
+
+    res.status(201).json(faculty);
+  } catch (error) {
+    console.error('Create faculty error:', error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const getAllFaculty = async (req, res) => {
+  try {
+    const facultyDesignation = await Designation.findOne({
+      name: "Faculty",
+      is_deleted: false
+    });
+
+    if (!facultyDesignation) {
+      return res.status(404).json({ message: 'Faculty designation not found' });
+    }
+
+    const faculty = await Registers.find({
+      designation_id: facultyDesignation._id,
+      is_deleted: false
+    })
+      .populate('designation_id', 'name')
+      .select('-password');
+
+    res.json(faculty);
+  } catch (error) {
+    console.error('Get faculty error:', error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const getFacultyById = async (req, res) => {
+  try {
+    const faculty = await Registers.findOne({
+      _id: req.params.id,
+      is_deleted: false
+    })
+      .populate('designation_id', 'name')
+      .select('-password');
+
+    if (!faculty) {
+      return res.status(404).json({ message: 'Faculty not found' });
+    }
+
+    res.json(faculty);
+  } catch (error) {
+    console.error('Get faculty by ID error:', error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const updateFaculty = async (req, res) => {
+  try {
+    const faculty = await Registers.findById(req.params.id);
+    if (!faculty) {
+      return res.status(404).json({ message: 'Faculty not found' });
+    }
+
+    const updateData = {
+      ...req.body,
+      metadata: updateDocumentMetadata(req, faculty.metadata)
+    };
+
+    // Handle array fields
+    if (updateData.alternateNumbers) {
+      updateData.alternateNumbers = Array.isArray(updateData.alternateNumbers) 
+        ? updateData.alternateNumbers 
+        : [updateData.alternateNumbers];
+    }
+    if (updateData.alternateEmails) {
+      updateData.alternateEmails = Array.isArray(updateData.alternateEmails)
+        ? updateData.alternateEmails
+        : [updateData.alternateEmails];
+    }
+    if (updateData.smsNumbers) {
+      updateData.smsNumbers = Array.isArray(updateData.smsNumbers)
+        ? updateData.smsNumbers
+        : [updateData.smsNumbers];
+    }
+
+    // If password is being updated
+    if (updateData.password) {
+      const salt = await bcrypt.genSalt(10);
+      updateData.password = await bcrypt.hash(updateData.password, salt);
+    }
+
+    const updatedFaculty = await Registers.findByIdAndUpdate(
+      req.params.id,
+      updateData,
+      { new: true }
+    )
+      .populate('designation_id', 'name')
+      .select('-password');
+
+    res.json(updatedFaculty);
+  } catch (error) {
+    console.error('Update faculty error:', error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const deleteFaculty = async (req, res) => {
+  try {
+    const faculty = await Registers.findOne({ _id: req.params.id, is_deleted: false });
+    if (!faculty) {
+      return res.status(404).json({ message: 'Faculty not found' });
+    }
+
+    const updatedMetadata = updateDocumentMetadata(req, faculty.metadata);
+    
+    await Registers.findByIdAndUpdate(req.params.id, {
+      is_deleted: true,
+      is_disabled: true,
+      deletion_date: new Date(),
+      metadata: updatedMetadata
+    });
+
+    res.json({ message: 'Faculty deleted successfully' });
+  } catch (error) {
+    console.error('Delete faculty error:', error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const getFacultyByDesignation = async (req, res) => {
+  try {
+    const { designation } = req.query;
+    const designationDoc = await Designation.findOne({ 
+      name: designation,
+      is_deleted: false 
+    });
+
+    if (!designationDoc) {
+      return res.status(404).json({ message: 'Designation not found' });
+    }
+
+    const faculty = await Registers.find({
+      designation_id: designationDoc._id,
+      is_deleted: false
+    })
+      .populate('designation_id', 'name')
+      .select('-password');
+
+    res.json(faculty);
+  } catch (error) {
+    console.error('Get faculty by designation error:', error);
+    res.status(500).json({ message: error.message });
   }
 };
 
@@ -487,17 +476,14 @@ export const updateEnrollments = async (studentId, subjects, academicDetails, re
       }
     );
 
-    // Then create or reactivate enrollments for current subjects
     const updateEnrollmentDocs = async (subjectsList, type) => {
       for (const subject of subjectsList) {
-        // Find any existing enrollment
         const existing = await SubjectEnrollment.findOne({
           student_id: studentId,
           subject_id: subject.subject_id
         });
 
         if (existing) {
-          // If enrollment exists, reactivate it
           await SubjectEnrollment.findByIdAndUpdate(existing._id, {
             ...academicDetails,
             subject_name: subject.subject_name,
@@ -507,7 +493,6 @@ export const updateEnrollments = async (studentId, subjects, academicDetails, re
             metadata: updateDocumentMetadata(req, existing.metadata)
           });
         } else {
-          // Create new enrollment
           const enrollmentData = {
             student_id: studentId,
             subject_id: subject.subject_id,
@@ -585,7 +570,9 @@ export const registerStudent = async (req, res) => {
         mongoose.Types.ObjectId.isValid(id) ? new mongoose.Types.ObjectId(id) : id
       ),
       password: hashedPassword,
-      metadata: initializeMetadata(req),
+      metadata: {
+        created: createMetadataObject(req.admin.adminId, req.ip || req.connection.remoteAddress, req.headers['user-agent'])
+      },
       is_disabled: false,
       is_deleted: false
     };
@@ -701,38 +688,32 @@ export const updateStudentRegistration = async (req, res) => {
 export const deleteStudentRegistration = async (req, res) => {
   try {
     const { id } = req.params;
-    const student = await Registers.findById(id);
-
+    const student = await Registers.findOne({ _id: id, is_deleted: false });
     if (!student) {
       return res.status(404).json({ message: 'Student not found' });
     }
 
-    const updateData = {
-      is_deleted: true,
-      is_disabled: true,
-      deletion_date: new Date(),
-      metadata: updateDocumentMetadata(req, student.metadata)
-    };
+    const updatedMetadata = updateDocumentMetadata(req, student.metadata);
 
     // Update student record
     await Registers.findByIdAndUpdate(
       id,
-      updateData,
-      { new: true }
-    );
-    await Registers.findByIdAndUpdate(
-      id,
-      updateData,
-      { new: true }
+      {
+        is_deleted: true,
+        is_disabled: true,
+        deletion_date: new Date(),
+        metadata: updatedMetadata
+      }
     );
 
+    // Also update enrollments
     await SubjectEnrollment.updateMany(
       { student_id: id },
       {
         is_deleted: true,
         is_disabled: true,
         deletion_date: new Date(),
-        metadata: updateDocumentMetadata(req, student.metadata)
+        metadata: updateDocumentMetadata(req)
       }
     );
 
@@ -873,6 +854,7 @@ export const handleStudentImport = async (req, res) => {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'application/vnd.ms-excel'
     ];
+    
     if (!allowedTypes.includes(req.file.mimetype)) {
       return res.status(400).json({ message: 'Invalid file type. Please upload an Excel file.' });
     }
@@ -1093,7 +1075,6 @@ export const handleStudentImport = async (req, res) => {
       });
     }
 
-    // Second pass - Process and save valid students
     let processedStudents = [];
 
     for (const row of data) {
@@ -1131,7 +1112,7 @@ export const handleStudentImport = async (req, res) => {
           throw new Error('Invalid branch, year, or division');
         }
 
-        // Create student data with proper IDs
+        // Create student data with proper IDs and simplified metadata
         const studentData = {
           email: rowData.email,
           alternateEmails: rowData.alternateEmails ? rowData.alternateEmails.split(',').map(e => e.trim()) : [],
@@ -1175,7 +1156,13 @@ export const handleStudentImport = async (req, res) => {
           year_id: year._id,
           documentsComplete: rowData.documentsComplete || 'pending',
           remarks: rowData.remarks || '',
-          metadata: initializeMetadata(req),
+          metadata: {
+            created: {
+              date: new Date(),
+              ip: req.ip || req.connection.remoteAddress,
+              browser_name: req.headers['user-agent']
+            }
+          },
           is_disabled: false,
           is_deleted: false
         };
@@ -1213,13 +1200,23 @@ export const handleStudentImport = async (req, res) => {
 
     for (const record of processedStudents) {
       try {
-        // Create student
-        const student = await Registers.create(record.studentData);
+        // Create student with simplified metadata
+        const studentData = {
+          ...record.studentData,
+          metadata: {
+            created: {
+              date: new Date(),
+              ip: req.ip || req.connection.remoteAddress,
+              browser_name: req.headers['user-agent']
+            }
+          }
+        };
+
+        const student = await Registers.create(studentData);
         savedStudents.push(student);
 
-        // Create enrollments with proper academic details
+        // Create enrollments with simplified metadata
         const allSubjects = [...record.subjects.mainSubjects, ...record.subjects.electiveSubjects];
-
         const enrollments = allSubjects.map(subject => ({
           student_id: student._id,
           subject_id: subject._id,
@@ -1228,14 +1225,20 @@ export const handleStudentImport = async (req, res) => {
           compulsion: subject.type === 'main' ? 'required' : 'optional',
           category: subject.type === 'main' ? 'theory' : 'practical',
           ...record.academicDetails,
-          metadata: initializeMetadata(req),
+          metadata: {
+            created: {
+              date: new Date(),
+              ip: req.ip || req.connection.remoteAddress,
+              browser_name: req.headers['user-agent']
+            }
+          },
           is_disabled: false,
           is_deleted: false
         }));
 
         const savedEnrollment = await SubjectEnrollment.insertMany(enrollments);
         savedEnrollments.push(...savedEnrollment);
-
+        results.validRecords++;
       } catch (error) {
         results.errors.push({
           error: `Error saving student: ${error.message}`
@@ -1264,18 +1267,6 @@ export const handleStudentImport = async (req, res) => {
       stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
     });
   }
-};
-
-// Helper function to calculate age
-const calculateAge = (dob) => {
-  const today = new Date();
-  const birthDate = new Date(dob);
-  let age = today.getFullYear() - birthDate.getFullYear();
-  const monthDiff = today.getMonth() - birthDate.getMonth();
-  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-    age--;
-  }
-  return age;
 };
 
 export const searchStudents = async (req, res) => {
@@ -1360,7 +1351,6 @@ export const searchStudents = async (req, res) => {
       currentPage: parseInt(page),
       totalPages: Math.ceil(total / parseInt(limit))
     });
-
   } catch (error) {
     console.error('Error searching students:', error);
     res.status(500).json({

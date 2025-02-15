@@ -252,16 +252,17 @@ export const updateMarks = async (req, res) => {
 
 export const deleteMarks = async (req, res) => {
   try {
-    const mark = await ExamMarks.findById(req.params.id);
+    const mark = await ExamMarks.findOne({ _id: req.params.id, is_deleted: false });
     if (!mark) return res.status(404).json({ message: 'Mark not found' });
-    if (mark.is_deleted) return res.status(400).json({ message: 'Mark is already deleted' });
-
+    
     const { ip, browser_name, user_id } = extractRequestMetadata(req);
-    mark.metadata.last_updated = createMetadataObject(user_id, ip, browser_name);
+    const updatedMetadata = updateDocumentMetadata(req, mark.metadata);
 
     await ExamMarks.findByIdAndUpdate(req.params.id, {
       is_deleted: true,
-      metadata: mark.metadata
+      is_disabled: true,
+      deletion_date: new Date(),
+      metadata: updatedMetadata
     });
 
     res.json({ message: 'Mark deleted successfully' });

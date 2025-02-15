@@ -79,6 +79,7 @@ export const deleteBatch = async (req, res) => {
         
         await Batch.findByIdAndUpdate(req.params.id, {
             is_deleted: true,
+            is_disabled: true,
             deletion_date: new Date(),
             metadata: updatedMetadata
         });
@@ -87,6 +88,6 @@ export const deleteBatch = async (req, res) => {
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
-}
+};
 
 

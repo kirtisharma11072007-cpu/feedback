@@ -236,30 +236,25 @@ export const createFeedback = async (req, res) => {
 
 export const deleteFeedback = async (req, res) => {
     try {
-        const feedback = await Feedback.findById(req.params.id);
+        const feedback = await Feedback.findOne({ _id: req.params.id, is_deleted: false });
         if (!feedback) {
-            return res.status(404).json({ message: "Feedback not found" });
+            return res.status(404).json({ message: 'Feedback not found' });
         }
 
         const updatedMetadata = updateDocumentMetadata(req, feedback.metadata);
+        
+        await Feedback.findByIdAndUpdate(req.params.id, {
+            is_deleted: true,
+            is_disabled: true,
+            deletion_date: new Date(),
+            metadata: updatedMetadata
+        });
 
-        const updatedFeedback = await Feedback.findByIdAndUpdate(
-            req.params.id,
-            {
-                is_deleted: true,
-                is_disabled: true,
-                deletion_date: new Date(),
-                metadata: updatedMetadata
-            },
-            { new: true }
-        );
-
-        res.status(200).json({ message: "Feedback disabled successfully" });
-    } catch (error) {
-        console.error("Error disabling feedback:", error);
-        res.status(500).json({ message: "Error disabling feedback", error: error.message });
+        res.status(204).send();
+    } catch (err) {
+        res.status(500).json({ error: err.message });
     }
-}
+};
 
 export const getJustifiedFeedback = async (req, res) => {
     try {

@@ -2,7 +2,6 @@ import mongoose from 'mongoose';
 import ConductedClass from '../models/ConductedClass.model.js';
 import Absent from '../models/Absent.model.js';
 import SubjectEnrollment from '../models/SubjectEnrollment.model.js';
-import Register from '../models/Registers.model.js';
 import { initializeMetadata, updateDocumentMetadata } from './metadata.controller.js';
 
 export const createConductedClass = async (req, res) => {
@@ -314,19 +313,22 @@ export const updateConductedClass = async (req, res) => {
 export const deleteConductedClass = async (req, res) => {
     try {
         const { id } = req.params;
-        const conductedClass = await ConductedClass.findById(id);
+        const conductedClass = await ConductedClass.findOne({ _id: id, is_deleted: false });
 
         if (!conductedClass) {
             return res.status(404).json({ message: 'Conducted class not found' });
         }
 
+        const updatedMetadata = updateDocumentMetadata(req, conductedClass.metadata);
+
         await ConductedClass.findByIdAndUpdate(id, {
             is_deleted: true,
             is_disabled: true,
             deletion_date: new Date(),
-            metadata: updateDocumentMetadata(req, conductedClass.metadata)
+            metadata: updatedMetadata
         });
 
+        // Also delete associated absent records
         await Absent.updateMany(
             { conducted_class_id: id },
             {

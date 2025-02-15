@@ -1,4 +1,3 @@
-
 import Subject from "../models/Subject.model.js";
 import { initializeMetadata, updateDocumentMetadata } from './metadata.controller.js';
 
@@ -75,6 +74,7 @@ export const deleteSubject = async (req, res) => {
     
     await Subject.findByIdAndUpdate(req.params.id, {
       is_deleted: true,
+      is_disabled: true,
       deletion_date: new Date(),
       metadata: updatedMetadata
     });

@@ -74,6 +74,7 @@ export const deleteYear = async (req, res) => {
         const updatedMetadata = updateDocumentMetadata(req, year.metadata);
         await Year.findByIdAndUpdate(req.params.id, {
             is_deleted: true,
+            is_disabled: true,
             deletion_date: new Date(),
             metadata: updatedMetadata
         });

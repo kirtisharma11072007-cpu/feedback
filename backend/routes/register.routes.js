@@ -1,5 +1,5 @@
 import express from "express";
-import authenticate from '../middleware/adminOnly.js';
+import authenticate, { adminOnly, facultyAndAdmin } from '../middleware/adminOnly.js';
 import multer from 'multer';
 import { updateDocumentMetadata } from "../controller/metadata.controller.js";
 import { validateStudentRegistration } from '../middleware/validateStudent.js';
@@ -7,15 +7,16 @@ import SubjectEnrollment from '../models/SubjectEnrollment.model.js';
 import Registers from '../models/Registers.model.js';
 import {
   createRegister,
-  createTeacher,
-  getRegisterById,
-  updateRegister,
-  deleteRegister,
+  createFaculty,
   updateStudentSubjects,
-  getByDesignation,
+  getFacultyByDesignation,
   login,
+  getCurrentUser,
   changePassword,
-  getTeachers,
+  getAllFaculty,
+  getFacultyById,
+  updateFaculty,
+  deleteFaculty,
   registerStudent,
   getAllStudents,
   getStudentById,
@@ -27,6 +28,7 @@ import {
 
 const router = express.Router();
 
+// Multer configuration
 const storage = multer.memoryStorage();
 const upload = multer({
   storage: storage,
@@ -43,12 +45,20 @@ const upload = multer({
   }
 });
 
-
+// Auth routes
 router.post("/login", login);
-router.post("/students", createRegister);
-router.get("/teachers", getTeachers);
-router.get('/by-designation', getByDesignation);
+router.post("/auth/change-password", authenticate, changePassword);
+router.get("/auth/me", authenticate, getCurrentUser);
 
+// Faculty management routes
+router.post("/faculty", authenticate, adminOnly, createFaculty);
+router.get("/faculty", authenticate, facultyAndAdmin, getAllFaculty);
+router.get("/faculty/:id", authenticate, facultyAndAdmin, getFacultyById);
+router.put("/faculty/:id", authenticate, adminOnly, updateFaculty);
+router.delete("/faculty/:id", authenticate, adminOnly, deleteFaculty);
+router.get("/faculty/by-designation", authenticate, facultyAndAdmin, getFacultyByDesignation);
+
+// Existing student routes - keeping as is
 router.get("/students", authenticate, getAllStudents);
 router.get("/students/:id", authenticate, getStudentById);
 router.put("/students/:id", authenticate, validateStudentRegistration, updateStudent);
@@ -126,23 +136,6 @@ router.put("/student-registration/:id", authenticate, async (req, res) => {
     });
   }
 });
-router.post("/auth/change-password", authenticate, changePassword);
-router.get("/auth/me", authenticate, async (req, res) => {
-  try {
-    const user = await Registers.findById(req.admin.adminId)
-      .populate('designation_id', 'name')
-      .select('-password');
-
-    res.json({
-      adminId: user._id,
-      role: req.admin.role,
-      designation: user.designation_id?.name,
-      email: user.email
-    });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-});
 router.get("/student-registration/search", authenticate, searchStudents);
 router.post("/student-registration/import",
   authenticate,
@@ -174,12 +167,5 @@ router.get('/students/:id/enrollments', authenticate, async (req, res) => {
     });
   }
 });
-
-
-
-router.post("/teachers", authenticate, createTeacher);
-router.get("/teachers/:id", authenticate, getRegisterById);
-router.put("/teachers/:id", authenticate, updateRegister);
-router.delete("/teachers/:id", authenticate, deleteRegister);
 
 export default router;

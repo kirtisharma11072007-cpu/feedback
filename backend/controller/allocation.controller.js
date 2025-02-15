@@ -325,7 +325,8 @@ export const deleteAllocation = async (req, res) => {
         const updatedMetadata = updateDocumentMetadata(req, allocation.metadata);
 
         await Allocation.findByIdAndUpdate(req.params.id, {
-            is_deleted: true, 
+            is_deleted: true,
+            is_disabled: true,
             deletion_date: new Date(),
             metadata: updatedMetadata
         });

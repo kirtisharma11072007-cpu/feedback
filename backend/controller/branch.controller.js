@@ -75,6 +75,7 @@ export const deleteBranch = async (req, res) => {
         
         await Branch.findByIdAndUpdate(req.params.id, {
             is_deleted: true,
+            is_disabled: true,
             deletion_date: new Date(),
             metadata: updatedMetadata
         });

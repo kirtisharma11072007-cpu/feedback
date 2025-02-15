@@ -3,45 +3,24 @@ import bcrypt from 'bcryptjs';
 import { commonOptionsSchema } from './Metadata.model.js';
 const Schema = mongoose.Schema;
 
-
 const registerSchema = new Schema({
+  // Common fields for all users
   name: { type: String },
   email: { type: String, required: true, unique: true },
   alternateEmails: {
     type: [String],
     default: [],
-    validate: [{
-      validator: function(emails) {
-        return emails.every(email => {
-          return typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-        });
-      },
-      message: 'All alternate emails must be valid email addresses'
-    }]
   },
   password: { type: String },
   designation_id: { type: Schema.Types.ObjectId, ref: 'Designation', required: true },
 
-  // Teacher specific fields
-  dateOfBirth: { type: Date, sparse: true },
-  mobileNumber: { type: String, required: true },
-  department: { type: String, sparse: true },
-  comment: { type: String, sparse: true },
-  subject_ids: [{
-    type: Schema.Types.ObjectId,
-    ref: 'Subject',
-    sparse: true
-  }],
-
+  // Faculty/Admin specific fields
   firstName: { type: String, sparse: true },
   surName: { type: String, sparse: true },
-  fatherName: { type: String, sparse: true },
-  motherName: { type: String, sparse: true },
   fullName: { type: String, sparse: true },
   dob: { type: Date, sparse: true },
   gender: { type: String, sparse: true },
   age: { type: Number, sparse: true },
-  placeOfBirth: { type: String, sparse: true },
   motherTongue: { type: String, sparse: true },
   bloodGroup: { type: String, sparse: true },
   nationality: { type: String, sparse: true },
@@ -50,14 +29,23 @@ const registerSchema = new Schema({
   category: { type: String, sparse: true },
   aadharNumber: { type: String, sparse: true },
   panNumber: { type: String, sparse: true },
+  mobileNumber: { type: String, required: true },
   alternateNumbers: {
     type: [String],
-    default: []
+    default: [],
   },
   smsNumbers: {
     type: [String],
     default: [],
   },
+  permanentAddress: { type: String, sparse: true },
+  temporaryAddress: { type: String, sparse: true },
+  department: { type: String, sparse: true },
+
+  // Student specific fields
+  fatherName: { type: String, sparse: true },
+  motherName: { type: String, sparse: true },
+  placeOfBirth: { type: String, sparse: true },
   fatherNumbers: {
     type: [String],
     default: undefined,
@@ -77,8 +65,6 @@ const registerSchema = new Schema({
   fatherOccupation: { type: String, sparse: true },
   motherOccupation: { type: String, sparse: true },
   familyAnnualIncome: { type: Number, sparse: true },
-  permanentAddress: { type: String, sparse: true },
-  temporaryAddress: { type: String, sparse: true },
   mentor_id: { type: Schema.Types.ObjectId, ref: 'Registers', sparse: true },
   universityRollNumber: { type: String, sparse: true },
   universityAdditionalNumber: { type: String, sparse: true },
@@ -87,6 +73,17 @@ const registerSchema = new Schema({
   branch_id: { type: Schema.Types.ObjectId, ref: 'Branch', sparse: true },
   division_id: { type: Schema.Types.ObjectId, ref: 'Division', sparse: true },
   year_id: { type: Schema.Types.ObjectId, ref: 'Year', sparse: true },
+  subject_ids: {
+    type: [{
+      type: Schema.Types.ObjectId,
+      ref: 'Subject'
+    }],
+    default: undefined,
+    sparse: true,
+    select: function() {
+      return this.designation_id?.name === 'Student';
+    }
+  },
   documentsComplete: { type: String, enum: ['completed', 'pending'], sparse: true },
   remarks: { type: String, sparse: true },
 

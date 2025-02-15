@@ -6,8 +6,7 @@ export const initializeMetadata = (req) => {
   }
   const { ip, browser_name, user_id } = extractRequestMetadata(req);
   return {
-    created: createMetadataObject(user_id, ip, browser_name),
-    last_updated: createMetadataObject(user_id, ip, browser_name)
+    created: createMetadataObject(user_id, ip, browser_name)
   };
 };
 
