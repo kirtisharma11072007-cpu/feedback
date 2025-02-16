@@ -28,6 +28,7 @@ const MarksStatement = React.lazy(() => import('./components/MarksStatement'))
 const StudentNumberUpdate = React.lazy(() => import('./components/StudentNumberUpdate'))
 const StudentNameUpdate = React.lazy(() => import('./components/StudentNameUpdate'))
 const CreateFacultyAdmin = React.lazy(() => import('./components/CreateFacultyAdmin'))
+const ExamMinMax = React.lazy(() => import('./components/ExamMinMax'))
 
 // Base
 const Accordion = React.lazy(() => import('./views/base/accordion/Accordion'))
@@ -112,6 +113,7 @@ const routes = [
   { path: '/studentNo-update', name: 'Student Number Update', element: StudentNumberUpdate },
   { path: '/studentName-update', name: 'Student Name Update', element: StudentNameUpdate },
   { path: '/create-faculty-admin', name: 'Create Faculty/Admin', element: CreateFacultyAdmin },
+  { path: '/exam-minmax', name: 'Exam Min Max', element: ExamMinMax },
   { path: '/base/accordion', name: 'Accordion', element: Accordion },
   { path: '/base/breadcrumbs', name: 'Breadcrumbs', element: Breadcrumbs },
   { path: '/base/cards', name: 'Cards', element: Cards },

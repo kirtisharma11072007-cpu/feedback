@@ -130,6 +130,11 @@ const _nav = () => {
         name: 'Exam',
         to: '/exam',
       },
+      {
+        component: CNavItem,
+        name: 'Exam MinMax',
+        to: '/exam-minmax',
+      },
     ],
   })
 
