@@ -12,6 +12,7 @@ import Division from "../models/Division.model.js";
 import Batch from "../models/Batch.model.js";
 import XLSX from 'xlsx';
 import { updateDocumentMetadata, initializeMetadata } from "./metadata.controller.js";
+import { createMetadataObject, extractRequestMetadata } from '../utils/metadata.utils.js';
 
 export const createRegister = async (req, res) => {
   try {
@@ -363,20 +364,18 @@ export const updateFaculty = async (req, res) => {
 
 export const deleteFaculty = async (req, res) => {
   try {
-    const faculty = await Registers.findOne({ _id: req.params.id, is_deleted: false });
+    const faculty = await Registers.findById(req.params.id);
     if (!faculty) {
       return res.status(404).json({ message: 'Faculty not found' });
     }
 
-    const updatedMetadata = updateDocumentMetadata(req, faculty.metadata);
-    
-    await Registers.findByIdAndUpdate(req.params.id, {
+    const updateData = {
       is_deleted: true,
-      is_disabled: true,
       deletion_date: new Date(),
-      metadata: updatedMetadata
-    });
+      metadata: updateDocumentMetadata(req, faculty.metadata)
+    };
 
+    await Registers.findByIdAndUpdate(req.params.id, updateData);
     res.json({ message: 'Faculty deleted successfully' });
   } catch (error) {
     console.error('Delete faculty error:', error);
@@ -476,14 +475,17 @@ export const updateEnrollments = async (studentId, subjects, academicDetails, re
       }
     );
 
+    // Then create or reactivate enrollments for current subjects
     const updateEnrollmentDocs = async (subjectsList, type) => {
       for (const subject of subjectsList) {
+        // Find any existing enrollment
         const existing = await SubjectEnrollment.findOne({
           student_id: studentId,
           subject_id: subject.subject_id
         });
 
         if (existing) {
+          // If enrollment exists, reactivate it
           await SubjectEnrollment.findByIdAndUpdate(existing._id, {
             ...academicDetails,
             subject_name: subject.subject_name,
@@ -493,6 +495,7 @@ export const updateEnrollments = async (studentId, subjects, academicDetails, re
             metadata: updateDocumentMetadata(req, existing.metadata)
           });
         } else {
+          // Create new enrollment
           const enrollmentData = {
             student_id: studentId,
             subject_id: subject.subject_id,
@@ -570,9 +573,7 @@ export const registerStudent = async (req, res) => {
         mongoose.Types.ObjectId.isValid(id) ? new mongoose.Types.ObjectId(id) : id
       ),
       password: hashedPassword,
-      metadata: {
-        created: createMetadataObject(req.admin.adminId, req.ip || req.connection.remoteAddress, req.headers['user-agent'])
-      },
+      metadata: initializeMetadata(req),
       is_disabled: false,
       is_deleted: false
     };
@@ -688,32 +689,38 @@ export const updateStudentRegistration = async (req, res) => {
 export const deleteStudentRegistration = async (req, res) => {
   try {
     const { id } = req.params;
-    const student = await Registers.findOne({ _id: id, is_deleted: false });
+    const student = await Registers.findById(id);
+
     if (!student) {
       return res.status(404).json({ message: 'Student not found' });
     }
 
-    const updatedMetadata = updateDocumentMetadata(req, student.metadata);
+    const updateData = {
+      is_deleted: true,
+      is_disabled: true,
+      deletion_date: new Date(),
+      metadata: updateDocumentMetadata(req, student.metadata)
+    };
 
     // Update student record
     await Registers.findByIdAndUpdate(
       id,
-      {
-        is_deleted: true,
-        is_disabled: true,
-        deletion_date: new Date(),
-        metadata: updatedMetadata
-      }
+      updateData,
+      { new: true }
+    );
+    await Registers.findByIdAndUpdate(
+      id,
+      updateData,
+      { new: true }
     );
 
-    // Also update enrollments
     await SubjectEnrollment.updateMany(
       { student_id: id },
       {
         is_deleted: true,
         is_disabled: true,
         deletion_date: new Date(),
-        metadata: updateDocumentMetadata(req)
+        metadata: updateDocumentMetadata(req, student.metadata)
       }
     );
 
@@ -854,7 +861,6 @@ export const handleStudentImport = async (req, res) => {
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'application/vnd.ms-excel'
     ];
-    
     if (!allowedTypes.includes(req.file.mimetype)) {
       return res.status(400).json({ message: 'Invalid file type. Please upload an Excel file.' });
     }
@@ -1075,6 +1081,7 @@ export const handleStudentImport = async (req, res) => {
       });
     }
 
+    // Second pass - Process and save valid students
     let processedStudents = [];
 
     for (const row of data) {
@@ -1112,7 +1119,7 @@ export const handleStudentImport = async (req, res) => {
           throw new Error('Invalid branch, year, or division');
         }
 
-        // Create student data with proper IDs and simplified metadata
+        // Create student data with proper IDs
         const studentData = {
           email: rowData.email,
           alternateEmails: rowData.alternateEmails ? rowData.alternateEmails.split(',').map(e => e.trim()) : [],
@@ -1156,13 +1163,7 @@ export const handleStudentImport = async (req, res) => {
           year_id: year._id,
           documentsComplete: rowData.documentsComplete || 'pending',
           remarks: rowData.remarks || '',
-          metadata: {
-            created: {
-              date: new Date(),
-              ip: req.ip || req.connection.remoteAddress,
-              browser_name: req.headers['user-agent']
-            }
-          },
+          metadata: initializeMetadata(req),
           is_disabled: false,
           is_deleted: false
         };
@@ -1200,23 +1201,13 @@ export const handleStudentImport = async (req, res) => {
 
     for (const record of processedStudents) {
       try {
-        // Create student with simplified metadata
-        const studentData = {
-          ...record.studentData,
-          metadata: {
-            created: {
-              date: new Date(),
-              ip: req.ip || req.connection.remoteAddress,
-              browser_name: req.headers['user-agent']
-            }
-          }
-        };
-
-        const student = await Registers.create(studentData);
+        // Create student
+        const student = await Registers.create(record.studentData);
         savedStudents.push(student);
 
-        // Create enrollments with simplified metadata
+        // Create enrollments with proper academic details
         const allSubjects = [...record.subjects.mainSubjects, ...record.subjects.electiveSubjects];
+
         const enrollments = allSubjects.map(subject => ({
           student_id: student._id,
           subject_id: subject._id,
@@ -1225,20 +1216,14 @@ export const handleStudentImport = async (req, res) => {
           compulsion: subject.type === 'main' ? 'required' : 'optional',
           category: subject.type === 'main' ? 'theory' : 'practical',
           ...record.academicDetails,
-          metadata: {
-            created: {
-              date: new Date(),
-              ip: req.ip || req.connection.remoteAddress,
-              browser_name: req.headers['user-agent']
-            }
-          },
+          metadata: initializeMetadata(req),
           is_disabled: false,
           is_deleted: false
         }));
 
         const savedEnrollment = await SubjectEnrollment.insertMany(enrollments);
         savedEnrollments.push(...savedEnrollment);
-        results.validRecords++;
+
       } catch (error) {
         results.errors.push({
           error: `Error saving student: ${error.message}`
@@ -1267,6 +1252,18 @@ export const handleStudentImport = async (req, res) => {
       stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
     });
   }
+};
+
+// Helper function to calculate age
+const calculateAge = (dob) => {
+  const today = new Date();
+  const birthDate = new Date(dob);
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const monthDiff = today.getMonth() - birthDate.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+    age--;
+  }
+  return age;
 };
 
 export const searchStudents = async (req, res) => {
@@ -1351,6 +1348,7 @@ export const searchStudents = async (req, res) => {
       currentPage: parseInt(page),
       totalPages: Math.ceil(total / parseInt(limit))
     });
+
   } catch (error) {
     console.error('Error searching students:', error);
     res.status(500).json({
