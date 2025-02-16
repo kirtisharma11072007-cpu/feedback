@@ -1424,13 +1424,14 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
             <div className="col-md-4">
               <CFormLabel>Assign Mentor</CFormLabel>
               <CFormSelect
+                name="mentor_id"
                 value={editData.mentor_id}
                 onChange={(e) => setEditData((prev) => ({ ...prev, mentor_id: e.target.value }))}
               >
                 <option value="">Select Mentor</option>
                 {mentors.map((mentor) => (
                   <option key={mentor._id} value={mentor._id}>
-                    {mentor.name}
+                    {mentor.fullName || `${mentor.firstName} ${mentor.surName}`.trim()}
                   </option>
                 ))}
               </CFormSelect>

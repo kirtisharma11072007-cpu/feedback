@@ -105,7 +105,7 @@ const AllocationForm = () => {
           subjects: subjectRes.data.map((item) => ({ value: item._id, label: item.name })),
           faculties: teacherRes.data.map((item) => ({
             value: item._id,
-            label: item.name || `${item.firstName} ${item.lastName}`.trim()
+            label: item.fullName || `${item.firstName} ${item.surName}`.trim(),
           })),
           batches: batchRes.data.map((item) => ({ value: item._id, label: item.name })),
           divisions: divisionRes.data.map((item) => ({ value: item._id, label: item.name })),
@@ -628,7 +628,7 @@ const AllocationForm = () => {
                   <option value="">Select Faculty</option>
                   {options.faculties.map((faculty) => (
                     <option key={faculty.value} value={faculty.value}>
-                      {faculty.label}
+                      {faculty.fullName || `${faculty.firstName} ${faculty.surName}`.trim()}
                     </option>
                   ))}
                 </CFormSelect>

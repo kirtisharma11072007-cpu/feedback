@@ -132,7 +132,10 @@ const AllocationTable = () => {
       setOptions({
         branches: branchRes.data.map((item) => ({ value: item._id, label: item.name })),
         subjects: subjectRes.data.map((item) => ({ value: item._id, label: item.name })),
-        faculties: teacherRes.data.map((item) => ({ value: item._id, label: item.name })),
+        faculties: teacherRes.data.map((item) => ({
+          value: item._id,
+          label: item.fullName || `${item.firstName} ${item.surName}`.trim(),
+        })),
         batches: batchRes.data.map((item) => ({ value: item._id, label: item.name })),
         divisions: divisionRes.data.map((item) => ({ value: item._id, label: item.name })),
         years: yearRes.data.map((item) => ({ value: item._id, label: item.name })),

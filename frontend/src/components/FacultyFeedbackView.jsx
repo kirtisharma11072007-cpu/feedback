@@ -75,7 +75,7 @@ const FacultyFeedbackView = () => {
 
         const [facultyRes, branchRes, subjectRes, divisionRes, yearRes, batchRes] =
           await Promise.all([
-            axios.get('/api/teachers', headers),
+            axios.get('/api/faculty', headers),
             axios.get('/api/branches', headers),
             axios.get('/api/subjects', headers),
             axios.get('/api/divisions', headers),
@@ -85,7 +85,7 @@ const FacultyFeedbackView = () => {
 
         // Validate responses
         const responses = [facultyRes, branchRes, subjectRes, divisionRes, yearRes, batchRes]
-        responses.forEach(res => {
+        responses.forEach((res) => {
           if (!res.data) {
             throw new Error('Invalid response received from server')
           }
@@ -182,17 +182,14 @@ const FacultyFeedbackView = () => {
       setLoading(true)
       const headers = getAuthHeaders()
       const params = new URLSearchParams(filterData)
-      const response = await axios.get(
-        `/api/feedbacks/statistics?${params}`,
-        headers
-      )
+      const response = await axios.get(`/api/feedbacks/statistics?${params}`, headers)
 
       if (!response.data) {
         throw new Error('No data received from server')
       }
 
       const names = {
-        faculty: options.facultyList.find((f) => f._id === filterData.facultyName)?.name,
+        faculty: options.facultyList.find((f) => f._id === filterData.facultyName)?.fullName || 'All Faculty',
         branch: options.branches.find((b) => b._id === filterData.branch)?.name,
         subject: options.subjects.find((s) => s._id === filterData.subject)?.name,
         division: options.divisions.find((d) => d._id === filterData.division)?.name,
@@ -285,7 +282,7 @@ const FacultyFeedbackView = () => {
           <option value="">Select Faculty</option>
           {options.facultyList.map((faculty) => (
             <option key={faculty._id} value={faculty._id}>
-              {faculty.name}
+              {faculty.fullName || `${faculty.firstName} ${faculty.surName}`.trim()}
             </option>
           ))}
         </CFormSelect>

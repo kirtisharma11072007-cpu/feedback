@@ -247,7 +247,7 @@ const FeedbackForm = () => {
                             <div className="badge bg-secondary mb-1">
                               {teacherIndex + 1 === 1 ? '1st' : '2nd'} Faculty
                             </div>
-                            <small className="d-block text-muted">{teacher.name}</small>
+                            <small className="d-block text-muted">{teacher.fullName || teacher.name}</small>
                           </th>
                         ))
                       },

@@ -378,7 +378,7 @@ const CreateAttendence = () => {
                 <strong>Subject:</strong> {selectedAllocationDetails.subject_name}
               </div>
               <div className="col-md-3">
-                <strong>Faculty:</strong> {selectedAllocationDetails.register_ids?.name}
+                <strong>Faculty:</strong> {selectedAllocationDetails.register_ids?.fullName || selectedAllocationDetails.register_ids?.name}
               </div>
               <div className="col-md-3">
                 <strong>Time:</strong> {formatTime(selectedAllocationDetails.startTime)} -{' '}

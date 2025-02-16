@@ -698,7 +698,7 @@ const CreateFacultyAdmin = () => {
               {facultyList.map((faculty) => (
                 <CTableRow key={faculty._id}>
                   <CTableDataCell>{faculty.designation_id?.name}</CTableDataCell>
-                  <CTableDataCell>{faculty.fullName}</CTableDataCell>
+                  <CTableDataCell>{faculty.fullName || `${faculty.firstName} ${faculty.surName}`.trim()}</CTableDataCell>
                   <CTableDataCell>{faculty.email}</CTableDataCell>
                   <CTableDataCell>
                     <div className="d-flex gap-2">
@@ -739,7 +739,7 @@ const CreateFacultyAdmin = () => {
                 <strong>Surname:</strong> {viewModal.faculty.surName}
               </div>
               <div className="col-md-4">
-                <strong>Full Name:</strong> {viewModal.faculty.fullName}
+                <strong>Full Name:</strong> {viewModal.faculty.fullName || `${viewModal.faculty.firstName} ${viewModal.faculty.surName}`.trim()}
               </div>
               <div className="col-md-4">
                 <strong>Date of Birth:</strong> {new Date(viewModal.faculty.dob).toLocaleDateString()}

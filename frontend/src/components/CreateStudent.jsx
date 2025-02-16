@@ -1162,7 +1162,7 @@ const CreateStudent = () => {
                 onChange={(selected) => handleInputChange('mentor_id', selected?.value || '')}
                 options={mentors.map(mentor => ({
                   value: mentor._id,
-                  label: mentor.fullName // Use just the firstName as requested
+                  label: mentor.fullName || `${mentor.firstName} ${mentor.surName}`.trim()
                 }))}
                 isClearable
                 isSearchable

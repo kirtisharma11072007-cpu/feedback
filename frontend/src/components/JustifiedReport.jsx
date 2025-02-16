@@ -73,7 +73,7 @@ const FacultyFeedbackView = () => {
 
         const [facultyRes, branchRes, subjectRes, divisionRes, yearRes, batchRes] =
           await Promise.all([
-            axios.get('/api/teachers', headers),
+            axios.get('/api/faculty', headers),
             axios.get('/api/branches', headers),
             axios.get('/api/subjects', headers),
             axios.get('/api/divisions', headers),
@@ -290,7 +290,7 @@ const FacultyFeedbackView = () => {
                 <option value="">Select Faculty</option>
                 {options.facultyList.map((faculty) => (
                   <option key={faculty._id} value={faculty._id}>
-                    {faculty.name}
+                    {faculty.fullName}
                   </option>
                 ))}
               </CFormSelect>
@@ -422,7 +422,7 @@ const FacultyFeedbackView = () => {
                         <td style={{ width: '150px' }}>
                           <strong>Name of Faculty</strong>
                         </td>
-                        <td>{feedbackData.facultyName}</td>
+                        <td>{feedbackData.facultyName || feedbackData.faculty}</td>
                       </tr>
                       <tr>
                         <td>
