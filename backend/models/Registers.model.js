@@ -97,15 +97,18 @@ registerSchema.index({ designation_id: 1 });
 
 registerSchema.pre('save', async function(next) {
   try {
+    // Hash password for all users if it's modified and not already hashed
     if (this.isModified('password') && this.password && !this.password.startsWith('$2a$')) {
       const salt = await bcrypt.genSalt(10);
       this.password = await bcrypt.hash(this.password, salt);
-      console.log('Password hashing in pre-save:', {
-        password: this.password,
+      console.log('Password hashing in pre-save for user:', {
+        email: this.email,
+        passwordHashed: true,
         prefix: this.password.substring(0, 4)
       });
     }
 
+    // Student validation check
     const designation = await mongoose.model('Designation').findById(this.designation_id);
     if (designation && designation.name.toLowerCase() === 'student') {
       const hasRollNumber = this.rollNumber && this.rollNumber.toString().trim();

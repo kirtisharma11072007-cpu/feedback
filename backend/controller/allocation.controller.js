@@ -135,7 +135,7 @@ export const getAllocations = async (req, res) => {
             query.register_ids = userId;
         } else if (userRole === 'student') {
             try {
-                const student = await Registers.findById(userId) // Use Registers instead of Register
+                const student = await Registers.findById(userId)
                     .populate('branch_id')
                     .populate('year_id')
                     .populate('division_id')
@@ -146,7 +146,6 @@ export const getAllocations = async (req, res) => {
                     return res.status(404).json({ message: 'Student not found' });
                 }
 
-                // Filter allocations based on student's academic details
                 query = {
                     ...query,
                     branch_id: student.branch_id?._id,
@@ -154,10 +153,9 @@ export const getAllocations = async (req, res) => {
                     division_id: student.division_id?._id,
                 };
 
-                // Handle batch and theory/practical allocations
                 if (student.batch_id) {
                     query.$or = [
-                        { category: 'Theory' },  // Show all theory classes
+                        { category: 'Theory' },
                         { 
                             $and: [
                                 { category: 'Practical' },
@@ -173,10 +171,9 @@ export const getAllocations = async (req, res) => {
                     ];
                 }
 
-                // Handle null values in student data
                 if (!query.branch_id || !query.year_id || !query.division_id) {
                     console.warn('Student missing required academic details:', userId);
-                    return res.status(200).json([]); // Return empty array if missing data
+                    return res.status(200).json([]); 
                 }
             } catch (error) {
                 console.error('Error finding student:', error);
@@ -198,20 +195,34 @@ export const getAllocations = async (req, res) => {
         const allocations = await Allocation.find(query)
             .populate('branch_id', 'name')
             .populate('subject_id', 'name')
-            .populate('register_ids', 'name')
+            .populate('register_ids', 'firstName surName fullName name')
             .populate('batch_id', 'name')
             .populate('division_id', 'name')
             .populate('year_id', 'name')
             .lean();
 
-        const validAllocations = allocations.filter(allocation => 
-            allocation.branch_id && 
-            allocation.year_id && 
-            allocation.division_id && 
-            allocation.register_ids
-        );
+        // Process faculty names consistently
+        const processedAllocations = allocations.map(allocation => {
+            const faculty = allocation.register_ids;
+            let facultyName = '-';
+            
+            if (faculty) {
+                if (faculty.fullName) {
+                    facultyName = faculty.fullName;
+                } else if (faculty.firstName || faculty.surName) {
+                    facultyName = `${faculty.firstName || ''} ${faculty.surName || ''}`.trim();
+                } else if (faculty.name) {
+                    facultyName = faculty.name;
+                }
+            }
 
-        res.status(200).json(validAllocations);
+            return {
+                ...allocation,
+                register_ids: { ...faculty, displayName: facultyName }
+            };
+        });
+
+        res.status(200).json(processedAllocations);
     } catch (err) {
         console.error('Error in getAllocations:', err);
         res.status(500).json({

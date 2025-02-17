@@ -168,7 +168,7 @@ export const getMarkById = async (req, res) => {
 export const updateMarks = async (req, res) => {
   try {
     const { ip, browser_name, user_id } = extractRequestMetadata(req);
-    const { examcategory, branch, year, division, subject, students } = req.body;
+    const { examcategory, branch, year, division, subject, subject_code, faculty_ids, students } = req.body;
 
     // Validate required fields
     if (!examcategory || !branch || !year || !division || !subject || !students || !Array.isArray(students)) {
@@ -186,11 +186,50 @@ export const updateMarks = async (req, res) => {
         is_deleted: false
       });
 
+      // If no existing mark is found, create a new one
       if (!existingMark) {
-        throw new Error(`No marks found for student ${student.student_id}`);
+        const marksData = {
+          theory: {
+            marks: student.theory.isAbsent ? 0 : (student.theory.marks || 0),
+            isAbsent: student.theory.isAbsent || false
+          },
+          practical: {
+            marks: student.practical.isAbsent ? 0 : (student.practical.marks || 0),
+            isAbsent: student.practical.isAbsent || false
+          },
+          assignment: {
+            marks: student.assignment.isAbsent ? 0 : (student.assignment.marks || 0),
+            isAbsent: student.assignment.isAbsent || false
+          }
+        };
+
+        const totalMarks = calculateTotalMarks(marksData);
+        const result = determineResult(marksData, totalMarks);
+
+        const newMarksDoc = {
+          examcategory,
+          branch,
+          year,
+          division,
+          subject,
+          subject_code,
+          faculty_ids,
+          student_id: student.student_id,
+          ...marksData,
+          total_marks: totalMarks,
+          result: result,
+          status: 'Draft',
+          is_deleted: false,
+          is_disabled: false,
+          metadata: {
+            created: createMetadataObject(user_id, ip, browser_name)
+          }
+        };
+
+        return ExamMarks.create(newMarksDoc);
       }
 
-      // Only update changed fields
+      // If marks exist, update only changed fields
       const updateFields = {};
 
       if (student.changedFields?.theory) {
@@ -327,6 +366,7 @@ export const getSubjectsWithFaculty = async (req, res) => {
           return;
         }
 
+        // Improved allocation query with proper faculty population
         const allocations = await Allocation.find({
           subject_id: enrollment.subject_id._id,
           branch_id: branch,
@@ -334,32 +374,53 @@ export const getSubjectsWithFaculty = async (req, res) => {
           division_id: division,
           is_deleted: false
         })
-          .populate('register_ids', 'name')
-          .lean();
+        .populate({
+          path: 'register_ids',
+          select: 'firstName surName',
+          match: { is_deleted: false }
+        })
+        .lean();
 
-        const facultyInfo = allocations.reduce((acc, allocation) => {
+        // Improved faculty name handling
+        const facultyNames = allocations.reduce((names, allocation) => {
           if (allocation.register_ids) {
-            const faculty = Array.isArray(allocation.register_ids)
-              ? allocation.register_ids
+            const facultyList = Array.isArray(allocation.register_ids) 
+              ? allocation.register_ids 
               : [allocation.register_ids];
-            faculty.forEach(f => {
-              if (f && f._id && f.name) {
-                acc.set(f._id.toString(), f.name);
+
+            facultyList.forEach(faculty => {
+              if (faculty && faculty.firstName && faculty.surName) {
+                const fullName = `${faculty.firstName} ${faculty.surName}`.trim();
+                if (!names.includes(fullName)) {
+                  names.push(fullName);
+                }
               }
             });
           }
-          return acc;
-        }, new Map());
+          return names;
+        }, []);
 
-        const facultyNames = Array.from(facultyInfo.values());
-        const facultyIds = Array.from(facultyInfo.keys()).map(id => new mongoose.Types.ObjectId(id));
+        const facultyIds = allocations.reduce((ids, allocation) => {
+          if (allocation.register_ids) {
+            const facultyList = Array.isArray(allocation.register_ids)
+              ? allocation.register_ids
+              : [allocation.register_ids];
+            
+            facultyList.forEach(faculty => {
+              if (faculty && faculty._id) {
+                ids.push(new mongoose.Types.ObjectId(faculty._id));
+              }
+            });
+          }
+          return ids;
+        }, []);
 
         subjectMap.set(subjectId, {
           _id: enrollment.subject_id._id,
           name: enrollment.subject_id.name,
           subject_code: enrollment.subject_id.subject_code || '',
           category: enrollment.subject_id.category,
-          facultyNames: facultyNames.join(', ') || 'Not Assigned',
+          facultyNames: facultyNames.length > 0 ? facultyNames.join(', ') : 'Not Assigned',
           facultyIds: facultyIds,
           hasMarks: marksData.some(id => id.toString() === enrollment.subject_id._id.toString())
         });
@@ -367,8 +428,13 @@ export const getSubjectsWithFaculty = async (req, res) => {
     );
 
     const subjectsWithFaculty = Array.from(subjectMap.values());
+    
+    // Sort subjects by subject code
+    const sortedSubjects = subjectsWithFaculty.sort((a, b) => 
+      (a.subject_code || '').localeCompare(b.subject_code || '')
+    );
 
-    res.json(subjectsWithFaculty);
+    res.json(sortedSubjects);
   } catch (error) {
     console.error('Error fetching subjects with faculty:', error);
     res.status(500).json({

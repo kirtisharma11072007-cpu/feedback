@@ -103,6 +103,8 @@ export const updateStudentSubjects = async (req, res) => {
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
+    console.log('Login attempt:', { email, hasPassword: !!password });
+    
     const user = await Registers.findOne({ email })
       .populate('designation_id', 'name')
       .select('+password');
@@ -111,8 +113,18 @@ export const login = async (req, res) => {
       return res.status(404).json({ message: "User not found" });
     }
 
+    console.log('Found user:', { 
+      email: user.email,
+      hasHashedPassword: user.password?.startsWith('$2a$'),
+      designation: user.designation_id?.name
+    });
+
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
+      console.log('Password mismatch for:', {
+        email: user.email,
+        designation: user.designation_id?.name
+      });
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
@@ -234,12 +246,10 @@ export const createFaculty = async (req, res) => {
       return res.status(400).json({ message: 'Faculty with this email already exists' });
     }
 
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
-
+    // Create the faculty with raw password, let the pre-save middleware handle hashing
     const facultyData = {
       firstName, surName, fullName,
-      email, password: hashedPassword,
+      email, password, // The pre-save middleware will hash this
       dob: dob ? new Date(dob) : undefined,
       gender, age, motherTongue, bloodGroup,
       nationality: nationality || 'Indian',
@@ -256,6 +266,15 @@ export const createFaculty = async (req, res) => {
     };
 
     const newFaculty = await Registers.create(facultyData);
+    
+    // Verify the password was hashed
+    console.log('Faculty creation password check:', {
+      email: newFaculty.email,
+      hashedPassword: newFaculty.password.startsWith('$2a$'),
+      passwordPrefix: newFaculty.password.substring(0, 4)
+    });
+
+    // Return response without password
     const faculty = await Registers.findById(newFaculty._id)
       .populate('designation_id', 'name')
       .select('-password');
@@ -1363,78 +1382,86 @@ export const updateStudentNumbers = async (req, res) => {
     const { id } = req.params;
     const { rollNumber, universityRollNumber, universityAdditionalNumber, changedFields } = req.body;
 
-    // For individual student updates
     const student = await Registers.findById(id);
     if (!student) {
       return res.status(404).json({ message: 'Student not found' });
     }
 
-    // Only process fields that have actually changed
     const updateData = {
       metadata: updateDocumentMetadata(req, student.metadata)
     };
 
     let hasChanges = false;
 
+    // Only update fields that are marked as changed in changedFields
     if (changedFields) {
-      // Validate and handle roll number changes
-      if (changedFields.rollNumber && rollNumber !== student.rollNumber) {
-        if (!Number.isInteger(Number(rollNumber)) || Number(rollNumber) < 0) {
-          return res.status(400).json({
-            message: 'Roll number must be a positive integer'
+      if (changedFields.rollNumber) {
+        // Validate roll number if it's being changed
+        if (rollNumber !== student.rollNumber) {
+          // Check for roll number uniqueness
+          const existingStudent = await Registers.findOne({
+            _id: { $ne: id },
+            rollNumber,
+            is_deleted: false
           });
-        }
 
-        // Check for roll number uniqueness
+          if (existingStudent) {
+            return res.status(400).json({
+              message: `Roll number ${rollNumber} is already assigned to another student`
+            });
+          }
+          updateData.rollNumber = rollNumber;
+          hasChanges = true;
+        }
+      }
+
+      if (changedFields.universityRollNumber && universityRollNumber !== student.universityRollNumber) {
+        // Check for university roll number uniqueness
         const existingStudent = await Registers.findOne({
           _id: { $ne: id },
-          rollNumber,
+          universityRollNumber,
           is_deleted: false
         });
 
         if (existingStudent) {
           return res.status(400).json({
-            message: `Roll number ${rollNumber} is already assigned to another student`
+            message: `University roll number ${universityRollNumber} is already assigned to another student`
           });
         }
-        updateData.rollNumber = rollNumber;
-        hasChanges = true;
-      }
-
-      // Handle university roll number changes
-      if (changedFields.universityRollNumber && universityRollNumber !== student.universityRollNumber) {
         updateData.universityRollNumber = universityRollNumber;
         hasChanges = true;
       }
 
-      // Handle university additional number changes
       if (changedFields.universityAdditionalNumber && universityAdditionalNumber !== student.universityAdditionalNumber) {
         updateData.universityAdditionalNumber = universityAdditionalNumber;
         hasChanges = true;
       }
     }
 
-    // Only update if there are actual changes
-    if (hasChanges) {
-      const updatedStudent = await Registers.findByIdAndUpdate(
-        id,
-        updateData,
-        { new: true }
-      ).select('-password');
-
-      res.json({
-        message: 'Student numbers updated successfully',
-        student: updatedStudent,
-        changedFields
-      });
-    } else {
-      // Return current data if no changes
-      res.json({
+    if (!hasChanges) {
+      return res.json({
         message: 'No changes detected',
         student,
         changedFields: {}
       });
     }
+
+    const updatedStudent = await Registers.findByIdAndUpdate(
+      id,
+      updateData,
+      { new: true }
+    ).select('-password')
+      .populate('branch_id', 'name')
+      .populate('year_id', 'name')
+      .populate('division_id', 'name')
+      .populate('batch_id', 'name');
+
+    return res.json({
+      message: 'Student numbers updated successfully',
+      student: updatedStudent,
+      changedFields
+    });
+
   } catch (error) {
     console.error('Error updating student numbers:', error);
     res.status(500).json({
