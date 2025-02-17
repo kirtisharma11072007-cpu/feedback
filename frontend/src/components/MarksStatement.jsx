@@ -184,27 +184,27 @@ const MarksStatement = () => {
         division: formData.division,
         examCategory: formData.examCategory,
         page: pageNumber,
-        limit: 1,
       },
       headers: headers.headers,
     })
 
-    setTotalPages(response.data.totalPages)
-
-    // Since we're getting one student at a time
-    const student = response.data.students[0]
-    const details = await fetchStudentDetails(student.rollNumber)
-    const studentWithDetails = {
-      ...student,
-      universityRollNumber: details?.universityRollNumber || 'Not Available',
-      fatherName: details?.fatherName || 'Not Available',
-      motherName: details?.motherName || 'Not Available',
-      studentName: details?.name || student.studentName,
-    }
+    // Get details for all students in parallel
+    const studentsWithDetails = await Promise.all(
+      response.data.students.map(async (student) => {
+        const details = await fetchStudentDetails(student.rollNumber)
+        return {
+          ...student,
+          universityRollNumber: details?.universityRollNumber || 'Not Available',
+          fatherName: details?.fatherName || 'Not Available',
+          motherName: details?.motherName || 'Not Available',
+          studentName: details?.name || student.studentName,
+        }
+      })
+    )
 
     setMarksData({
       ...response.data,
-      students: [studentWithDetails],
+      students: studentsWithDetails,
     })
   }
 

@@ -453,7 +453,6 @@ const CreateMarks = () => {
         students: studentsData,
       }
 
-      // Determine if creating new or updating existing marks
       if (selectedSubject.hasMarks) {
         await axios.put('/api/marks', payload) // Use PUT for updates
         toast.success('Marks updated successfully')

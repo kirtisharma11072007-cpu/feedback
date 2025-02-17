@@ -197,17 +197,16 @@ const StudentNumberUpdate = () => {
         })
 
         const totalStudents = response.data.students
+        console.log(
+          `Generating numbers for ${totalStudents.length} students starting from ${start}`,
+        )
+
         const updatedStudents = totalStudents.map((student, index) => {
-          const existingStudent = students.find((s) => s._id === student._id)
+          const newRollNumber = (start + index).toString().padStart(2, '0')
+          console.log(`Student ${student._id}: New roll number ${newRollNumber}`)
           return {
             ...student,
-            rollNumber: (start + index).toString(),
-            universityRollNumber: changedFields[student._id]?.universityRollNumber
-              ? existingStudent?.universityRollNumber
-              : student.universityRollNumber || '',
-            universityAdditionalNumber: changedFields[student._id]?.universityAdditionalNumber
-              ? existingStudent?.universityAdditionalNumber
-              : student.universityAdditionalNumber || '',
+            rollNumber: newRollNumber,
           }
         })
 
@@ -218,6 +217,13 @@ const StudentNumberUpdate = () => {
         setStudents(currentPageStudents)
         setTotalPages(Math.ceil(updatedStudents.length / itemsPerPage))
         sessionStorage.setItem('generatedStudents', JSON.stringify(updatedStudents))
+
+        // Mark all roll numbers as changed
+        const newChangedFields = {}
+        updatedStudents.forEach((student) => {
+          newChangedFields[student._id] = { rollNumber: true }
+        })
+        setChangedFields(newChangedFields)
 
         toast.success('Roll numbers generated for all students. Use pagination to view all.')
       } catch (error) {
@@ -255,12 +261,15 @@ const StudentNumberUpdate = () => {
 
       for (const student of studentsToUpdate) {
         const studentChanges = changedFields[student._id]
-        if (!studentChanges) continue
+        if (!studentChanges) {
+          continue // Skip if no changes for this student
+        }
 
         const updateData = {
           changedFields: {},
         }
 
+        // Check each field that might have changed
         if (studentChanges.rollNumber) {
           updateData.rollNumber = student.rollNumber
           updateData.changedFields.rollNumber = true
@@ -274,7 +283,9 @@ const StudentNumberUpdate = () => {
           updateData.changedFields.universityAdditionalNumber = true
         }
 
-        if (Object.keys(updateData.changedFields).length === 0) continue
+        if (Object.keys(updateData.changedFields).length === 0) {
+          continue // Skip if no actual changes to update
+        }
 
         try {
           const response = await axios.put(
@@ -283,19 +294,16 @@ const StudentNumberUpdate = () => {
           )
 
           if (response.data.student) {
-            const updatedIndex = updatedStudentsList.findIndex((s) => s._id === student._id)
-            if (updatedIndex !== -1) {
-              updatedStudentsList[updatedIndex] = response.data.student
+            const index = updatedStudentsList.findIndex((s) => s._id === student._id)
+            if (index !== -1) {
+              updatedStudentsList[index] = response.data.student
               delete updatedChangedFields[student._id]
             }
             successCount++
           }
         } catch (error) {
-          console.error('Error updating student:', error)
+          console.error(`Error updating student ${student._id}:`, error)
           failCount++
-          toast.error(
-            `Failed to update student ${student.fullName || student.firstName}: ${error.response?.data?.message || 'Unknown error'}`,
-          )
         }
       }
 
@@ -336,11 +344,15 @@ const StudentNumberUpdate = () => {
     const originalStudent = originalStudents.find((s) => s._id === studentId)
     const hasChanged = originalStudent && originalStudent[field] !== value
 
+    console.log(
+      `Field change - Student: ${studentId}, Field: ${field}, Value: ${value}, Changed: ${hasChanged}`,
+    )
+
     setChangedFields((prev) => ({
       ...prev,
       [studentId]: {
         ...prev[studentId],
-        [field]: hasChanged, // Track if the field has changed
+        [field]: hasChanged,
       },
     }))
 

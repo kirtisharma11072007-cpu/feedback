@@ -75,7 +75,6 @@ const AllocationTable = () => {
       setLoading(true)
       setError(null)
 
-      // Get fresh token and role from localStorage
       const token = localStorage.getItem('token')
       const currentUserRole = localStorage.getItem('userRole')
 
@@ -103,7 +102,6 @@ const AllocationTable = () => {
         toast.error('Please login to continue')
         navigate('/login')
       } else {
-        // For students, empty results should not show as an error
         const userRole = localStorage.getItem('userRole')
         if (userRole === 'student' && error.response?.status === 404) {
           setAllocations([])
@@ -248,7 +246,6 @@ const AllocationTable = () => {
         throw new Error('Please select a subject')
       }
 
-      // Convert registers array to single value since backend expects single ID
       const teacherId = Array.isArray(editFormData.registers)
         ? editFormData.registers[0]
         : editFormData.registers
@@ -260,7 +257,7 @@ const AllocationTable = () => {
       const payload = {
         branch_id: editFormData.branch || undefined,
         subject_id: editFormData.subject || undefined,
-        register_ids: teacherId, // Send single teacher ID
+        register_ids: teacherId,
         subject_name: selectedSubject.label,
         category: editFormData.category || 'Theory',
         division_id: editFormData.division || undefined,
@@ -324,11 +321,20 @@ const AllocationTable = () => {
   }
 
   const renderCell = (data) => {
-    if (!data) return ''
-    if (typeof data === 'object' && data._id) {
-      return data.name || ''
+    if (!data) return '-'
+
+    if (typeof data === 'object') {
+      if (data.displayName) return data.displayName
+
+      if (data.fullName) return data.fullName
+      if (data.firstName || data.surName)
+        return `${data.firstName || ''} ${data.surName || ''}`.trim()
+      if (data.name) return data.name
+
+      if (data.name) return data.name
     }
-    return data
+
+    return data.toString() || '-'
   }
 
   const prepareExcelData = () => {
@@ -455,21 +461,17 @@ const AllocationTable = () => {
                   <CTableDataCell>{renderCell(allocation.branch_id)}</CTableDataCell>
                   <CTableDataCell>{renderCell(allocation.subject_name)}</CTableDataCell>
                   <CTableDataCell>{allocation.category || 'Theory'}</CTableDataCell>
-                  <CTableDataCell>
-                    {allocation.register_ids
-                      ? renderCell(allocation.register_ids)
-                      : 'No teacher assigned'}
-                  </CTableDataCell>
+                  <CTableDataCell>{renderCell(allocation.register_ids)}</CTableDataCell>
                   <CTableDataCell>{renderCell(allocation.batch_id)}</CTableDataCell>
                   <CTableDataCell>{renderCell(allocation.division_id)}</CTableDataCell>
                   <CTableDataCell>{renderCell(allocation.year_id)}</CTableDataCell>
-                  <CTableDataCell>{renderCell(allocation.day)}</CTableDataCell>
+                  <CTableDataCell>{allocation.day || '-'}</CTableDataCell>
                   <CTableDataCell>
                     {allocation.startTime && allocation.endTime
                       ? `${allocation.startTime.hours.toString().padStart(2, '0')}:${allocation.startTime.minutes.toString().padStart(2, '0')} - ${allocation.endTime.hours.toString().padStart(2, '0')}:${allocation.endTime.minutes.toString().padStart(2, '0')}`
                       : 'Not set'}
                   </CTableDataCell>
-                  <CTableDataCell>{renderCell(allocation.hall)}</CTableDataCell>
+                  <CTableDataCell>{allocation.hall || '-'}</CTableDataCell>
                   {userRole === 'admin' && (
                     <CTableDataCell>
                       <div className="d-flex gap-2">
@@ -479,12 +481,7 @@ const AllocationTable = () => {
                         <CButton
                           color="danger"
                           size="sm"
-                          onClick={() =>
-                            setDeleteModal({
-                              show: true,
-                              id: allocation._id,
-                            })
-                          }
+                          onClick={() => setDeleteModal({ show: true, id: allocation._id })}
                         >
                           Delete
                         </CButton>

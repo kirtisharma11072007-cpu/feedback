@@ -537,6 +537,15 @@ const StudentDetailsModal = ({ student, onClose }) => {
     isDate: false,
   }
 
+  const getMentorDisplayName = (mentor) => {
+    if (!mentor) return 'Not assigned';
+    // Handle both cases where mentor has fullName or separate firstName/surName
+    const mentorName = mentor.fullName || `${mentor.firstName || ''} ${mentor.surName || ''}`.trim();
+    if (!mentorName) return 'Not assigned';
+    const designation = mentor.designation_id?.name;
+    return designation ? `${mentorName} (${designation})` : mentorName;
+  }
+
   return (
     <CModal visible={true} onClose={onClose} size="xl">
       <CModalHeader closeButton>
@@ -644,14 +653,7 @@ const StudentDetailsModal = ({ student, onClose }) => {
             <DetailField label="Email" value={student.email} />
             <DetailField label="Designation" value={student.designation_id?.name} />
             <DetailField label="Documents Status" value={student.documentsComplete} />
-            <DetailField
-              label="Mentor Faculty"
-              value={
-                student.mentor_id
-                  ? `${student.mentor_id.name}${student.mentor_id.designation_id ? ` (${student.mentor_id.designation_id.name})` : ''}`
-                  : null
-              }
-            />
+            <DetailField label="Mentor Faculty" value={getMentorDisplayName(student.mentor_id)} />
           </SubSection>
 
           {student.remarks && (
@@ -1778,7 +1780,7 @@ const StudentSearch = () => {
       'mentor',
       'universityRollNumber',
       'universityAdditionalNumber',
-      'rollNumber',
+      'rllNumber',
       'branch',
       'year',
       'batch',
