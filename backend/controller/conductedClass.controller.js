@@ -18,7 +18,8 @@ export const createConductedClass = async (req, res) => {
             category,
             presentStudentIds,
             startTime,
-            endTime
+            endTime,
+            proctorNotes // Add this field
         } = req.body;
 
         const enrolledStudents = await SubjectEnrollment.countDocuments({
@@ -59,6 +60,7 @@ export const createConductedClass = async (req, res) => {
             presentPercentage,
             startTime,
             endTime,
+            proctorNotes, // Add proctor notes to the model
             metadata
         });
 
@@ -112,7 +114,7 @@ export const createConductedClass = async (req, res) => {
             .populate('year_id', 'name')
             .populate('division_id', 'name')
             .populate('subject_id', 'name')
-            .populate('faculty_id', 'name')
+            .populate('faculty_id', 'name fullName') // Add fullName to population
             .populate('batch_id', 'name');
 
         res.status(201).json(populatedClass);
@@ -171,7 +173,7 @@ export const getConductedClasses = async (req, res) => {
             .populate('year_id', 'name')
             .populate('division_id', 'name')
             .populate('subject_id', 'name')
-            .populate('faculty_id', 'name')
+            .populate('faculty_id', 'name fullName') // Add fullName to population
             .populate('batch_id', 'name')
             .populate('allocation_id')
             .sort({ date: -1 });
@@ -189,7 +191,7 @@ export const getConductedClasses = async (req, res) => {
 export const updateConductedClass = async (req, res) => {
     try {
         const { id } = req.params;
-        const { presentStudentIds, comments, changedFields } = req.body;
+        const { presentStudentIds, comments, changedFields, proctorNotes } = req.body;
 
         // Fetch current conducted class and validate it exists
         const conductedClass = await ConductedClass.findById(id);
@@ -216,6 +218,18 @@ export const updateConductedClass = async (req, res) => {
             updateData = {
                 presentCount,
                 presentPercentage,
+                metadata: {
+                    ...conductedClass.metadata,
+                    last_updated: initializeMetadata(req)
+                }
+            };
+        }
+
+        // Add proctorNotes to updateData if they exist
+        if (proctorNotes) {
+            updateData = {
+                ...updateData,
+                proctorNotes,
                 metadata: {
                     ...conductedClass.metadata,
                     last_updated: initializeMetadata(req)
@@ -297,7 +311,7 @@ export const updateConductedClass = async (req, res) => {
             .populate('year_id', 'name')
             .populate('division_id', 'name')
             .populate('subject_id', 'name')
-            .populate('faculty_id', 'name')
+            .populate('faculty_id', 'name fullName') // Add fullName to population
             .populate('batch_id', 'name');
 
         res.json(populatedClass);
@@ -388,7 +402,8 @@ export const getAttendanceDetails = async (req, res) => {
 
         res.json({
             present: presentStudents,
-            absent: absentStudents
+            absent: absentStudents,
+            proctorNotes: conductedClass.proctorNotes
         });
 
     } catch (error) {

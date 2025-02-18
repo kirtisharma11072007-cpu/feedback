@@ -27,6 +27,11 @@ const conductedClassSchema = new Schema({
     endTime: {
         hours: { type: Number, min: 0, max: 23, required: true },
         minutes: { type: Number, min: 0, max: 59, required: true }
+    },
+    proctorNotes: {
+        title: { type: String },
+        content: { type: String },
+        assignment: { type: String }
     }
 });
 

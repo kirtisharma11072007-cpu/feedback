@@ -67,10 +67,22 @@ export const getAllocationsBySearchCriteria = async (req, res) => {
             .populate('division_id', 'name')
             .populate('batch_id', 'name')
             .populate('subject_id', 'name')
-            .populate('register_ids', 'name');
+            .populate('register_ids', 'firstName surName fullName email'); // Updated population
 
-        res.json(allocations);
+        // Process allocations to include faculty name
+        const processedAllocations = allocations.map(allocation => {
+            const doc = allocation.toObject();
+            if (doc.register_ids) {
+                doc.faculty_name = doc.register_ids.fullName || 
+                    `${doc.register_ids.firstName} ${doc.register_ids.surName}` || 
+                    doc.register_ids.email;
+            }
+            return doc;
+        });
+
+        res.json(processedAllocations);
     } catch (error) {
+        console.error('Error in getAllocationsBySearchCriteria:', error);
         res.status(500).json({
             message: 'Error fetching allocations',
             error: error.message
