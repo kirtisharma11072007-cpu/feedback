@@ -52,7 +52,7 @@ router.get("/auth/me", authenticate, getCurrentUser);
 
 // Faculty management routes
 router.post("/faculty", authenticate, adminOnly, createFaculty);
-router.get("/faculty", authenticate, facultyAndAdmin, getAllFaculty);
+router.get("/faculty", authenticate, getAllFaculty);
 router.get("/faculty/:id", authenticate, facultyAndAdmin, getFacultyById);
 router.put("/faculty/:id", authenticate, adminOnly, updateFaculty);
 router.delete("/faculty/:id", authenticate, adminOnly, deleteFaculty);

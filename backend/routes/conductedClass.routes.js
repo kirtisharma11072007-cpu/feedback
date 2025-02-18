@@ -4,13 +4,15 @@ import {
   getConductedClasses,
   updateConductedClass,
   deleteConductedClass,
-  getAttendanceDetails
+  getAttendanceDetails,
+  getProctorNotes
 } from '../controller/conductedClass.controller.js';
 import authenticate, { adminOnly, facultyAndAdmin } from '../middleware/adminOnly.js';
 
 const router = express.Router();
 
-// All authenticated users
+// Modified to handle role-based access
+router.get('/proctor-notes', authenticate, getProctorNotes);  // Keep this as the first route
 router.get('/', authenticate, getConductedClasses);
 router.get('/:id/attendance', authenticate, getAttendanceDetails);  // Fixed typo from 'attendence' to 'attendance'
 

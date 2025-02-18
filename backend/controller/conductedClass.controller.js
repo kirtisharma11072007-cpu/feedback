@@ -414,3 +414,83 @@ export const getAttendanceDetails = async (req, res) => {
         });
     }
 };
+
+export const getProctorNotes = async (req, res) => {
+    try {
+        const { fromDate, toDate, userRole, userId, ...filters } = req.query;
+
+        // Basic validation
+        if (!fromDate || !toDate) {
+            return res.status(400).json({ message: 'Date range is required' });
+        }
+
+        if (!req.admin || !req.admin.adminId) {
+            return res.status(401).json({ message: 'Authentication required' });
+        }
+
+        let query = {
+            date: {
+                $gte: new Date(fromDate),
+                $lte: new Date(toDate)
+            },
+            is_deleted: false
+        };
+
+        // Role-based access control
+        switch (req.admin.role.toLowerCase()) {
+            case 'faculty':
+                query.faculty_id = new mongoose.Types.ObjectId(req.admin.adminId);
+                break;
+
+            case 'student':
+                const enrollments = await SubjectEnrollment.find({
+                    student_id: new mongoose.Types.ObjectId(req.admin.adminId),
+                    is_deleted: false
+                });
+
+                if (enrollments.length === 0) {
+                    return res.json([]);
+                }
+
+                query.$or = enrollments.map(enrollment => ({
+                    branch_id: enrollment.branch_id,
+                    year_id: enrollment.year_id,
+                    division_id: enrollment.division_id,
+                    subject_id: enrollment.subject_id,
+                    ...(enrollment.batch_id && { batch_id: enrollment.batch_id })
+                }));
+                break;
+
+            case 'admin':
+                if (filters.facultyName) query.faculty_id = new mongoose.Types.ObjectId(filters.facultyName);
+                if (filters.branch) query.branch_id = new mongoose.Types.ObjectId(filters.branch);
+                if (filters.subject) query.subject_id = new mongoose.Types.ObjectId(filters.subject);
+                if (filters.division) query.division_id = new mongoose.Types.ObjectId(filters.division);
+                if (filters.year) query.year_id = new mongoose.Types.ObjectId(filters.year);
+                break;
+
+            default:
+                return res.status(403).json({ message: `Invalid role: ${req.admin.role}` });
+        }
+
+        console.log('Final Query:', JSON.stringify(query, null, 2)); // Add this for debugging
+
+        const proctorNotes = await ConductedClass.find(query)
+            .populate('faculty_id', 'fullName name')
+            .populate('subject_id', 'name')
+            .populate('branch_id', 'name')
+            .populate('year_id', 'name')
+            .populate('division_id', 'name')
+            .sort({ date: -1 });
+
+        console.log('Found notes:', proctorNotes.length); // Add this for debugging
+
+        res.json(proctorNotes);
+    } catch (error) {
+        console.error('Error in getProctorNotes:', error);
+        res.status(500).json({ 
+            message: 'Error fetching proctor notes',
+            error: error.message 
+        });
+    }
+};
