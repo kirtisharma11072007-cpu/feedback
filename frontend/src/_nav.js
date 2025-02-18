@@ -37,6 +37,12 @@ const _nav = () => {
       to: '/dashboard',
       icon: <CIcon icon={cilSpeedometer} customClassName="nav-icon" />,
     },
+    {
+      component: CNavItem,
+      name: 'Proctor Notes',
+      to: '/proctor-notes',
+      icon: <CIcon icon={cilEducation} customClassName="nav-icon" />,
+    },
   ]
 
   // Helper function to create nav group with proper styling
