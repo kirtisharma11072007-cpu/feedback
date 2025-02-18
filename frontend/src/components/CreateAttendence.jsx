@@ -50,6 +50,11 @@ const CreateAttendence = () => {
   const [attendanceData, setAttendanceData] = useState({
     absentStudents: [],
     comments: {},
+    proctorNotes: {
+      title: '',
+      content: '',
+      assignment: '',
+    },
   })
   const [selectedAllocationDetails, setSelectedAllocationDetails] = useState(null)
   const [showSubmitConfirmation, setShowSubmitConfirmation] = useState(false)
@@ -118,6 +123,7 @@ const CreateAttendence = () => {
 
   const fetchAllocations = async () => {
     setIsSubmitting(true)
+    console.log('Fetching allocations with params:', formData)
 
     try {
       const headers = getAuthHeaders()
@@ -129,16 +135,33 @@ const CreateAttendence = () => {
         division_id: formData.division,
         date: formData.date,
       }
+      console.log('Request params:', queryParams)
 
-      // For faculty users, the backend will automatically filter based on the token
       const response = await axios.get('/api/attendance/allocations', {
         ...headers,
         params: queryParams,
       })
+      console.log('Allocation response:', {
+        count: response.data.length,
+        data: response.data,
+        firstItem: response.data[0],
+      })
 
       if (!Array.isArray(response.data)) {
+        console.error('Invalid response format:', response.data)
         throw new Error('Invalid response format from server')
       }
+
+      // Log each allocation's key details
+      response.data.forEach((allocation, index) => {
+        console.log(`Allocation ${index + 1}:`, {
+          id: allocation._id,
+          subject: allocation.subject_name,
+          faculty: allocation.register_ids?.name || 'Not Assigned',
+          time: `${formatTime(allocation.startTime)} - ${formatTime(allocation.endTime)}`,
+          batch: allocation.batch_id?.name || 'All',
+        })
+      })
 
       setAllocations(response.data)
       setShowResults(true)
@@ -158,7 +181,11 @@ const CreateAttendence = () => {
         }
       }
     } catch (error) {
-      console.error('Error details:', error)
+      console.error('Allocation fetch error:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status,
+      })
       toast.error(error.response?.data?.message || 'Failed to search allocations')
       setAllocations([])
     } finally {
@@ -180,22 +207,29 @@ const CreateAttendence = () => {
   }
 
   const handleMarkAttendanceClick = async (allocation) => {
+    console.log('Starting attendance marking for:', allocation)
     try {
       const headers = getAuthHeaders()
       if (!headers) return
 
+      const params = {
+        branch_id: formData.branch,
+        year_id: formData.year,
+        division_id: formData.division,
+        subject_id: allocation.subject_id,
+        batch_id: allocation.batch_id || undefined,
+      }
+      console.log('Fetching students with params:', params)
+
       const response = await axios.get('/api/attendance/students', {
         ...headers,
-        params: {
-          branch_id: formData.branch,
-          year_id: formData.year,
-          division_id: formData.division,
-          subject_id: allocation.subject_id,
-          batch_id: allocation.batch_id || undefined,
-        },
+        params,
       })
+      console.log('Students response:', response.data)
 
       const sortedStudents = [...response.data].sort((a, b) => a.rollNumber - b.rollNumber)
+      console.log('Sorted students:', sortedStudents)
+
       setStudents(sortedStudents)
       setSelectedAllocationDetails({
         ...allocation,
@@ -206,7 +240,11 @@ const CreateAttendence = () => {
       })
       setShowAttendanceForm(true)
     } catch (error) {
-      console.error('Error fetching students:', error)
+      console.error('Student fetch error:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status,
+      })
       toast.error('Failed to fetch students')
     }
   }
@@ -287,20 +325,31 @@ const CreateAttendence = () => {
           comments: attendanceData.comments,
           startTime: selectedAllocationDetails.startTime,
           endTime: selectedAllocationDetails.endTime,
+          proctorNotes: attendanceData.proctorNotes, // This is correct
         }
+        console.log('Submitting attendance data:', conductedClassData)
 
-        await axios.post('/api/conducted-classes', conductedClassData, headers)
+        const response = await axios.post('/api/conducted-classes', conductedClassData, headers)
+        console.log('Attendance submission response:', response.data)
 
         toast.success('Attendance marked successfully')
         setShowSubmitConfirmation(false)
         setShowAttendanceForm(false)
         setSelectedAllocationDetails(null)
-        setAttendanceData({ absentStudents: [], comments: {} })
+        setAttendanceData({
+          absentStudents: [],
+          comments: {},
+          proctorNotes: { title: '', content: '', assignment: '' },
+        })
         setStudents([])
 
         await fetchAllocations()
       } catch (error) {
-        console.error('Error submitting attendance:', error)
+        console.error('Attendance submission error:', {
+          message: error.message,
+          response: error.response?.data,
+          status: error.response?.status,
+        })
         toast.error(error.response?.data?.message || 'Failed to mark attendance')
       }
     }
@@ -378,7 +427,12 @@ const CreateAttendence = () => {
                 <strong>Subject:</strong> {selectedAllocationDetails.subject_name}
               </div>
               <div className="col-md-3">
-                <strong>Faculty:</strong> {selectedAllocationDetails.register_ids?.fullName || selectedAllocationDetails.register_ids?.name}
+                <strong>Faculty:</strong>{' '}
+                {selectedAllocationDetails.faculty_name ||
+                  (selectedAllocationDetails.register_ids &&
+                    (selectedAllocationDetails.register_ids.fullName ||
+                      `${selectedAllocationDetails.register_ids.firstName || ''} ${selectedAllocationDetails.register_ids.surName || ''}`.trim())) ||
+                  'Not Assigned'}
               </div>
               <div className="col-md-3">
                 <strong>Time:</strong> {formatTime(selectedAllocationDetails.startTime)} -{' '}
@@ -388,6 +442,55 @@ const CreateAttendence = () => {
                 <strong>Batch:</strong> {selectedAllocationDetails.batch_id?.name || 'All'}
               </div>
             </div>
+          </div>
+
+          <div className="mb-4 p-3 border rounded">
+            <h5 className="mb-3">Proctor Notes</h5>
+            <CRow className="g-3">
+              <CCol md={12}>
+                <CFormLabel>Title</CFormLabel>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={attendanceData.proctorNotes.title}
+                  onChange={(e) =>
+                    setAttendanceData((prev) => ({
+                      ...prev,
+                      proctorNotes: { ...prev.proctorNotes, title: e.target.value },
+                    }))
+                  }
+                  placeholder="Enter title"
+                />
+              </CCol>
+              <CCol md={12}>
+                <CFormLabel>Content</CFormLabel>
+                <CFormTextarea
+                  value={attendanceData.proctorNotes.content}
+                  onChange={(e) =>
+                    setAttendanceData((prev) => ({
+                      ...prev,
+                      proctorNotes: { ...prev.proctorNotes, content: e.target.value },
+                    }))
+                  }
+                  placeholder="Enter content"
+                  rows={3}
+                />
+              </CCol>
+              <CCol md={12}>
+                <CFormLabel>Assignment</CFormLabel>
+                <CFormTextarea
+                  value={attendanceData.proctorNotes.assignment}
+                  onChange={(e) =>
+                    setAttendanceData((prev) => ({
+                      ...prev,
+                      proctorNotes: { ...prev.proctorNotes, assignment: e.target.value },
+                    }))
+                  }
+                  placeholder="Enter assignment details"
+                  rows={3}
+                />
+              </CCol>
+            </CRow>
           </div>
 
           <CTable bordered hover responsive>
@@ -567,7 +670,21 @@ const CreateAttendence = () => {
                         <CTableRow key={allocation._id}>
                           <CTableDataCell>{allocation.subject_name}</CTableDataCell>
                           <CTableDataCell>
-                            {allocation.register_ids?.name || 'Not Assigned'}
+                            {(() => {
+                              // Debug logging
+                              console.log('Allocation faculty details:', {
+                                faculty_name: allocation.faculty_name,
+                                register_ids: allocation.register_ids,
+                              })
+
+                              return (
+                                allocation.faculty_name ||
+                                (allocation.register_ids &&
+                                  (allocation.register_ids.fullName ||
+                                    `${allocation.register_ids.firstName || ''} ${allocation.register_ids.surName || ''}`.trim())) ||
+                                'Not Assigned'
+                              )
+                            })()}
                           </CTableDataCell>
                           <CTableDataCell>
                             {formData.date} ({getDayName(formData.date)})

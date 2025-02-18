@@ -37,7 +37,11 @@ const ExamMinMax = () => {
   const [originalMarksData, setOriginalMarksData] = useState([])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [deleteModal, setDeleteModal] = useState({ show: false, examId: null })
-  const [loadMarksModal, setLoadMarksModal] = useState({ show: false, selectedExam: null })
+  const [loadMarksModal, setLoadMarksModal] = useState({
+    show: false,
+    selectedExam: null,
+    showConfirmation: false,
+  })
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage] = useState(5)
   const [institution, setInstitution] = useState(null)
@@ -101,7 +105,7 @@ const ExamMinMax = () => {
         }
       })
       setMarksData(formattedData)
-      setLoadMarksModal({ show: false, selectedExam: null })
+      setLoadMarksModal({ show: false, selectedExam: null, showConfirmation: false })
       toast.success('Marks criteria loaded successfully')
     } catch (error) {
       toast.error('Error loading exam marks')
@@ -456,25 +460,84 @@ const ExamMinMax = () => {
 
       <CModal
         visible={loadMarksModal.show}
-        onClose={() => setLoadMarksModal({ show: false, selectedExam: null })}
+        onClose={() =>
+          setLoadMarksModal({ show: false, selectedExam: null, showConfirmation: false })
+        }
         alignment="center"
       >
-        <CModalHeader closeButton>Load Marks Confirmation</CModalHeader>
-        <CModalBody>
-          Are you sure you want to load marks criteria from {loadMarksModal.selectedExam?.code} -{' '}
-          {loadMarksModal.selectedExam?.category}?
-        </CModalBody>
-        <CModalFooter>
-          <CButton
-            color="secondary"
-            onClick={() => setLoadMarksModal({ show: false, selectedExam: null })}
-          >
-            Cancel
-          </CButton>
-          <CButton color="primary" onClick={() => handleLoadExamMarks(loadMarksModal.selectedExam)}>
-            Load Marks
-          </CButton>
-        </CModalFooter>
+        {!loadMarksModal.showConfirmation ? (
+          <>
+            <CModalHeader closeButton>Load Existing Marks Criteria</CModalHeader>
+            <CModalBody>
+              <div className="mb-3">
+                <label className="form-label">Select Exam to Load From:</label>
+                <select
+                  className="form-select"
+                  value={loadMarksModal.selectedExam?._id || ''}
+                  onChange={(e) => {
+                    const selected = exams.find((exam) => exam._id === e.target.value)
+                    setLoadMarksModal((prev) => ({ ...prev, selectedExam: selected }))
+                  }}
+                >
+                  <option value="">Select an exam...</option>
+                  {exams
+                    .filter((exam) => exam.hasMarks && exam._id !== activeExam?._id)
+                    .map((exam) => (
+                      <option key={exam._id} value={exam._id}>
+                        {exam.category} - {exam.code} ({exam.type})
+                      </option>
+                    ))}
+                </select>
+              </div>
+            </CModalBody>
+            <CModalFooter>
+              <CButton
+                color="secondary"
+                onClick={() =>
+                  setLoadMarksModal({ show: false, selectedExam: null, showConfirmation: false })
+                }
+              >
+                Cancel
+              </CButton>
+              <CButton
+                color="primary"
+                onClick={() => setLoadMarksModal((prev) => ({ ...prev, showConfirmation: true }))}
+                disabled={!loadMarksModal.selectedExam}
+              >
+                Next
+              </CButton>
+            </CModalFooter>
+          </>
+        ) : (
+          <>
+            <CModalHeader closeButton>Confirm Load Marks</CModalHeader>
+            <CModalBody>
+              <div className="alert alert-warning">
+                <h6 className="alert-heading mb-2">Please Confirm</h6>
+                <p className="mb-0">
+                  You are about to load marks criteria from{' '}
+                  <strong>{loadMarksModal.selectedExam?.category}</strong> (
+                  {loadMarksModal.selectedExam?.code}). This will replace any existing values in the
+                  current form. Are you sure you want to proceed?
+                </p>
+              </div>
+            </CModalBody>
+            <CModalFooter>
+              <CButton
+                color="secondary"
+                onClick={() => setLoadMarksModal((prev) => ({ ...prev, showConfirmation: false }))}
+              >
+                Back
+              </CButton>
+              <CButton
+                color="primary"
+                onClick={() => handleLoadExamMarks(loadMarksModal.selectedExam)}
+              >
+                Load Marks
+              </CButton>
+            </CModalFooter>
+          </>
+        )}
       </CModal>
 
       <CModal
@@ -533,6 +596,22 @@ const ExamMinMax = () => {
                   if (pagination) pagination.style.display = 'flex'
                 }}
               />
+            )}
+            {modalMode === 'create' && (
+              <CButton
+                color="info"
+                size="sm"
+                onClick={() => {
+                  const existingExams = exams.filter((e) => e.hasMarks && e._id !== activeExam._id)
+                  if (existingExams.length > 0) {
+                    setLoadMarksModal({ show: true, selectedExam: existingExams[0] })
+                  } else {
+                    toast.warning('No existing exam marks criteria available to load from')
+                  }
+                }}
+              >
+                Load from Existing
+              </CButton>
             )}
           </div>
         </CModalHeader>

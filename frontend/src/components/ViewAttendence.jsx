@@ -38,6 +38,7 @@ const ViewAttendence = () => {
   const [attendanceData, setAttendanceData] = useState({
     absentStudents: [],
     comments: {},
+    proctorNotes: { title: '', content: '', assignment: '' },
   })
   const [options, setOptions] = useState({ branches: [], years: [], divisions: [] })
   const [conductedClasses, setConductedClasses] = useState([])
@@ -163,16 +164,18 @@ const ViewAttendence = () => {
         headers,
       )
 
-      const { present, absent } = response.data
+      const { present, absent, proctorNotes } = response.data
 
       const originalData = {
         absentStudents: absent.map((s) => s._id),
         comments: absent.reduce((acc, s) => ({ ...acc, [s._id]: s.comment || '' }), {}),
+        proctorNotes: proctorNotes || { title: '', content: '', assignment: '' },
       }
       setOriginalAttendanceData(originalData)
       setAttendanceData({
         absentStudents: [...originalData.absentStudents],
         comments: { ...originalData.comments },
+        proctorNotes: { ...originalData.proctorNotes },
       })
 
       setChangedFields({})
@@ -261,6 +264,7 @@ const ViewAttendence = () => {
           .map((student) => student._id),
         comments: attendanceData.comments,
         changedFields,
+        proctorNotes: attendanceData.proctorNotes,
       }
 
       const response = await axios.put(
@@ -272,7 +276,7 @@ const ViewAttendence = () => {
       toast.success('Attendance updated successfully')
       setShowAttendanceForm(false)
       setSelectedClassDetails(null)
-      setAttendanceData({ absentStudents: [], comments: {} })
+      setAttendanceData({ absentStudents: [], comments: {}, proctorNotes: {} })
       setStudents([])
       setChangedFields({})
       setOriginalAttendanceData(null)
@@ -367,7 +371,7 @@ const ViewAttendence = () => {
         {viewModal.classData && (
           <>
             <CCard className="mb-4 border-0 shadow-sm">
-              <CCardHeader className="bg-light">
+              <CCardHeader className="bg">
                 <h6 className="mb-0">Class Information</h6>
               </CCardHeader>
               <CCardBody>
@@ -390,7 +394,25 @@ const ViewAttendence = () => {
                       </div>
                       <div>
                         <small className="text-muted">Faculty</small>
-                        <div className="fw-bold">{viewModal.classData.faculty_id?.name}</div>
+                        <div className="fw-bold">
+                          {(() => {
+                            console.log('View modal faculty details:', {
+                              faculty_name: viewModal.classData.faculty_id?.fullName,
+                              firstName: viewModal.classData.faculty_id?.firstName,
+                              surName: viewModal.classData.faculty_id?.surName,
+                              name: viewModal.classData.faculty_id?.name,
+                            })
+
+                            return (
+                              viewModal.classData.faculty_name ||
+                              viewModal.classData.faculty_id?.fullName ||
+                              (viewModal.classData.faculty_id &&
+                                `${viewModal.classData.faculty_id.firstName || ''} ${viewModal.classData.faculty_id.surName || ''}`.trim()) ||
+                              viewModal.classData.faculty_id?.name ||
+                              'Not Assigned'
+                            )
+                          })()}
+                        </div>
                       </div>
                     </div>
                   </CCol>
@@ -512,6 +534,30 @@ const ViewAttendence = () => {
                 </div>
               </CCardBody>
             </CCard>
+
+            {viewAttendanceData.proctorNotes && (
+              <CCard className="border-0 shadow-sm mb-4">
+                <CCardHeader className="bg-info bg-opacity-10">
+                  <h6 className="mb-0 text-info">Proctor Notes</h6>
+                </CCardHeader>
+                <CCardBody>
+                  <div className="row g-3">
+                    <div className="col-12">
+                      <strong>Title:</strong>
+                      <p className="mb-3">{viewAttendanceData.proctorNotes.title || 'N/A'}</p>
+                    </div>
+                    <div className="col-12">
+                      <strong>Content:</strong>
+                      <p className="mb-3">{viewAttendanceData.proctorNotes.content || 'N/A'}</p>
+                    </div>
+                    <div className="col-12">
+                      <strong>Assignment:</strong>
+                      <p className="mb-0">{viewAttendanceData.proctorNotes.assignment || 'N/A'}</p>
+                    </div>
+                  </div>
+                </CCardBody>
+              </CCard>
+            )}
           </>
         )}
       </CModalBody>
@@ -544,7 +590,7 @@ const ViewAttendence = () => {
             </div>
           </CCardHeader>
           <CCardBody>
-            <div className="bg-light p-3 mb-4 rounded">
+            <div className=" p-3 mb-4 rounded">
               <h5 className="mb-3">Class Details:</h5>
               <div className="row g-3">
                 <div className="col-md-3">
@@ -567,7 +613,9 @@ const ViewAttendence = () => {
                   <strong>Subject:</strong> {selectedClassDetails.subject_id?.name}
                 </div>
                 <div className="col-md-3">
-                  <strong>Faculty:</strong> {selectedClassDetails.faculty_id?.name}
+                  <strong>Faculty:</strong>{' '}
+                  {selectedClassDetails.faculty_id?.fullName ||
+                    selectedClassDetails.faculty_id?.name}
                 </div>
                 <div className="col-md-3">
                   <strong>Time:</strong> {formatTime(selectedClassDetails.startTime)} -{' '}
@@ -577,6 +625,55 @@ const ViewAttendence = () => {
                   <strong>Batch:</strong> {selectedClassDetails.batch_id?.name || 'All'}
                 </div>
               </div>
+            </div>
+
+            <div className="mb-4 p-3 border rounded">
+              <h5 className="mb-3">Proctor Notes</h5>
+              <CRow className="g-3">
+                <CCol md={12}>
+                  <CFormLabel>Title</CFormLabel>
+                  <input
+                    type="text"
+                    className="form-control"
+                    value={attendanceData.proctorNotes?.title || ''}
+                    onChange={(e) =>
+                      setAttendanceData((prev) => ({
+                        ...prev,
+                        proctorNotes: { ...prev.proctorNotes, title: e.target.value },
+                      }))
+                    }
+                    placeholder="Enter title"
+                  />
+                </CCol>
+                <CCol md={12}>
+                  <CFormLabel>Content</CFormLabel>
+                  <CFormTextarea
+                    value={attendanceData.proctorNotes?.content || ''}
+                    onChange={(e) =>
+                      setAttendanceData((prev) => ({
+                        ...prev,
+                        proctorNotes: { ...prev.proctorNotes, content: e.target.value },
+                      }))
+                    }
+                    placeholder="Enter content"
+                    rows={3}
+                  />
+                </CCol>
+                <CCol md={12}>
+                  <CFormLabel>Assignment</CFormLabel>
+                  <CFormTextarea
+                    value={attendanceData.proctorNotes?.assignment || ''}
+                    onChange={(e) =>
+                      setAttendanceData((prev) => ({
+                        ...prev,
+                        proctorNotes: { ...prev.proctorNotes, assignment: e.target.value },
+                      }))
+                    }
+                    placeholder="Enter assignment details"
+                    rows={3}
+                  />
+                </CCol>
+              </CRow>
             </div>
 
             <CTable bordered hover responsive>
@@ -782,7 +879,24 @@ const ViewAttendence = () => {
                         )}
                       </CTableDataCell>
                       <CTableDataCell>
-                        <div>{classData.faculty_id?.name}</div>
+                        {(() => {
+                          // Debug logging
+                          console.log('Faculty details:', {
+                            faculty_name: classData.faculty_id?.fullName,
+                            firstName: classData.faculty_id?.firstName,
+                            surName: classData.faculty_id?.surName,
+                            name: classData.faculty_id?.name,
+                          })
+
+                          return (
+                            classData.faculty_name ||
+                            classData.faculty_id?.fullName ||
+                            (classData.faculty_id &&
+                              `${classData.faculty_id.firstName || ''} ${classData.faculty_id.surName || ''}`.trim()) ||
+                            classData.faculty_id?.name ||
+                            'Not Assigned'
+                          )
+                        })()}
                       </CTableDataCell>
                       <CTableDataCell>
                         <span
