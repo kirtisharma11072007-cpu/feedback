@@ -330,6 +330,7 @@ export const getSubjectsWithFaculty = async (req, res) => {
       is_deleted: false
     };
 
+    // Modified faculty check for allocations
     if (req.admin.role === 'faculty') {
       const facultyAllocations = await Allocation.find({
         register_ids: req.admin.adminId,
@@ -338,6 +339,10 @@ export const getSubjectsWithFaculty = async (req, res) => {
         division_id: division,
         is_deleted: false
       }).distinct('subject_id');
+
+      if (!facultyAllocations.length) {
+        return res.json([]); // Return empty if no allocations found
+      }
 
       enrollmentQuery.subject_id = { $in: facultyAllocations };
     }
@@ -589,7 +594,6 @@ export const getConsolidatedMarks = async (req, res) => {
       B: []
     };
 
-    // Create unique subject map
     const uniqueSubjects = new Map();
     subjectEnrollments.forEach(enrollment => {
       if (enrollment.subject_id && !uniqueSubjects.has(enrollment.subject_id._id.toString())) {
@@ -609,7 +613,6 @@ export const getConsolidatedMarks = async (req, res) => {
       }
     });
 
-    // Sort subjects by subject code
     processedSubjects.A.sort((a, b) => a.subject_code.localeCompare(b.subject_code));
     processedSubjects.B.sort((a, b) => a.subject_code.localeCompare(b.subject_code));
 
@@ -652,7 +655,6 @@ export const getConsolidatedMarks = async (req, res) => {
         }
       });
 
-      // Calculate total marks and result
       const totalMarks = Object.values(marksObject).reduce((sum, mark) =>
         sum + (typeof mark.total === 'number' ? mark.total : 0), 0
       );

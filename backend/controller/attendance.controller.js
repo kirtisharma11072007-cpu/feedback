@@ -9,18 +9,20 @@ import Registers from '../models/Registers.model.js';
 
 export const getAllocationsBySearchCriteria = async (req, res) => {
     try {
-        const { branch_id, year_id, division_id, date } = req.query;
+        const { branch_id, year_id, division_id, date, register_ids } = req.query;
         const { adminId, role } = req.admin;
 
         const query = {
             is_deleted: false,
-            branch_id: new mongoose.Types.ObjectId(branch_id),
-            year_id: new mongoose.Types.ObjectId(year_id),
-            division_id: new mongoose.Types.ObjectId(division_id)
         };
 
-        if (role === 'faculty') {
-            query.register_ids = adminId;
+        if (branch_id) query.branch_id = new mongoose.Types.ObjectId(branch_id);
+        if (year_id) query.year_id = new mongoose.Types.ObjectId(year_id);
+        if (division_id) query.division_id = new mongoose.Types.ObjectId(division_id);
+
+        // For faculty users or when register_ids is provided
+        if (role === 'faculty' || register_ids) {
+            query.register_ids = role === 'faculty' ? adminId : register_ids;
         }
 
         if (date) {

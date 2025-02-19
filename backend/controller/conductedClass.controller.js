@@ -419,13 +419,18 @@ export const getProctorNotes = async (req, res) => {
     try {
         const { fromDate, toDate, userRole, userId, ...filters } = req.query;
 
-        // Basic validation
         if (!fromDate || !toDate) {
-            return res.status(400).json({ message: 'Date range is required' });
+            return res.status(400).json({
+                message: 'Date range is required',
+                type: 'validation'
+            });
         }
 
         if (!req.admin || !req.admin.adminId) {
-            return res.status(401).json({ message: 'Authentication required' });
+            return res.status(401).json({
+                message: 'Authentication required',
+                type: 'auth'
+            });
         }
 
         let query = {
@@ -433,19 +438,24 @@ export const getProctorNotes = async (req, res) => {
                 $gte: new Date(fromDate),
                 $lte: new Date(toDate)
             },
-            is_deleted: false
+            is_deleted: false,
+            is_disabled: false
         };
-
-        // Role-based access control
         switch (req.admin.role.toLowerCase()) {
             case 'faculty':
                 query.faculty_id = new mongoose.Types.ObjectId(req.admin.adminId);
+                if (filters.branch) query.branch_id = new mongoose.Types.ObjectId(filters.branch);
+                if (filters.subject) query.subject_id = new mongoose.Types.ObjectId(filters.subject);
+                if (filters.division) query.division_id = new mongoose.Types.ObjectId(filters.division);
+                if (filters.year) query.year_id = new mongoose.Types.ObjectId(filters.year);
                 break;
 
             case 'student':
                 const enrollments = await SubjectEnrollment.find({
                     student_id: new mongoose.Types.ObjectId(req.admin.adminId),
-                    is_deleted: false
+                    is_deleted: false,
+                    is_disabled: false
+
                 });
 
                 if (enrollments.length === 0) {
@@ -473,7 +483,7 @@ export const getProctorNotes = async (req, res) => {
                 return res.status(403).json({ message: `Invalid role: ${req.admin.role}` });
         }
 
-        console.log('Final Query:', JSON.stringify(query, null, 2)); // Add this for debugging
+        console.log('Final Query:', JSON.stringify(query, null, 2));
 
         const proctorNotes = await ConductedClass.find(query)
             .populate('faculty_id', 'fullName name')
@@ -483,14 +493,26 @@ export const getProctorNotes = async (req, res) => {
             .populate('division_id', 'name')
             .sort({ date: -1 });
 
-        console.log('Found notes:', proctorNotes.length); // Add this for debugging
+        if (proctorNotes.length === 0) {
+            let message = 'No proctor notes found for the selected criteria';
+            if (req.admin.role.toLowerCase() === 'faculty') {
+                message = 'No classes conducted for the selected criteria';
+            }
+            return res.status(404).json({
+                message: message,
+                type: 'not_found'
+            });
+        }
+
+        console.log('Found notes:', proctorNotes.length);
 
         res.json(proctorNotes);
     } catch (error) {
         console.error('Error in getProctorNotes:', error);
-        res.status(500).json({ 
+        res.status(500).json({
             message: 'Error fetching proctor notes',
-            error: error.message 
+            error: error.message,
+            type: 'server_error'
         });
     }
 };
