@@ -285,11 +285,6 @@ const _nav = () => {
           name: 'Report',
           to: '/attendance-report',
         },
-        {
-          component: CNavItem,
-          name: 'Branch',
-          to: '/branch',
-        },
       ],
     },
     {

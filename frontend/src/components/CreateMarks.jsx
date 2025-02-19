@@ -83,6 +83,126 @@ const CreateMarks = () => {
     onDragLeave: () => setIsDropActive(false),
   })
 
+  // Add new state for faculty details - remove duplicate userRole declaration
+  const [facultyDetails, setFacultyDetails] = useState(null);
+
+  const getAuthHeaders = () => ({
+    headers: {
+      'x-auth-token': localStorage.getItem('token'),
+      'Content-Type': 'application/json',
+    },
+  })
+
+  // Add useEffect to fetch faculty details
+  useEffect(() => {
+    const fetchUserDetails = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) return;
+
+        const response = await axios.get('/api/attendance/me', {
+          headers: { 'x-auth-token': token },
+        });
+
+        const user = response.data;
+        if (!user) return;
+
+        const role = user.designation_id?.name?.toLowerCase();
+        if (role === 'faculty') {
+          setFacultyDetails(user);
+        }
+      } catch (error) {
+        console.error('Error fetching user details:', error);
+        toast.error('Error loading user details');
+      }
+    };
+
+    fetchUserDetails();
+  }, []);
+
+  // Modify useEffect for fetching options to handle faculty-specific data
+  useEffect(() => {
+    const fetchOptions = async () => {
+      try {
+        setLoading(true);
+        const headers = getAuthHeaders();
+
+        let finalOptions = {
+          branches: [],
+          years: [],
+          divisions: [],
+        };
+
+        if (userRole === 'faculty' && facultyDetails?._id) {
+          try {
+            const allocationsRes = await axios.get(
+              `/api/allocations?register_ids=${facultyDetails._id}`,
+              headers,
+            );
+
+            if (allocationsRes.data && allocationsRes.data.length > 0) {
+              const uniqueBranches = new Map();
+              const uniqueYears = new Map();
+              const uniqueDivisions = new Map();
+
+              allocationsRes.data.forEach((allocation) => {
+                if (allocation.branch_id) {
+                  uniqueBranches.set(allocation.branch_id._id, allocation.branch_id);
+                }
+                if (allocation.year_id) {
+                  uniqueYears.set(allocation.year_id._id, allocation.year_id);
+                }
+                if (allocation.division_id) {
+                  uniqueDivisions.set(allocation.division_id._id, allocation.division_id);
+                }
+              });
+
+              finalOptions = {
+                branches: Array.from(uniqueBranches.values()),
+                years: Array.from(uniqueYears.values()),
+                divisions: Array.from(uniqueDivisions.values()),
+              };
+
+              // Set default values if options are available
+              if (finalOptions.branches.length > 0) {
+                setSelectedBranch(finalOptions.branches[0]._id);
+                setSelectedYear(finalOptions.years[0]?._id || '');
+                setSelectedDivision(finalOptions.divisions[0]?._id || '');
+              }
+            }
+          } catch (error) {
+            console.error('Error fetching faculty allocations:', error);
+            toast.error('Error loading faculty allocations');
+          }
+        } else {
+          // Fetch all options for non-faculty users
+          const [branchRes, yearRes, divisionRes] = await Promise.all([
+            axios.get('/api/branches', headers),
+            axios.get('/api/years', headers),
+            axios.get('/api/divisions', headers),
+          ]);
+
+          finalOptions = {
+            branches: branchRes.data,
+            years: yearRes.data,
+            divisions: divisionRes.data,
+          };
+        }
+
+        setBranches(finalOptions.branches);
+        setYears(finalOptions.years);
+        setDivisions(finalOptions.divisions);
+      } catch (error) {
+        console.error('Error fetching options:', error);
+        toast.error('Error loading form options');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchOptions();
+  }, [userRole, facultyDetails]);
+
   // Modify useEffect to handle token check properly
   useEffect(() => {
     const fetchData = async () => {

@@ -275,6 +275,14 @@ const ProctorNotes = () => {
         return
       }
 
+      // Validate date range
+      const fromDate = new Date(filterData.fromDate)
+      const toDate = new Date(filterData.toDate)
+      if (fromDate > toDate) {
+        toast.error('From Date cannot be later than To Date')
+        return
+      }
+
       setLoading(true)
       const headers = getAuthHeaders()
 
@@ -283,14 +291,35 @@ const ProctorNotes = () => {
         params: filterData,
       })
 
-      if (!response.data) {
-        throw new Error('No data received from server')
+      if (response.data && Array.isArray(response.data)) {
+        setResults(response.data)
+        if (response.data.length === 0) {
+          toast.info('No proctor notes found for the selected criteria')
+        }
+      } else {
+        throw new Error('Invalid response format')
       }
-
-      setResults(response.data)
     } catch (error) {
       console.error('Error fetching results:', error)
-      toast.error('Error loading results')
+      if (error.response) {
+        switch (error.response.status) {
+          case 400:
+            toast.error(error.response.data.message || 'Invalid search parameters')
+            break
+          case 401:
+            toast.error('Please login to continue')
+            navigate('/login')
+            break
+          case 404:
+            toast.info('No proctor notes found for the selected criteria')
+            setResults([])
+            break
+          default:
+            toast.error('Error loading results. Please try again.')
+        }
+      } else {
+        toast.error('Network error. Please check your connection.')
+      }
     } finally {
       setLoading(false)
     }
@@ -320,7 +349,16 @@ const ProctorNotes = () => {
         `Period: ${formatDisplayDate(new Date(filterData.fromDate))} to ${formatDisplayDate(new Date(filterData.toDate))}`,
       ],
       details ? [`Class Details: ${details}`] : [],
-      ['Date', 'Title', 'Content', 'Assignment', 'Faculty Name', 'Subject', 'Class Details'],
+      [
+        'Date',
+        'Title',
+        'Content',
+        'Assignment',
+        'Faculty Name',
+        'Subject',
+        'Class Details',
+        'Attendance %',
+      ],
     ]
 
     const dataRows = results.map((note) => [
@@ -331,6 +369,7 @@ const ProctorNotes = () => {
       note.faculty_id?.fullName || note.faculty_id?.name || 'N/A',
       note.subject_id?.name || 'N/A',
       `${note.branch_id?.name || 'N/A'} - ${note.year_id?.name || 'N/A'} - ${note.division_id?.name || 'N/A'}`,
+      note.presentPercentage ? `${note.presentPercentage.toFixed(2)}%` : 'N/A',
     ])
 
     return [...headerRows, ...dataRows]
@@ -550,6 +589,7 @@ const ProctorNotes = () => {
                       <th>Faculty Name</th>
                       <th>Subject</th>
                       <th>Class Details</th>
+                      <th>Attendance %</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -562,6 +602,9 @@ const ProctorNotes = () => {
                       const title = note.proctorNotes?.title || 'N/A'
                       const content = note.proctorNotes?.content || 'N/A'
                       const assignment = note.proctorNotes?.assignment || 'N/A'
+                      const attendance = note.presentPercentage
+                        ? `${note.presentPercentage.toFixed(2)}%`
+                        : 'N/A'
 
                       return (
                         <tr key={note._id || `row-${Math.random()}`}>
@@ -584,6 +627,7 @@ const ProctorNotes = () => {
                           <td>{faculty}</td>
                           <td>{subject}</td>
                           <td>{classDetails}</td>
+                          <td>{attendance}</td>
                         </tr>
                       )
                     })}

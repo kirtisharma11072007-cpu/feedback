@@ -34,16 +34,15 @@ const CreateAttendence = () => {
     year: '',
     division: '',
   })
-
+  const [loading, setLoading] = useState(true) // Add this line
+  const [error, setError] = useState(null) // Add this line
   const [options, setOptions] = useState({
     branches: [],
     years: [],
     divisions: [],
   })
-
   const [allocations, setAllocations] = useState([])
   const [showResults, setShowResults] = useState(false)
-  const [loading, setLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showAttendanceForm, setShowAttendanceForm] = useState(false)
   const [students, setStudents] = useState([])
@@ -58,8 +57,38 @@ const CreateAttendence = () => {
   })
   const [selectedAllocationDetails, setSelectedAllocationDetails] = useState(null)
   const [showSubmitConfirmation, setShowSubmitConfirmation] = useState(false)
+  const [facultyDetails, setFacultyDetails] = useState(null) // Add this line
   const [userRole, setUserRole] = useState(localStorage.getItem('userRole'))
   const navigate = useNavigate()
+
+  // Add this useEffect for fetching user details
+  useEffect(() => {
+    const fetchUserDetails = async () => {
+      try {
+        const token = localStorage.getItem('token')
+        if (!token) return
+
+        const response = await axios.get('/api/attendance/me', {
+          headers: { 'x-auth-token': token },
+        })
+
+        const user = response.data
+        if (!user) return
+
+        const role = user.designation_id?.name?.toLowerCase()
+        setUserRole(role)
+
+        if (role === 'faculty') {
+          setFacultyDetails(user)
+        }
+      } catch (error) {
+        console.error('Error fetching user details:', error)
+        toast.error('Error loading user details')
+      }
+    }
+
+    fetchUserDetails()
+  }, [])
 
   const getAuthHeaders = () => {
     const token = localStorage.getItem('token')
@@ -91,27 +120,88 @@ const CreateAttendence = () => {
     const fetchOptions = async () => {
       try {
         setLoading(true)
-        const [branchRes, yearRes, divisionRes] = await Promise.all([
-          axios.get('/api/branches', getAuthHeaders()),
-          axios.get('/api/years', getAuthHeaders()),
-          axios.get('/api/divisions', getAuthHeaders()),
-        ])
+        const headers = getAuthHeaders()
 
-        setOptions({
-          branches: branchRes.data,
-          years: yearRes.data,
-          divisions: divisionRes.data,
-        })
+        let finalOptions = {
+          branches: [],
+          years: [],
+          divisions: [],
+        }
+
+        if (userRole === 'faculty' && facultyDetails?._id) {
+          try {
+            const allocationsRes = await axios.get(
+              `/api/allocations?register_ids=${facultyDetails._id}`,
+              headers,
+            )
+
+            if (allocationsRes.data && allocationsRes.data.length > 0) {
+              const uniqueBranches = new Map()
+              const uniqueYears = new Map()
+              const uniqueDivisions = new Map()
+
+              allocationsRes.data.forEach((allocation) => {
+                if (allocation.branch_id) {
+                  uniqueBranches.set(allocation.branch_id._id, allocation.branch_id)
+                }
+                if (allocation.year_id) {
+                  uniqueYears.set(allocation.year_id._id, allocation.year_id)
+                }
+                if (allocation.division_id) {
+                  uniqueDivisions.set(allocation.division_id._id, allocation.division_id)
+                }
+              })
+
+              finalOptions = {
+                branches: Array.from(uniqueBranches.values()),
+                years: Array.from(uniqueYears.values()),
+                divisions: Array.from(uniqueDivisions.values()),
+              }
+
+              if (finalOptions.branches.length > 0) {
+                setFormData((prev) => ({
+                  ...prev,
+                  branch: finalOptions.branches[0]._id,
+                  year: finalOptions.years[0]?._id || '',
+                  division: finalOptions.divisions[0]?._id || '',
+                }))
+              }
+            }
+          } catch (error) {
+            console.error('Error fetching faculty allocations:', error)
+            toast.error('Error loading faculty allocations')
+          }
+        } else {
+          const [branchRes, yearRes, divisionRes] = await Promise.all([
+            axios.get('/api/branches', headers),
+            axios.get('/api/years', headers),
+            axios.get('/api/divisions', headers),
+          ])
+
+          finalOptions = {
+            branches: branchRes.data,
+            years: yearRes.data,
+            divisions: divisionRes.data,
+          }
+        }
+
+        setOptions(finalOptions)
       } catch (error) {
         console.error('Error fetching options:', error)
-        toast.error('Error loading form options')
+        if (error.response?.status === 401 || error.message.includes('token')) {
+          toast.error('Please login to continue')
+          navigate('/login')
+        } else {
+          setError(`Failed to load filter options: ${error.message}`)
+          toast.error('Error loading filter options')
+        }
       } finally {
         setLoading(false)
       }
     }
 
     fetchOptions()
-  }, [])
+  }, [navigate, userRole, facultyDetails])
 
   const handleInputChange = (e) => {
     const { name, value } = e.target

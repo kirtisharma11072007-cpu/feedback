@@ -15,13 +15,12 @@ import ExportButtons from './ExportButtons'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 
-// Add these utility functions at the top
 const formatDateForDisplay = (date) => {
-  return date.toLocaleDateString('en-GB') // DD/MM/YYYY format
+  return date.toLocaleDateString('en-GB')
 }
 
 const formatDateForInput = (date) => {
-  return date.toISOString().split('T')[0] // YYYY-MM-DD format for input field
+  return date.toISOString().split('T')[0]
 }
 
 const getDefaultDates = () => {
@@ -51,6 +50,7 @@ const AttendenceReport = () => {
   const [reportData, setReportData] = useState(null)
   const [userRole, setUserRole] = useState(null)
   const [studentDetails, setStudentDetails] = useState(null)
+  const [facultyDetails, setFacultyDetails] = useState(null)
 
   const getAuthHeaders = () => ({
     headers: {
@@ -85,8 +85,8 @@ const AttendenceReport = () => {
       ],
       ['', '', ...partASubjects.map((s) => s.name), ...partBSubjects.map((s) => s.name)],
       [
-        '',
         'Total Classes →',
+        '',
         ...partASubjects.map((s) => reportData.totalClasses[s._id] || 0),
         ...partBSubjects.map((s) => reportData.totalClasses[s._id] || 0),
       ],
@@ -111,21 +111,78 @@ const AttendenceReport = () => {
 
   useEffect(() => {
     const fetchData = async () => {
+      setLoading(true)
       try {
-        setLoading(true)
-        const [branchRes, yearRes, divisionRes, institutionRes] = await Promise.all([
-          axios.get('/api/branches', getAuthHeaders()),
-          axios.get('/api/years', getAuthHeaders()),
-          axios.get('/api/divisions', getAuthHeaders()),
-          axios.get('/api/institution', getAuthHeaders()),
-        ])
+        const headers = getAuthHeaders()
+        let finalOptions = {
+          branches: [],
+          years: [],
+          divisions: [],
+        }
 
-        setOptions({
-          branches: branchRes.data,
-          years: yearRes.data,
-          divisions: divisionRes.data,
-        })
-        setInstitution(institutionRes.data)
+        // If faculty user, fetch only their allocations
+        if (userRole === 'faculty' && facultyDetails?._id) {
+          try {
+            const allocationsRes = await axios.get(
+              `/api/allocations?register_ids=${facultyDetails._id}`,
+              headers,
+            )
+
+            if (allocationsRes.data && allocationsRes.data.length > 0) {
+              const uniqueBranches = new Map()
+              const uniqueYears = new Map()
+              const uniqueDivisions = new Map()
+
+              allocationsRes.data.forEach((allocation) => {
+                if (allocation.branch_id) {
+                  uniqueBranches.set(allocation.branch_id._id, allocation.branch_id)
+                }
+                if (allocation.year_id) {
+                  uniqueYears.set(allocation.year_id._id, allocation.year_id)
+                }
+                if (allocation.division_id) {
+                  uniqueDivisions.set(allocation.division_id._id, allocation.division_id)
+                }
+              })
+
+              finalOptions = {
+                branches: Array.from(uniqueBranches.values()),
+                years: Array.from(uniqueYears.values()),
+                divisions: Array.from(uniqueDivisions.values()),
+              }
+
+              // Set default values if options are available
+              if (finalOptions.branches.length > 0) {
+                setFormData((prev) => ({
+                  ...prev,
+                  branch: finalOptions.branches[0]._id,
+                  year: finalOptions.years[0]?._id || '',
+                  division: finalOptions.divisions[0]?._id || '',
+                }))
+              }
+            }
+          } catch (error) {
+            console.error('Error fetching faculty allocations:', error)
+            toast.error('Error loading faculty allocations')
+          }
+        } else {
+          // For non-faculty users, fetch all options
+          const [branchRes, yearRes, divisionRes, institutionRes] = await Promise.all([
+            axios.get('/api/branches', headers),
+            axios.get('/api/years', headers),
+            axios.get('/api/divisions', headers),
+            axios.get('/api/institution', headers),
+          ])
+
+          finalOptions = {
+            branches: branchRes.data,
+            years: yearRes.data,
+            divisions: divisionRes.data,
+          }
+          setInstitution(institutionRes.data)
+        }
+
+        setOptions(finalOptions)
       } catch (error) {
         toast.error('Error loading form options')
       } finally {
@@ -134,7 +191,7 @@ const AttendenceReport = () => {
     }
 
     fetchData()
-  }, [])
+  }, [userRole, facultyDetails])
 
   useEffect(() => {
     const fetchUserDetails = async () => {
@@ -160,12 +217,13 @@ const AttendenceReport = () => {
             year: user.year_id._id,
             division: user.division_id._id,
           }))
+          setStudentDetails(user)
         }
         // For faculty, pre-fill the form fields but allow changes
         else if (role === 'faculty') {
           // You might want to load the faculty's default branch/year/division
           // but still allow them to change it to view other classes they teach
-          setStudentDetails(user)
+          setFacultyDetails(user)
         }
       } catch (error) {
         console.error('Error fetching user details:', error)
@@ -240,6 +298,91 @@ const AttendenceReport = () => {
     )
   }
 
+  const renderForm = () => (
+    <CForm onSubmit={handleSubmit}>
+      <CRow className="g-3">
+        <CCol md={6}>
+          <CFormLabel>Start Date</CFormLabel>
+          <input
+            type="date"
+            className="form-control"
+            name="startDate"
+            value={formData.startDate}
+            onChange={handleInputChange}
+            required
+          />
+        </CCol>
+        <CCol md={6}>
+          <CFormLabel>End Date</CFormLabel>
+          <input
+            type="date"
+            className="form-control"
+            name="endDate"
+            value={formData.endDate}
+            onChange={handleInputChange}
+            required
+          />
+        </CCol>
+        <CCol md={4}>
+          <CFormLabel>Branch</CFormLabel>
+          <CFormSelect
+            name="branch"
+            value={formData.branch}
+            onChange={handleInputChange}
+            required
+            disabled={userRole === 'student'}
+          >
+            <option value="">Select Branch</option>
+            {options.branches.map((branch) => (
+              <option key={branch._id} value={branch._id}>
+                {branch.name}
+              </option>
+            ))}
+          </CFormSelect>
+        </CCol>
+        <CCol md={4}>
+          <CFormLabel>Year</CFormLabel>
+          <CFormSelect
+            name="year"
+            value={formData.year}
+            onChange={handleInputChange}
+            required
+            disabled={userRole === 'student'}
+          >
+            <option value="">Select Year</option>
+            {options.years.map((year) => (
+              <option key={year._id} value={year._id}>
+                {year.name}
+              </option>
+            ))}
+          </CFormSelect>
+        </CCol>
+        <CCol md={4}>
+          <CFormLabel>Division</CFormLabel>
+          <CFormSelect
+            name="division"
+            value={formData.division}
+            onChange={handleInputChange}
+            required
+            disabled={userRole === 'student'}
+          >
+            <option value="">Select Division</option>
+            {options.divisions.map((division) => (
+              <option key={division._id} value={division._id}>
+                {division.name}
+              </option>
+            ))}
+          </CFormSelect>
+        </CCol>
+        <CCol xs={12}>
+          <CButton type="submit" color="primary">
+            Generate Report
+          </CButton>
+        </CCol>
+      </CRow>
+    </CForm>
+  )
+
   if (loading) {
     return (
       <div className="d-flex justify-content-center p-4">
@@ -257,98 +400,8 @@ const AttendenceReport = () => {
             <div className="small text-muted">Showing attendance for classes you teach</div>
           )}
         </CCardHeader>
-        <CCardBody>
-          <CForm onSubmit={handleSubmit}>
-            <CRow className="g-3">
-              <CCol md={6}>
-                <CFormLabel>Start Date</CFormLabel>
-                <input
-                  type="date"
-                  className="form-control"
-                  name="startDate"
-                  value={formData.startDate}
-                  onChange={handleInputChange}
-                  required
-                />
-              </CCol>
-
-              <CCol md={6}>
-                <CFormLabel>End Date</CFormLabel>
-                <input
-                  type="date"
-                  className="form-control"
-                  name="endDate"
-                  value={formData.endDate}
-                  onChange={handleInputChange}
-                  required
-                />
-              </CCol>
-
-              {/* Always show the fields, but disable them for students */}
-              <CCol md={4}>
-                <CFormLabel>Branch</CFormLabel>
-                <CFormSelect
-                  name="branch"
-                  value={formData.branch}
-                  onChange={handleInputChange}
-                  required
-                  disabled={userRole === 'student'}
-                >
-                  <option value="">Select Branch</option>
-                  {options.branches.map((branch) => (
-                    <option key={branch._id} value={branch._id}>
-                      {branch.name}
-                    </option>
-                  ))}
-                </CFormSelect>
-              </CCol>
-
-              <CCol md={4}>
-                <CFormLabel>Year</CFormLabel>
-                <CFormSelect
-                  name="year"
-                  value={formData.year}
-                  onChange={handleInputChange}
-                  required
-                  disabled={userRole === 'student'}
-                >
-                  <option value="">Select Year</option>
-                  {options.years.map((year) => (
-                    <option key={year._id} value={year._id}>
-                      {year.name}
-                    </option>
-                  ))}
-                </CFormSelect>
-              </CCol>
-
-              <CCol md={4}>
-                <CFormLabel>Division</CFormLabel>
-                <CFormSelect
-                  name="division"
-                  value={formData.division}
-                  onChange={handleInputChange}
-                  required
-                  disabled={userRole === 'student'}
-                >
-                  <option value="">Select Division</option>
-                  {options.divisions.map((division) => (
-                    <option key={division._id} value={division._id}>
-                      {division.name}
-                    </option>
-                  ))}
-                </CFormSelect>
-              </CCol>
-
-              <CCol xs={12}>
-                <CButton type="submit" color="primary">
-                  Generate Report
-                </CButton>
-              </CCol>
-            </CRow>
-          </CForm>
-        </CCardBody>
+        <CCardBody>{renderForm()}</CCardBody>
       </CCard>
-
       {reportData && (
         <CCard className="mt-4">
           <CCardBody>
@@ -379,7 +432,6 @@ const AttendenceReport = () => {
                     Division ${options.divisions.find((d) => d._id === formData.division)?.name || ''}`}
                 </p>
               </div>
-
               <div className="table-responsive">
                 <table className="table table-bordered">
                   <thead>
@@ -434,9 +486,9 @@ const AttendenceReport = () => {
                           )
                         })}
                       </tr>
-                    ))}{' '}
-                  </tbody>{' '}
-                </table>{' '}
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           </CCardBody>
