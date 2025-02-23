@@ -6,7 +6,8 @@ import {
   createExamMinMax,
   updateExamMinMaxByExamCategory,
   deleteExamMinMaxByExamCategory,
-  getExamMinMaxByExamCategory
+  getExamMinMaxByExamCategory,
+  getMaxMarksByExamCategoryAndSubject
 } from '../controller/examminmax.controller.js';
 
 const router = express.Router();
@@ -14,6 +15,7 @@ const router = express.Router();
 router.get('/', authenticate, getExamMinMax);
 router.get('/:id', authenticate, getExamMinMaxById);
 router.get('/examcategory/:examCategoryId', authenticate, getExamMinMaxByExamCategory);
+router.get('/:examCategoryId/:subjectId', authenticate, getMaxMarksByExamCategoryAndSubject);
 router.post('/', authenticate, createExamMinMax);
 router.put('/examcategory/:examCategoryId', authenticate, updateExamMinMaxByExamCategory);
 router.delete('/examcategory/:examCategoryId', authenticate, deleteExamMinMaxByExamCategory);

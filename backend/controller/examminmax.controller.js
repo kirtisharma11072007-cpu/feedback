@@ -52,9 +52,7 @@ export const updateExamMinMaxByExamCategory = async (req, res) => {
     const { records } = req.body;
     const { ip, browser_name, user_id } = extractRequestMetadata(req);
 
-    // Update each record individually
     const updatePromises = records.map(async (record) => {
-      // Find existing record
       const existingRecord = await ExamMinMax.findOne({
         examCategory: examCategoryId,
         subject: record.subject,
@@ -62,7 +60,6 @@ export const updateExamMinMaxByExamCategory = async (req, res) => {
       });
 
       if (existingRecord) {
-        // Compare and only update changed fields
         const updates = {};
         const fields = ['minTheory', 'maxTheory', 'minPractical', 'maxPractical', 
                        'minAssignment', 'maxAssignment', 'minSubjectPass', 'maxSubject'];
@@ -73,7 +70,6 @@ export const updateExamMinMaxByExamCategory = async (req, res) => {
           }
         });
 
-        // Only update if there are changes
         if (Object.keys(updates).length > 0) {
           updates['metadata.last_updated'] = createMetadataObject(user_id, ip, browser_name);
           return ExamMinMax.findByIdAndUpdate(
@@ -84,7 +80,6 @@ export const updateExamMinMaxByExamCategory = async (req, res) => {
         }
         return existingRecord;
       } else {
-        // Create new record
         return ExamMinMax.create({
           ...record,
           metadata: {
@@ -148,6 +143,28 @@ export const deleteExamMinMaxByExamCategory = async (req, res) => {
     res.status(200).json({ message: 'Exam marks criteria deleted successfully' });
   } catch (error) {
     res.status(500).json({ message: 'Error deleting exam marks criteria', error: error.message });
+  }
+};
+
+export const getMaxMarksByExamCategoryAndSubject = async (req, res) => {
+  try {
+    const { examCategoryId, subjectId } = req.params;
+    console.log(`Received examCategoryId: ${examCategoryId}, subjectId: ${subjectId}`);
+    const marks = await ExamMinMax.findOne({
+      examCategory: examCategoryId,
+      subject: subjectId,
+      is_deleted: false
+    }).populate('examCategory').populate('subject');
+
+    if (!marks) {
+      console.log('Max marks criteria not found');
+      return res.status(404).json({ message: 'Max marks criteria not found' });
+    }
+
+    res.status(200).json(marks);
+  } catch (error) {
+    console.error('Error fetching max marks criteria:', error);
+    res.status(500).json({ message: 'Error fetching max marks criteria', error: error.message });
   }
 };
 

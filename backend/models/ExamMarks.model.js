@@ -40,8 +40,6 @@ const marksSchema = new mongoose.Schema({
     marks: {
       type: Number,
       default: 0,
-      min: 0,
-      max: 100
     },
     isAbsent: {
       type: Boolean,
@@ -52,8 +50,6 @@ const marksSchema = new mongoose.Schema({
     marks: {
       type: Number,
       default: 0,
-      min: 0,
-      max: 100
     },
     isAbsent: {
       type: Boolean,
@@ -64,8 +60,6 @@ const marksSchema = new mongoose.Schema({
     marks: {
       type: Number,
       default: 0,
-      min: 0,
-      max: 100
     },
     isAbsent: {
       type: Boolean,
@@ -83,7 +77,7 @@ const marksSchema = new mongoose.Schema({
   },
   result: {
     type: String,
-    enum: ['Pass', 'Fail', 'Absent'],
+    enum: ['Pass', 'Fail', 'Absent','Grace'],
     required: true
   },
   status: {
