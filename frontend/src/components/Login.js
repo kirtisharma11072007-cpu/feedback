@@ -328,7 +328,7 @@ const Login = () => {
                       </div>
                     )}
                     <CInputGroup className="mb-4 input-group-hover">
-                      <CInputGroupText className="bg-light border-0 text-primary">
+                      <CInputGroupText className=" border-0 text-primary">
                         <CIcon icon={cilUser} style={{ transition: 'transform 0.3s ease' }} />
                       </CInputGroupText>
                       <CFormInput
@@ -336,7 +336,7 @@ const Login = () => {
                         autoComplete="username"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="py-3 border-0 bg-light"
+                        className="py-3 border-0 "
                         style={{
                           transition: 'all 0.3s ease',
                           boxShadow: 'none',
@@ -344,7 +344,7 @@ const Login = () => {
                       />
                     </CInputGroup>
                     <CInputGroup className="mb-4 input-group-hover">
-                      <CInputGroupText className="bg-light border-0 text-primary">
+                      <CInputGroupText className=" border-0 text-primary">
                         <CIcon icon={cilLockLocked} style={{ transition: 'transform 0.3s ease' }} />
                       </CInputGroupText>
                       <CFormInput
@@ -353,7 +353,7 @@ const Login = () => {
                         autoComplete="current-password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="py-3 border-0 bg-light"
+                        className="py-3 border-0"
                         style={{
                           transition: 'all 0.3s ease',
                           boxShadow: 'none',

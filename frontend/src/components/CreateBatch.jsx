@@ -30,6 +30,9 @@ const CreateBatch = () => {
 
   const getAuthHeaders = () => {
     const token = localStorage.getItem('token')
+    if (!token) {
+      throw new Error('No authentication token found')
+    }
     return {
       headers: {
         'x-auth-token': token,
@@ -40,7 +43,7 @@ const CreateBatch = () => {
   useEffect(() => {
     const fetchBatches = async () => {
       try {
-        const response = await axios.get('/api/batches')
+        const response = await axios.get('/api/batches', getAuthHeaders()) // Added auth headers here
         const sortedBatches = response.data.sort((a, b) => {
           const splitBatchName = (name) => {
             const match = name.match(/^([A-Za-z]+)(\d+)$/)
@@ -61,7 +64,12 @@ const CreateBatch = () => {
         })
         setBatches(sortedBatches)
       } catch (error) {
-        setError('Error fetching batches')
+        const errorMsg = error.response?.data?.message || 'Error fetching batches'
+        setError(errorMsg)
+        if (error.response?.status === 401) {
+          // Handle unauthorized access
+          toast.error('Please login to continue')
+        }
       } finally {
         setLoading(false)
       }
@@ -72,7 +80,6 @@ const CreateBatch = () => {
 
   const handleCreateBatch = async (e) => {
     e.preventDefault()
-    // Updated validation regex to only allow single letter followed by numbers
     if (!/^[A-Z][0-9]+$/i.test(newBatch)) {
       toast.error('Batch name must be a single letter followed by numbers (e.g., A1, B2)')
       return
@@ -120,10 +127,7 @@ const CreateBatch = () => {
 
   const handleDelete = async () => {
     try {
-      await axios.delete(
-        `/api/batches/${deleteModal.batch._id}`,
-        getAuthHeaders(),
-      )
+      await axios.delete(`/api/batches/${deleteModal.batch._id}`, getAuthHeaders())
       setBatches(batches.filter((b) => b._id !== deleteModal.batch._id))
       setDeleteModal({ show: false, batch: null })
       toast.success('Batch deleted successfully')
@@ -135,7 +139,9 @@ const CreateBatch = () => {
   return (
     <div className="p-4">
       <CCard>
-        <CCardHeader><strong>Create Batch</strong></CCardHeader>
+        <CCardHeader>
+          <strong>Create Batch</strong>
+        </CCardHeader>
         <CCardBody>
           <CForm onSubmit={handleCreateBatch}>
             <CFormInput
@@ -153,7 +159,9 @@ const CreateBatch = () => {
       </CCard>
 
       <CCard className="mt-4">
-        <CCardHeader><strong>Batches</strong></CCardHeader>
+        <CCardHeader>
+          <strong>Batches</strong>
+        </CCardHeader>
         <CCardBody>
           {loading ? (
             <CSpinner />

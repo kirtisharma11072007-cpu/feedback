@@ -81,17 +81,14 @@ const ExportButtons = ({
       const pageWidth = pdf.internal.pageSize.getWidth()
       const pageHeight = pdf.internal.pageSize.getHeight()
 
-      // Calculate dimensions while maintaining aspect ratio
       let imgWidth = pageWidth - (PDF_CONFIG.margins.left + PDF_CONFIG.margins.right)
       let imgHeight = (canvas.height * imgWidth) / canvas.width
 
-      // Scale if height exceeds page
       if (imgHeight > pageHeight - (PDF_CONFIG.margins.top + PDF_CONFIG.margins.bottom)) {
         imgHeight = pageHeight - (PDF_CONFIG.margins.top + PDF_CONFIG.margins.bottom)
         imgWidth = (canvas.width * imgHeight) / canvas.height
       }
 
-      // Center image
       const xOffset = (pageWidth - imgWidth) / 2
 
       pdf.addImage(
@@ -103,7 +100,6 @@ const ExportButtons = ({
         imgHeight,
       )
 
-      // Add page numbers
       const pages = pdf.internal.getNumberOfPages()
       for (let i = 1; i <= pages; i++) {
         pdf.setPage(i)

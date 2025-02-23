@@ -14,6 +14,15 @@ import {
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import ExportButtons from './ExportButtons'
+import ErrorBoundary from './ErrorBoundary'
+
+const formatMarks = (marks) => {
+  console.log('Formatting Marks:', marks)
+  if (typeof marks === 'object') {
+    return marks.total !== undefined ? marks.total : '-'
+  }
+  return marks
+}
 
 const ConsolidatedMarksReport = () => {
   const [loading, setLoading] = useState(false)
@@ -83,7 +92,11 @@ const ConsolidatedMarksReport = () => {
       .map((student) => [
         student.rollNumber,
         student.studentName,
-        ...subjects.map((subject) => student.marks[subject.subject_code]?.total || '-'),
+        ...subjects.map((subject) => {
+          const marks = student.marks[subject.subject_code]
+          console.log('Marks for subject:', subject.subject_code, marks)
+          return formatMarks(marks)
+        }),
         student.totalMarks,
         student.result,
       ])
@@ -141,12 +154,10 @@ const ConsolidatedMarksReport = () => {
     const fetchUserDetails = async () => {
       try {
         const headers = getAuthHeaders()
-        // First get the user's role from auth
         const authResponse = await axios.get('/api/auth/me', headers)
         const userRole = authResponse.data.role.toLowerCase()
         setUserRole(userRole)
 
-        // Only fetch student details if the user is a student
         if (userRole === 'student') {
           try {
             const studentResponse = await axios.get('/api/attendance/me', headers)
@@ -213,6 +224,7 @@ const ConsolidatedMarksReport = () => {
         toast.info('No marks data found for the selected criteria')
       }
 
+      console.log('Report Data:', response.data)
       setReportData(response.data)
     } catch (error) {
       const errorMessage = error.response?.data?.message || error.message
@@ -440,7 +452,8 @@ const ConsolidatedMarksReport = () => {
                               key={`marks-${student.rollNumber}-${subject._id}`}
                               className="text-center fw-bold"
                             >
-                              {student.marks[subject.subject_code]?.total || '-'}
+                              {console.log('Student Marks:', student.marks)}
+                              {formatMarks(student.marks[subject.subject_code])}
                             </td>
                           ))}
                           {reportData.subjects.B?.map((subject) => (
@@ -448,7 +461,7 @@ const ConsolidatedMarksReport = () => {
                               key={`marks-${student.rollNumber}-${subject._id}`}
                               className="text-center fw-bold"
                             >
-                              {student.marks[subject.subject_code]?.total || '-'}
+                              {formatMarks(student.marks[subject.subject_code])}
                             </td>
                           ))}
                           <td className="text-center fw-bold">{student.totalMarks}</td>
@@ -476,4 +489,10 @@ const ConsolidatedMarksReport = () => {
   )
 }
 
-export default ConsolidatedMarksReport
+const WrappedConsolidatedMarksReport = () => (
+  <ErrorBoundary>
+    <ConsolidatedMarksReport />
+  </ErrorBoundary>
+)
+
+export default WrappedConsolidatedMarksReport

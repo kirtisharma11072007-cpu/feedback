@@ -1157,7 +1157,7 @@ const CreateStudent = () => {
 
             <div className="mb-3">
               <CFormLabel>Mentor Faculty</CFormLabel>
-              <Select
+              <CFormSelect
                 value={mentorOptions.find(option => option.value === formData.mentor_id)}
                 onChange={(selected) => handleInputChange('mentor_id', selected?.value || '')}
                 options={mentors.map(mentor => ({
@@ -1215,7 +1215,7 @@ const CreateStudent = () => {
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>Branch</CFormLabel>
-                <Select
+                <CFormSelect
                   value={branchOptions.find((option) => option.value === formData.branch_id)}
                   onChange={(selected) => handleInputChange('branch_id', selected?.value || '')}
                   options={branchOptions}
@@ -1227,7 +1227,7 @@ const CreateStudent = () => {
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>Year</CFormLabel>
-                <Select
+                <CFormSelect
                   value={yearOptions.find((option) => option.value === formData.year_id)}
                   onChange={(selected) => handleInputChange('year_id', selected?.value || '')}
                   options={yearOptions}
@@ -1242,7 +1242,7 @@ const CreateStudent = () => {
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>Batch</CFormLabel>
-                <Select
+                <CFormSelect
                   value={batchOptions.find((option) => option.value === formData.batch_id)}
                   onChange={(selected) => handleInputChange('batch_id', selected?.value || '')}
                   options={batchOptions}
@@ -1254,7 +1254,7 @@ const CreateStudent = () => {
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>Division</CFormLabel>
-                <Select
+                <CFormSelect
                   value={divisionOptions.find((option) => option.value === formData.division_id)}
                   onChange={(selected) => handleInputChange('division_id', selected?.value || '')}
                   options={divisionOptions}
@@ -1269,7 +1269,7 @@ const CreateStudent = () => {
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>Designation *</CFormLabel>
-                <Select
+                <CFormSelect
                   value={designationOptions.find(option => option.value === formData.designation_id)}
                   onChange={(selected) => {
                     console.log('Selected designation:', selected);
@@ -1280,14 +1280,6 @@ const CreateStudent = () => {
                   required
                   placeholder="Select designation..."
                   noOptionsMessage={() => 'No designations found'}
-                  styles={{
-                    ...customStyles,
-                    control: (base) => ({
-                      ...base,
-                      minHeight: '38px',
-                      border: formErrors.designation_id ? '1px solid red' : base.border
-                    })
-                  }}
                 />
                 {designationOptions.length === 0 && (
                   <div className="text-muted small mt-1">Loading designations...</div>
@@ -1323,7 +1315,7 @@ const CreateStudent = () => {
 
             <div className="mb-3">
               <CFormLabel>Main Subjects *</CFormLabel>
-              <Select
+              <CFormSelect
                 isMulti
                 value={selectedMainSubjects}
                 onChange={handleMainSubjectChange}
@@ -1340,7 +1332,7 @@ const CreateStudent = () => {
 
             <div className="mb-3">
               <CFormLabel>Elective Subjects</CFormLabel>
-              <Select
+              <CFormSelect
                 isMulti
                 value={selectedElectiveSubjects}
                 onChange={handleElectiveSubjectChange}

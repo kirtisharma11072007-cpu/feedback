@@ -83,8 +83,7 @@ const CreateMarks = () => {
     onDragLeave: () => setIsDropActive(false),
   })
 
-  // Add new state for faculty details - remove duplicate userRole declaration
-  const [facultyDetails, setFacultyDetails] = useState(null);
+  const [facultyDetails, setFacultyDetails] = useState(null)
 
   const getAuthHeaders = () => ({
     headers: {
@@ -93,117 +92,112 @@ const CreateMarks = () => {
     },
   })
 
-  // Add useEffect to fetch faculty details
   useEffect(() => {
     const fetchUserDetails = async () => {
       try {
-        const token = localStorage.getItem('token');
-        if (!token) return;
+        const token = localStorage.getItem('token')
+        if (!token) return
 
         const response = await axios.get('/api/attendance/me', {
           headers: { 'x-auth-token': token },
-        });
+        })
 
-        const user = response.data;
-        if (!user) return;
+        const user = response.data
+        if (!user) return
 
-        const role = user.designation_id?.name?.toLowerCase();
+        const role = user.designation_id?.name?.toLowerCase()
         if (role === 'faculty') {
-          setFacultyDetails(user);
+          setFacultyDetails(user)
         }
       } catch (error) {
-        console.error('Error fetching user details:', error);
-        toast.error('Error loading user details');
+        console.error('Error fetching user details:', error)
+        toast.error('Error loading user details')
       }
-    };
+    }
 
-    fetchUserDetails();
-  }, []);
+    fetchUserDetails()
+  }, [])
 
-  // Modify useEffect for fetching options to handle faculty-specific data
   useEffect(() => {
     const fetchOptions = async () => {
       try {
-        setLoading(true);
-        const headers = getAuthHeaders();
+        setLoading(true)
+        const headers = getAuthHeaders()
 
         let finalOptions = {
           branches: [],
           years: [],
           divisions: [],
-        };
+        }
 
         if (userRole === 'faculty' && facultyDetails?._id) {
           try {
             const allocationsRes = await axios.get(
               `/api/allocations?register_ids=${facultyDetails._id}`,
               headers,
-            );
+            )
 
             if (allocationsRes.data && allocationsRes.data.length > 0) {
-              const uniqueBranches = new Map();
-              const uniqueYears = new Map();
-              const uniqueDivisions = new Map();
+              const uniqueBranches = new Map()
+              const uniqueYears = new Map()
+              const uniqueDivisions = new Map()
 
               allocationsRes.data.forEach((allocation) => {
                 if (allocation.branch_id) {
-                  uniqueBranches.set(allocation.branch_id._id, allocation.branch_id);
+                  uniqueBranches.set(allocation.branch_id._id, allocation.branch_id)
                 }
                 if (allocation.year_id) {
-                  uniqueYears.set(allocation.year_id._id, allocation.year_id);
+                  uniqueYears.set(allocation.year_id._id, allocation.year_id)
                 }
                 if (allocation.division_id) {
-                  uniqueDivisions.set(allocation.division_id._id, allocation.division_id);
+                  uniqueDivisions.set(allocation.division_id._id, allocation.division_id)
                 }
-              });
+              })
 
               finalOptions = {
                 branches: Array.from(uniqueBranches.values()),
                 years: Array.from(uniqueYears.values()),
                 divisions: Array.from(uniqueDivisions.values()),
-              };
+              }
 
-              // Set default values if options are available
               if (finalOptions.branches.length > 0) {
-                setSelectedBranch(finalOptions.branches[0]._id);
-                setSelectedYear(finalOptions.years[0]?._id || '');
-                setSelectedDivision(finalOptions.divisions[0]?._id || '');
+                setSelectedBranch(finalOptions.branches[0]._id)
+                setSelectedYear(finalOptions.years[0]?._id || '')
+                setSelectedDivision(finalOptions.divisions[0]?._id || '')
               }
             }
           } catch (error) {
-            console.error('Error fetching faculty allocations:', error);
-            toast.error('Error loading faculty allocations');
+            console.error('Error fetching faculty allocations:', error)
+            toast.error('Error loading faculty allocations')
           }
         } else {
-          // Fetch all options for non-faculty users
           const [branchRes, yearRes, divisionRes] = await Promise.all([
             axios.get('/api/branches', headers),
             axios.get('/api/years', headers),
             axios.get('/api/divisions', headers),
-          ]);
+          ])
 
           finalOptions = {
             branches: branchRes.data,
             years: yearRes.data,
             divisions: divisionRes.data,
-          };
+          }
         }
 
-        setBranches(finalOptions.branches);
-        setYears(finalOptions.years);
-        setDivisions(finalOptions.divisions);
+        setBranches(finalOptions.branches)
+        setYears(finalOptions.years)
+        setDivisions(finalOptions.divisions)
       } catch (error) {
-        console.error('Error fetching options:', error);
-        toast.error('Error loading form options');
+        console.error('Error fetching options:', error)
+        toast.error('Error loading form options')
       } finally {
-        setLoading(false);
+        setLoading(false)
       }
-    };
+    }
 
-    fetchOptions();
-  }, [userRole, facultyDetails]);
+    fetchOptions()
+  }, [userRole, facultyDetails])
 
-  // Modify useEffect to handle token check properly
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -213,7 +207,6 @@ const CreateMarks = () => {
           return
         }
 
-        // Set authorization header for all requests
         axios.defaults.headers.common['Authorization'] = `Bearer ${token}`
 
         const [examResponse, branchResponse, yearResponse, divisionResponse, institutionResponse] =
@@ -232,7 +225,6 @@ const CreateMarks = () => {
         setInstitution(institutionResponse.data)
       } catch (error) {
         console.error('Error fetching data:', error)
-        // Only navigate to login if it's truly an auth error
         if (error.response?.status === 401) {
           const errorMessage =
             error.response.data?.message || 'Session expired. Please login again.'
@@ -249,7 +241,6 @@ const CreateMarks = () => {
     fetchData()
   }, [navigate])
 
-  // Add an axios interceptor to handle auth errors globally
   useEffect(() => {
     const interceptor = axios.interceptors.response.use(
       (response) => response,
@@ -263,7 +254,6 @@ const CreateMarks = () => {
       },
     )
 
-    // Cleanup interceptor on component unmount
     return () => {
       axios.interceptors.response.eject(interceptor)
     }
@@ -288,14 +278,13 @@ const CreateMarks = () => {
         params: queryParams,
       })
 
-      // Sort subjects by subject code
       const subjectsWithFaculty = response.data.sort((a, b) =>
         (a.subject_code || '').localeCompare(b.subject_code || ''),
       )
 
       setSubjectsList(subjectsWithFaculty)
       setTotalPages(Math.ceil(subjectsWithFaculty.length / itemsPerPage))
-      setCurrentPage(1) // Reset to first page when new data is loaded
+      setCurrentPage(1)
       setShowResults(true)
 
       if (subjectsWithFaculty.length === 0) {
@@ -328,7 +317,6 @@ const CreateMarks = () => {
       })
       const sortedStudents = response.data.sort((a, b) => a.rollNumber - b.rollNumber)
 
-      // Initialize marks data for all students
       const initialMarksData = {}
       sortedStudents.forEach((student) => {
         initialMarksData[student._id] = {
@@ -348,7 +336,6 @@ const CreateMarks = () => {
     }
   }
 
-  // Update handleEditClick to store original data
   const handleEditClick = async (subject) => {
     setSelectedSubject(subject)
     setLoadingStudents(true)
@@ -476,7 +463,34 @@ const CreateMarks = () => {
   }
 
   // Update handleMarkChange to track changes
-  const handleMarkChange = (studentId, type, field, value) => {
+  const fetchMaxMarks = async (examCategoryId, subjectId) => {
+    try {
+      console.log(
+        `Fetching max marks for Exam Category ID: ${examCategoryId}, Subject ID: ${subjectId}`,
+      )
+      const response = await axios.get(`/api/exam-minmax/${examCategoryId}/${subjectId}`)
+      return response.data
+    } catch (error) {
+      console.error('Error fetching max marks:', error)
+      toast.error('Error fetching max marks')
+      return null
+    }
+  }
+
+  const handleMarkChange = async (studentId, type, field, value) => {
+    if (value < 0) {
+      toast.error('Marks cannot be less than 0')
+      return
+    }
+
+    const maxMarks = await fetchMaxMarks(selectedExam, selectedSubject._id)
+    if (maxMarks && value > maxMarks[`max${type.charAt(0).toUpperCase() + type.slice(1)}`]) {
+      toast.error(
+        `Marks cannot exceed ${maxMarks[`max${type.charAt(0).toUpperCase() + type.slice(1)}`]}`,
+      )
+      value = maxMarks[`max${type.charAt(0).toUpperCase() + type.slice(1)}`]
+    }
+
     setMarksData((prev) => ({
       ...prev,
       [studentId]: {
@@ -488,10 +502,8 @@ const CreateMarks = () => {
       },
     }))
 
-    // Compare with original value to track changes
     const originalValue = originalMarksData[studentId]?.[type]?.[field]
     const isChanged = JSON.stringify(originalValue) !== JSON.stringify(value)
-
     setChangedFields((prev) => ({
       ...prev,
       [studentId]: {
@@ -524,6 +536,20 @@ const CreateMarks = () => {
 
   // In CreateMarks.jsx, update handleSaveMarks:
 
+  const checkPassingCriteria = async (studentId) => {
+    const student = marksData[studentId]
+    if (!student) return false
+
+    const maxMarks = await fetchMaxMarks(selectedExam, selectedSubject._id)
+    if (!maxMarks) return false
+
+    const theoryPass = student.theory.marks >= maxMarks.minTheory
+    const practicalPass = student.practical.marks >= maxMarks.minPractical
+    const assignmentPass = student.assignment.marks >= maxMarks.minAssignment
+
+    return theoryPass && practicalPass && assignmentPass
+  }
+
   const handleSaveMarks = async () => {
     if (!selectedSubject || students.length === 0) {
       toast.error('No data to save')
@@ -541,26 +567,36 @@ const CreateMarks = () => {
         return
       }
 
-      const studentsData = changedStudents.map((student) => {
-        const changes = changedFields[student._id]
-        const dataToUpdate = {
-          student_id: student._id,
-          changedFields: changes,
-        }
+      const studentsData = await Promise.all(
+        changedStudents.map(async (student) => {
+          const changes = changedFields[student._id]
+          const dataToUpdate = {
+            student_id: student._id,
+            changedFields: changes,
+          }
 
-        // Only include changed fields
-        if (changes?.theory) {
-          dataToUpdate.theory = marksData[student._id].theory
-        }
-        if (changes?.practical) {
-          dataToUpdate.practical = marksData[student._id].practical
-        }
-        if (changes?.assignment) {
-          dataToUpdate.assignment = marksData[student._id].assignment
-        }
+          if (changes?.theory) {
+            dataToUpdate.theory = marksData[student._id].theory
+          }
+          if (changes?.practical) {
+            dataToUpdate.practical = marksData[student._id].practical
+          }
+          if (changes?.assignment) {
+            dataToUpdate.assignment = marksData[student._id].assignment
+          }
 
-        return dataToUpdate
-      })
+          const isPassing = await checkPassingCriteria(student._id)
+          dataToUpdate.result = isPassing ? 'Pass' : 'Fail'
+          dataToUpdate.total_marks = calculateTotal(student._id)
+          dataToUpdate.status = 'Draft'
+
+          console.log(
+            `Student ID: ${student._id}, Total Marks: ${dataToUpdate.total_marks}, Result: ${dataToUpdate.result}`,
+          )
+
+          return dataToUpdate
+        }),
+      )
 
       const payload = {
         examcategory: selectedExam,
@@ -568,10 +604,12 @@ const CreateMarks = () => {
         year: selectedYear,
         division: selectedDivision,
         subject: selectedSubject._id,
-        subject_code: selectedSubject.subject_code,
+        subject_code: selectedSubject.subject_code, // Ensure subject_code is included
         faculty_ids: selectedSubject.facultyIds,
         students: studentsData,
       }
+
+      console.log('Payload:', payload) // Add log for payload
 
       if (selectedSubject.hasMarks) {
         await axios.put('/api/marks', payload) // Use PUT for updates
@@ -584,6 +622,7 @@ const CreateMarks = () => {
       setShowCreateForm(false)
       fetchSubjects()
     } catch (error) {
+      console.error('Error saving marks:', error) // Add log for error
       toast.error(error.response?.data?.message || 'Error saving marks')
     }
   }
@@ -1036,7 +1075,11 @@ const CreateMarks = () => {
               <CButton color="secondary" onClick={() => setShowCreateForm(false)}>
                 Cancel
               </CButton>
-              <CButton color="primary" onClick={handleSaveMarks} disabled={isSubmitting}>
+              <CButton
+                color="primary"
+                onClick={handleSaveMarks}
+                disabled={isSubmitting || Object.keys(changedFields).length === 0}
+              >
                 {isSubmitting ? (
                   <>
                     <CSpinner size="sm" className="me-2" />
