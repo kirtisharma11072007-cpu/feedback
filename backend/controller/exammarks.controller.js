@@ -23,13 +23,27 @@ const calculateTotalMarks = (marksData) => {
   return theoryMarks + practicalMarks + assignmentMarks;
 };
 
-const evaluateStudentResult = (marksData, subjectCriteria) => {
+const evaluateStudentResult = async (marksData, subjectCriteria) => {
+  if (!marksData || marksData.length === 0) {
+    return {
+      result: 'Fail',
+      percentage: '0.00',
+      class: 'FAIL'
+    };
+  }
+
   const totalSubjects = marksData.length;
   let failCount = 0;
   let graceCount = 0;
   let isAbsent = false;
   let partATotal = 0;
   let partBTotal = 0;
+  let totalMarks = 0;
+  let maxMarks = 0;
+
+  // Get examCriteria from subjectCriteria instead
+  const criteria = subjectCriteria[0];
+  const maxMarksPerSubject = criteria?.maxTotal || 100;
 
   marksData.forEach((mark) => {
     if (mark.isAbsent) {
@@ -42,32 +56,54 @@ const evaluateStudentResult = (marksData, subjectCriteria) => {
       graceCount++;
     }
     if (mark.part === 'A') {
-      partATotal += mark.total;
+      partATotal += mark.total || 0;
     } else if (mark.part === 'B') {
-      partBTotal += mark.total;
+      partBTotal += mark.total || 0;
     }
+
+    totalMarks += mark.total_marks || 0;
+    maxMarks += maxMarksPerSubject;
   });
 
-  if (isAbsent) {
-    return 'Fail';
+  const percentage = maxMarks > 0 ? ((totalMarks / maxMarks) * 100) : 0;
+
+  if (isAbsent || failCount > 0 || graceCount > 1) {
+    return {
+      result: 'Fail',
+      percentage: percentage.toFixed(2),
+      class: 'FAIL'
+    };
   }
-  // if (failCount >= 2 && graceCount >= 2) {
-  //   return 'Fail';
-  // }
-  if (failCount > 0) {
-    return 'Fail';
+
+  let classObtained = 'FAIL';
+  if (percentage >= 85) {
+    classObtained = 'DISTINCTION';
+  } else if (percentage >= 60) {
+    classObtained = 'FIRST CLASS';
+  } else if (percentage >= 50) {
+    classObtained = 'SECOND CLASS';
+  } else if (percentage >= 35) {
+    classObtained = 'PASS';
   }
-  if (graceCount > 1) {
-    return 'Fail';
-  }
+
   if (graceCount === 1) {
-    const partAPassingTotal = subjectCriteria.filter((s) => s.part === 'A').length * subjectCriteria[0].minSubjectPass;
-    const partBPassingTotal = subjectCriteria.filter((s) => s.part === 'B').length * subjectCriteria[0].minSubjectPass;
+    const partAPassingTotal = subjectCriteria.filter((s) => s.part === 'A').length * criteria.minSubjectPass;
+    const partBPassingTotal = subjectCriteria.filter((s) => s.part === 'B').length * criteria.minSubjectPass;
+
     if (partATotal < partAPassingTotal || partBTotal < partBPassingTotal) {
-      return 'Fail';
+      return {
+        result: 'Fail',
+        percentage: percentage.toFixed(2),
+        class: 'FAIL'
+      };
     }
   }
-  return 'Pass';
+
+  return {
+    result: percentage >= 35 ? 'Pass' : 'Fail',
+    percentage: percentage.toFixed(2),
+    class: classObtained
+  };
 };
 
 export { evaluateStudentResult };
@@ -684,7 +720,17 @@ export const getConsolidatedMarks = async (req, res) => {
     processedSubjects.A.sort((a, b) => a.subject_code.localeCompare(b.subject_code));
     processedSubjects.B.sort((a, b) => a.subject_code.localeCompare(b.subject_code));
 
-    const studentsData = students.map(student => {
+    const subjectCriteria = await ExamMinMax.find({
+      examCategory: examCategory,
+      is_deleted: false
+    }).lean();
+
+    if (!subjectCriteria || subjectCriteria.length === 0) {
+      throw new Error('Exam criteria not found');
+    }
+
+    // Inside getConsolidatedMarks function, update the studentsData mapping:
+    const studentsData = await Promise.all(students.map(async student => {
       const studentMarks = marks.filter(mark =>
         mark.student_id.toString() === student._id.toString()
       );
@@ -703,15 +749,12 @@ export const getConsolidatedMarks = async (req, res) => {
         }
       });
 
+      // Get evaluation results
+      const evaluationResult = await evaluateStudentResult(studentMarks, subjectCriteria);
+
       const totalMarks = Object.values(marksObject).reduce((sum, mark) =>
-        sum + (typeof mark.total === 'number' ? mark.total : 0), 0
+        sum + (parseFloat(mark.total) || 0), 0
       );
-
-      const hasFailOrAbsent = studentMarks.some(mark =>
-        mark.result === 'Fail' || mark.result === 'Absent'
-      );
-
-      console.log(`Student ID: ${student._id}, Father Name: ${student.fatherName}, Mother Name: ${student.motherName}`);
 
       return {
         rollNumber: student.rollNumber,
@@ -721,9 +764,11 @@ export const getConsolidatedMarks = async (req, res) => {
         universityRollNumber: student.universityRollNumber,
         marks: marksObject,
         totalMarks,
-        result: hasFailOrAbsent ? 'Fail' : 'Pass'
+        result: evaluationResult.result,
+        percentage: evaluationResult.percentage,
+        class: evaluationResult.class
       };
-    });
+    }));
 
     res.json({
       subjects: processedSubjects,

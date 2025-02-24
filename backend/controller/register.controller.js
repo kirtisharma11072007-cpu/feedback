@@ -235,7 +235,7 @@ export const createFaculty = async (req, res) => {
 
     if (!firstName || !surName || !email || !password || !mobileNumber || !designation_id) {
       return res.status(400).json({ message: 'Missing required fields' });
-    }
+    };
 
     const existingFaculty = await Registers.findOne({
       email,
