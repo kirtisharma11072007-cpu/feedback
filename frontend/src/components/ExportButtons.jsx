@@ -69,7 +69,7 @@ const ExportButtons = ({
         scale: 2,
         useCORS: true,
         logging: false,
-        backgroundColor: '#ffffff',
+        backgroundColor: '#ffffff', // Set background color to white
       })
 
       const pdf = new jspdf({

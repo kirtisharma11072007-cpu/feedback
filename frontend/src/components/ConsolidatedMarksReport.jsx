@@ -57,6 +57,11 @@ const ConsolidatedMarksReport = () => {
     }
   }
 
+  const calculatePercentage = (totalMarks, maxMarks) => {
+    if (!totalMarks || !maxMarks) return '0.00'
+    return ((totalMarks / maxMarks) * 100).toFixed(2)
+  }
+
   const prepareExcelData = () => {
     if (!reportData?.students?.length || !reportData?.subjects) {
       console.warn('No data available for Excel export')
@@ -84,7 +89,14 @@ const ConsolidatedMarksReport = () => {
       ],
       ['', '', ...subjects.map((s) => s.subject_code)],
       ['', '', ...subjects.map((s) => s.name)],
-      ['Roll No', 'Full Name', ...subjects.map(() => 'Total'), 'Total Marks', 'Result'],
+      [
+        'Roll No',
+        'Full Name',
+        ...subjects.map(() => 'Total'),
+        'Total Marks',
+        'Percentage',
+        'Class Obtained',
+      ],
     ]
 
     const studentRows = reportData.students
@@ -98,6 +110,7 @@ const ConsolidatedMarksReport = () => {
           return formatMarks(marks)
         }),
         student.totalMarks,
+        calculatePercentage(student.totalMarks, subjects.length * 100),
         student.result,
       ])
 
@@ -411,7 +424,14 @@ const ConsolidatedMarksReport = () => {
                         className="align-middle text-center"
                         style={{ width: '100px' }}
                       >
-                        Result
+                        Percentage
+                      </th>
+                      <th
+                        rowSpan="3"
+                        className="align-middle text-center"
+                        style={{ width: '100px' }}
+                      >
+                        Class Obtained
                       </th>
                     </tr>
                     <tr>
@@ -465,16 +485,23 @@ const ConsolidatedMarksReport = () => {
                             </td>
                           ))}
                           <td className="text-center fw-bold">{student.totalMarks}</td>
+                          <td className="text-center fw-bold">
+                            {calculatePercentage(
+                              student.totalMarks,
+                              (reportData.subjects.A.length + reportData.subjects.B.length) * 100,
+                            )}
+                            %
+                          </td>
                           <td
                             className={`text-center fw-bold ${
-                              student.result === 'Pass'
-                                ? 'text-success'
-                                : student.result === 'Fail'
-                                  ? 'text-danger'
-                                  : 'text-muted'
+                              student.result === 'Pass' ? 'text-success' : 'text-danger'
                             }`}
                           >
-                            {student.result}
+                            <span
+                              className={student.class === 'FAIL' ? 'text-danger' : 'text-success'}
+                            >
+                              {student.class}
+                            </span>
                           </td>
                         </tr>
                       ))}

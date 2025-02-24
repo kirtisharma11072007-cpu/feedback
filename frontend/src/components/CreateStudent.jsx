@@ -425,7 +425,14 @@ const CreateStudent = () => {
     if (formErrors[field]) {
       setFormErrors(prev => ({ ...prev, [field]: null }))
     }
-  }, [formErrors])
+  }, [formErrors]);
+
+  const handleMentorChange = (selectedOption) => {
+    setFormData(prev => ({
+      ...prev,
+      mentor_id: selectedOption ? selectedOption.value : ''
+    }));
+  };
 
   const handleFormChange = (changes) => {
     setFormData(prev => ({
@@ -479,16 +486,6 @@ const CreateStudent = () => {
     }))
   }
 
-  const customStyles = {
-    control: (base) => ({
-      ...base,
-      minHeight: '38px',
-    }),
-    menu: (base) => ({
-      ...base,
-      zIndex: 9999,
-    }),
-  }
 
   const NoOptionsMessage = (props) => {
     return (
@@ -1157,9 +1154,9 @@ const CreateStudent = () => {
 
             <div className="mb-3">
               <CFormLabel>Mentor Faculty</CFormLabel>
-              <CFormSelect
+              <Select
                 value={mentorOptions.find(option => option.value === formData.mentor_id)}
-                onChange={(selected) => handleInputChange('mentor_id', selected?.value || '')}
+                onChange={handleMentorChange}
                 options={mentors.map(mentor => ({
                   value: mentor._id,
                   label: mentor.fullName || `${mentor.firstName} ${mentor.surName}`.trim()
@@ -1167,7 +1164,6 @@ const CreateStudent = () => {
                 isClearable
                 isSearchable
                 placeholder="Search mentor..."
-                styles={customStyles}
                 components={{ NoOptionsMessage }}
               />
             </div>
@@ -1212,29 +1208,27 @@ const CreateStudent = () => {
               </div>
             </div>
 
-            <div className="d-flex gap-3 mb-3">
+            <div className=" gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>Branch</CFormLabel>
-                <CFormSelect
+                <Select
                   value={branchOptions.find((option) => option.value === formData.branch_id)}
                   onChange={(selected) => handleInputChange('branch_id', selected?.value || '')}
                   options={branchOptions}
                   isClearable
                   isSearchable
                   placeholder="Search branch..."
-                  styles={customStyles}
                   components={{ NoOptionsMessage }} />
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>Year</CFormLabel>
-                <CFormSelect
+                <Select
                   value={yearOptions.find((option) => option.value === formData.year_id)}
                   onChange={(selected) => handleInputChange('year_id', selected?.value || '')}
                   options={yearOptions}
                   isClearable
                   isSearchable
                   placeholder="Search year..."
-                  styles={customStyles}
                   components={{ NoOptionsMessage }} />
               </div>
             </div>
@@ -1242,26 +1236,24 @@ const CreateStudent = () => {
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>Batch</CFormLabel>
-                <CFormSelect
+                <Select
                   value={batchOptions.find((option) => option.value === formData.batch_id)}
                   onChange={(selected) => handleInputChange('batch_id', selected?.value || '')}
                   options={batchOptions}
                   isClearable
                   isSearchable
                   placeholder="Search batch..."
-                  styles={customStyles}
                   components={{ NoOptionsMessage }} />
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>Division</CFormLabel>
-                <CFormSelect
+                <Select
                   value={divisionOptions.find((option) => option.value === formData.division_id)}
                   onChange={(selected) => handleInputChange('division_id', selected?.value || '')}
                   options={divisionOptions}
                   isClearable
                   isSearchable
                   placeholder="Search division..."
-                  styles={customStyles}
                   components={{ NoOptionsMessage }} />
               </div>
             </div>
@@ -1269,7 +1261,7 @@ const CreateStudent = () => {
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>Designation *</CFormLabel>
-                <CFormSelect
+                <Select
                   value={designationOptions.find(option => option.value === formData.designation_id)}
                   onChange={(selected) => {
                     console.log('Selected designation:', selected);
@@ -1315,7 +1307,7 @@ const CreateStudent = () => {
 
             <div className="mb-3">
               <CFormLabel>Main Subjects *</CFormLabel>
-              <CFormSelect
+              <Select
                 isMulti
                 value={selectedMainSubjects}
                 onChange={handleMainSubjectChange}
@@ -1326,13 +1318,12 @@ const CreateStudent = () => {
                 isClearable
                 isSearchable
                 placeholder="Search and select main subjects..."
-                styles={customStyles}
                 components={{ NoOptionsMessage }} />
             </div>
 
             <div className="mb-3">
               <CFormLabel>Elective Subjects</CFormLabel>
-              <CFormSelect
+              <Select
                 isMulti
                 value={selectedElectiveSubjects}
                 onChange={handleElectiveSubjectChange}
@@ -1343,7 +1334,6 @@ const CreateStudent = () => {
                 isClearable
                 isSearchable
                 placeholder="Search and select elective subjects..."
-                styles={customStyles}
                 components={{ NoOptionsMessage }}
               />
             </div>
@@ -1369,30 +1359,6 @@ const CreateStudent = () => {
 
         </CCardBody>
       </CCard >
-
-      <style>
-        {`
-          .form-collapse {
-            transition: max-height 0.5s ease-in-out;
-          }
-
-          .form-collapse.show {
-            max-height: 5000px;
-          }
-
-          .transition-icon {
-            transition: transform 0.3s ease;
-          }
-
-          .cursor-pointer {
-            cursor: pointer;
-          }
-
-          .cursor-pointer:hover {
-            background-color: rgba(0, 0, 0, 0.02);
-          }
-        `}
-      </style>
     </div >
   )
 }

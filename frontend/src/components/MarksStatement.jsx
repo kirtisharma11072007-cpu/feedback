@@ -122,48 +122,6 @@ const MarksStatement = () => {
     }
   }
 
-  const fetchStudentDetails = async (rollNumber) => {
-    const defaultDetails = {
-      universityRollNumber: 'Not Available',
-      fatherName: 'Not Available',
-      motherName: 'Not Available',
-      name: 'Not Available',
-      rollNumber,
-    }
-
-    try {
-      const headers = getAuthHeaders()
-      const response = await axios.get('/api/student-registration/search', {
-        headers: headers.headers,
-        params: {
-          rollNumber,
-          branch_id: formData.branch,
-          year_id: formData.year,
-          division_id: formData.division,
-        },
-      })
-
-      if (!response.data || !Array.isArray(response.data) || response.data.length === 0) {
-        console.log(`No student found for Roll Number ${rollNumber}`)
-        return defaultDetails
-      }
-
-      const student = response.data[0]
-      return {
-        universityRollNumber: student.universityRollNumber || 'Not Available',
-        fatherName: student.fatherName || 'Not Available',
-        motherName: student.motherName || 'Not Available',
-        name:
-          student.firstName && student.surName
-            ? `${student.firstName} ${student.surName}`.trim()
-            : 'Not Available',
-        rollNumber,
-      }
-    } catch (error) {
-      return defaultDetails
-    }
-  }
-
   const fetchMarksData = async (pageNumber) => {
     try {
       const headers = getAuthHeaders()
@@ -294,8 +252,15 @@ const MarksStatement = () => {
   }
 
   const renderStudentMarksTable = (student, subjects) => {
+    if (!student || !subjects) {
+      return null
+    }
+    console.log('Rendering marks table for student:', student, subjects, 300)
+    console.log('Student:', student)
     const totalMaxMarks = (subjects.A.length + subjects.B.length) * 100
     const studentTotalMarks = student.totalMarks || 0
+
+    console.log('Total Max Marks:', totalMaxMarks, 'Student Total Marks:', studentTotalMarks)
     const percentage =
       totalMaxMarks > 0 ? ((studentTotalMarks / totalMaxMarks) * 100).toFixed(2) : '0.00'
     const classObtained = calculateClassObtained(percentage)
@@ -305,15 +270,12 @@ const MarksStatement = () => {
         <CTable bordered responsive className="marks-table mt-4">
           <CTableHead>
             <CTableRow className="text-center">
-              <CTableHeaderCell rowSpan={2}>Subjects</CTableHeaderCell>
-              <CTableHeaderCell rowSpan={2}>Month/ Year</CTableHeaderCell>
-              <CTableHeaderCell rowSpan={2}>Max Marks</CTableHeaderCell>
-              <CTableHeaderCell rowSpan={2}>Theory Marks</CTableHeaderCell>
-              <CTableHeaderCell rowSpan={2}>IA/ Practical Marks</CTableHeaderCell>
-              <CTableHeaderCell rowSpan={2}>Assignment Marks</CTableHeaderCell>
-            </CTableRow>
-            <CTableRow className="text-center">
-              <CTableHeaderCell>In Figures</CTableHeaderCell>
+              <CTableHeaderCell>Subject Code</CTableHeaderCell>
+              <CTableHeaderCell>Subject Name</CTableHeaderCell>
+              <CTableHeaderCell>Theory (70)</CTableHeaderCell>
+              <CTableHeaderCell>Practical (20)</CTableHeaderCell>
+              <CTableHeaderCell>Assignment (10)</CTableHeaderCell>
+              <CTableHeaderCell>Total (100)</CTableHeaderCell>
               <CTableHeaderCell>In Words</CTableHeaderCell>
             </CTableRow>
           </CTableHead>
@@ -325,7 +287,8 @@ const MarksStatement = () => {
               </CTableHeaderCell>
             </CTableRow>
             {subjects.A.map((subject) => {
-              const subjectMarks = student.marks[subject.subject_code] || {}
+              const subjectMarks = student.marks?.[subject.subject_code] || {}
+              console.log('Subject Marks:', subjectMarks)
               const total = calculateTotalForSubject(subjectMarks)
 
               return (
@@ -353,32 +316,29 @@ const MarksStatement = () => {
                 Part B - Optionals
               </CTableHeaderCell>
             </CTableRow>
-            {subjects.B.map((subject) => (
-              <CTableRow key={subject._id} className="text-center">
-                <CTableDataCell className="text-start fw-bold">{subject.name}</CTableDataCell>
-                <CTableDataCell>{formData.examPeriod}</CTableDataCell>
-                <CTableDataCell>100</CTableDataCell>
-                <CTableDataCell>
-                  {student.marks[subject.subject_code]?.theory === 'AB'
-                    ? 'AB'
-                    : student.marks[subject.subject_code]?.theory || '-'}
-                </CTableDataCell>
-                <CTableDataCell>
-                  {student.marks[subject.subject_code]?.practical === 'AB'
-                    ? 'AB'
-                    : student.marks[subject.subject_code]?.practical || '-'}
-                </CTableDataCell>
-                <CTableDataCell>
-                  {student.marks[subject.subject_code]?.assignment === 'AB'
-                    ? 'AB'
-                    : student.marks[subject.subject_code]?.assignment || '-'}
-                </CTableDataCell>
-                <CTableDataCell>{student.marks[subject.subject_code]?.total || '0'}</CTableDataCell>
-                <CTableDataCell>
-                  {convertToWords(student.marks[subject.subject_code]?.total || 0)}
-                </CTableDataCell>
-              </CTableRow>
-            ))}
+            {subjects.B.map((subject) => {
+              const subjectMarks = student.marks?.[subject.subject_code] || {}
+              console.log('Subject Marks:', subjectMarks)
+              const total = calculateTotalForSubject(subjectMarks)
+              return (
+                <CTableRow key={subject._id} className="text-center">
+                  <CTableDataCell className="text-start fw-bold">{subject.name}</CTableDataCell>
+                  <CTableDataCell>{formData.examPeriod}</CTableDataCell>
+                  <CTableDataCell>100</CTableDataCell>
+                  <CTableDataCell>
+                    {subjectMarks.theory === 'AB' ? 'AB' : subjectMarks.theory || '-'}
+                  </CTableDataCell>
+                  <CTableDataCell>
+                    {subjectMarks.practical === 'AB' ? 'AB' : subjectMarks.practical || '-'}
+                  </CTableDataCell>
+                  <CTableDataCell>
+                    {subjectMarks.assignment === 'AB' ? 'AB' : subjectMarks.assignment || '-'}
+                  </CTableDataCell>
+                  <CTableDataCell>{total}</CTableDataCell>
+                  <CTableDataCell>{convertToWords(total === 'AB' ? 0 : total)}</CTableDataCell>
+                </CTableRow>
+              )
+            })}
 
             <CTableRow className="">
               <CTableDataCell colSpan={1} className="text-start fw-bold   ">
@@ -406,8 +366,13 @@ const MarksStatement = () => {
               <CTableDataCell colSpan={2} className="text-start fw-bold">
                 Class Obtained
               </CTableDataCell>
-              <CTableDataCell colSpan={4} className="text-start fw-bold">
-                {classObtained}
+              <CTableDataCell
+                colSpan={4}
+                className={`text-start fw-bold ${
+                  student.class === 'FAIL' ? 'text-danger' : 'text-success'
+                }`}
+              >
+                {student.class}
               </CTableDataCell>
             </CTableRow>
 
@@ -443,13 +408,6 @@ const MarksStatement = () => {
   }
 
   const renderStudentDetails = (student) => {
-    console.log('Rendering details for student:', {
-      name: student.studentName,
-      universityRollNumber: student.universityRollNumber,
-      motherName: student.motherName,
-      fatherName: student.fatherName,
-    })
-
     const studentDetails = {
       universityRollNumber: student.universityRollNumber || 'Not Available',
       fatherName: student.fatherName || 'Not Available',
@@ -636,8 +594,6 @@ const MarksStatement = () => {
         }
         processedStudents.add(student.rollNumber)
 
-        const studentData = allStudentsResponse.data.students[i]
-        // const details = await fetchStudentDetails(studentData.rollNumber)
         const studentsWithDetails = allStudentsResponse.data.students.map((student) => ({
           ...student,
           universityRollNumber: student.universityRollNumber || 'Not Available',
@@ -647,11 +603,11 @@ const MarksStatement = () => {
           rollNumber: student.rollNumber,
           marks: student.marks || {},
         }))
+
         setMarksData({
           ...allStudentsResponse.data,
-          students: [studentsWithDetails],
+          students: studentsWithDetails,
         })
-
         await new Promise((resolve) => setTimeout(resolve, 1))
 
         const studentRecord = document.querySelector('.student-record')
@@ -664,13 +620,14 @@ const MarksStatement = () => {
         const canvas = await html2canvas(studentRecord, {
           scale: 4,
           useCORS: true,
+          backgroundColor: '#ffffff', // Ensure background is white for dark themes
           logging: false,
           allowTaint: true,
-          backgroundColor: '#ffffff',
           onclone: (clonedDoc) => {
             const element = clonedDoc.querySelector('.student-record')
             if (element) {
-              element.style.border = 'none'
+              element.style.border = '2px solid black'
+              element.style.padding = '10px'
               element.querySelectorAll('.institution-header').forEach((header) => {
                 header.style.borderBottom = 'none'
                 header.style.marginBottom = '0'
@@ -681,7 +638,7 @@ const MarksStatement = () => {
                 table.style.borderCollapse = 'collapse'
                 table.style.width = '100%'
                 table.querySelectorAll('th, td').forEach((cell) => {
-                  cell.style.border = '1px solid #000'
+                  cell.style.border = '1px solid black'
                   cell.style.padding = '8px'
                 })
               })
@@ -852,8 +809,8 @@ const MarksStatement = () => {
               <div className="marks-statement mt-5">
                 <div className="institution-header text-center mb-5"></div>
 
-                {marksData.students.map((student) => (
-                  <div key={student.rollNumber} className="student-record mb-5">
+                {marksData.students.map((student, index) => (
+                  <div key={student.rollNumber || index} className="student-record mb-5">
                     {renderStudentDetails(student)}
                     {renderStudentMarksTable(student, marksData.subjects)}
                     <div
