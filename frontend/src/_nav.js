@@ -45,7 +45,6 @@ const _nav = () => {
     },
   ]
 
-  // Helper function to create nav group with proper styling
   const createNavGroup = (config) => ({
     ...config,
     component: CNavGroup,
@@ -57,7 +56,6 @@ const _nav = () => {
     ),
   })
 
-  // Group definitions with updated styling
   const registerGroup = createNavGroup({
     name: 'Register',
     icon: <CIcon icon={cilGroup} customClassName="nav-icon" />,
@@ -198,6 +196,23 @@ const _nav = () => {
     ],
   })
 
+  const notificationGroup = createNavGroup({
+    name: 'Notifications',
+    icon: <CIcon icon={cilList} customClassName="nav-icon" />,
+    items: [
+      {
+        component: CNavItem,
+        name: 'Create',
+        to: '/notification-form',
+      },
+      {
+        component: CNavItem,
+        name: 'View',
+        to: '/notification-list',
+      },
+    ],
+  })
+
   const masterGroup = createNavGroup({
     name: 'Master',
     icon: <CIcon icon={cilSchool} customClassName="nav-icon" />,
@@ -263,6 +278,12 @@ const _nav = () => {
         },
       ],
     },
+    {
+      component: CNavItem,
+      name: 'Notifications',
+      to: '/notification-list',
+      icon: <CIcon icon={cilList} customClassName="nav-icon" />,
+    },
   ]
 
   const facultyNav = [
@@ -303,6 +324,12 @@ const _nav = () => {
         },
       ],
     },
+    {
+      component: CNavItem,
+      name: 'Notifications',
+      to: '/notification-list',
+      icon: <CIcon icon={cilList} customClassName="nav-icon" />,
+    },
   ]
 
   const adminNav = [
@@ -312,6 +339,7 @@ const _nav = () => {
     marksGroup,
     allocationGroup,
     feedbackGroup,
+    notificationGroup,
     masterGroup,
   ]
 

@@ -65,7 +65,7 @@ const AllocationTable = () => {
     }
     return {
       headers: {
-        'x-auth-token': token,
+         Authorization: `Bearer ${token}`,
       },
     }
   }
@@ -84,7 +84,7 @@ const AllocationTable = () => {
 
       const response = await axios.get('/api/allocations', {
         headers: {
-          'x-auth-token': token,
+           Authorization: `Bearer ${token}`,
         },
       })
 
@@ -193,7 +193,7 @@ const AllocationTable = () => {
 
       const response = await axios.get(`/api/allocations/student/${userId}`, {
         headers: {
-          'x-auth-token': token,
+           Authorization: `Bearer ${token}`,
         },
       })
 

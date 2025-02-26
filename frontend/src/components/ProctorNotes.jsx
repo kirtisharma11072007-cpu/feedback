@@ -85,7 +85,7 @@ const ProctorNotes = () => {
       }
       return {
         headers: {
-          'x-auth-token': token,
+           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
       }
@@ -228,7 +228,9 @@ const ProctorNotes = () => {
         if (!token) return
 
         const response = await axios.get('/api/attendance/me', {
-          headers: { 'x-auth-token': token },
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         })
 
         const user = response.data

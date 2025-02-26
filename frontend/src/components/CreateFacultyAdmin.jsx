@@ -69,7 +69,7 @@ const CreateFacultyAdmin = () => {
     }
     return {
       headers: {
-        'x-auth-token': token.replace(/[\r\n]+/g, ''),
+        Authorization: `Bearer ${localStorage.getItem('token')}`,
         'Content-Type': 'application/json',
       },
     }

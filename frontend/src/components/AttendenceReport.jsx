@@ -54,7 +54,7 @@ const AttendenceReport = () => {
 
   const getAuthHeaders = () => ({
     headers: {
-      'x-auth-token': localStorage.getItem('token'),
+      Authorization: `Bearer ${localStorage.getItem('token')}`,
       'Content-Type': 'application/json',
     },
   })
@@ -200,7 +200,9 @@ const AttendenceReport = () => {
         if (!token) return
 
         const response = await axios.get('/api/attendance/me', {
-          headers: { 'x-auth-token': token },
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         })
 
         const user = response.data

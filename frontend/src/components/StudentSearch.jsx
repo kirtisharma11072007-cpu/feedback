@@ -538,12 +538,10 @@ const StudentDetailsModal = ({ student, onClose }) => {
   }
 
   const getMentorDisplayName = (mentor) => {
-    if (!mentor) return 'Not assigned';
-    // Handle both cases where mentor has fullName or separate firstName/surName
-    const mentorName = mentor.fullName || `${mentor.firstName || ''} ${mentor.surName || ''}`.trim();
-    if (!mentorName) return 'Not assigned';
-    const designation = mentor.designation_id?.name;
-    return designation ? `${mentorName} (${designation})` : mentorName;
+    if (!mentor) return 'Not assigned'
+    const mentorName =
+      mentor.fullName || mentor.name || `${mentor.firstName || ''} ${mentor.surName || ''}`.trim()
+    return mentorName || 'Not assigned'
   }
 
   return (
@@ -625,27 +623,31 @@ const StudentDetailsModal = ({ student, onClose }) => {
           <SubSection title="Subject Information">
             <div className="col-md-6 mb-3">
               <strong>Main Subjects:</strong>
-              <ul className="mt-1">
+              <div className="mt-1">
                 {student.subjects?.main && student.subjects.main.length > 0 ? (
-                  student.subjects.main.map((subject, index) => (
-                    <li key={index}>{subject.subject_name}</li>
-                  ))
+                  <ul className="list-unstyled mb-0">
+                    {student.subjects.main.map((subject, index) => (
+                      <li key={`main-${index}`}>• {subject.subject_name}</li>
+                    ))}
+                  </ul>
                 ) : (
-                  <li>No main subjects assigned</li>
+                  <p className="text-muted mb-0">No main subjects assigned</p>
                 )}
-              </ul>
+              </div>
             </div>
             <div className="col-md-6 mb-3">
               <strong>Elective Subjects:</strong>
-              <ul className="mt-1">
+              <div className="mt-1">
                 {student.subjects?.elective && student.subjects.elective.length > 0 ? (
-                  student.subjects.elective.map((subject, index) => (
-                    <li key={index}>{subject.subject_name}</li>
-                  ))
+                  <ul className="list-unstyled mb-0">
+                    {student.subjects.elective.map((subject, index) => (
+                      <li key={`elective-${index}`}>• {subject.subject_name}</li>
+                    ))}
+                  </ul>
                 ) : (
-                  <li>No elective subjects assigned</li>
+                  <p className="text-muted mb-0">No elective subjects assigned</p>
                 )}
-              </ul>
+              </div>
             </div>
           </SubSection>
 
@@ -1568,7 +1570,7 @@ const StudentSearch = () => {
     }
     return {
       headers: {
-        'x-auth-token': token.replace(/[\r\n]+/g, ''),
+        Authorization: `Bearer ${localStorage.getItem('token')}`,
         'Content-Type': 'application/json',
       },
     }

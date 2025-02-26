@@ -44,7 +44,7 @@ const CreateQuestion = () => {
     }
     return {
       headers: {
-        'x-auth-token': token,
+         Authorization: `Bearer ${token}`,
       },
     }
   }

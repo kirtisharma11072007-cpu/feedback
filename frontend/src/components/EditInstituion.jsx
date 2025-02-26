@@ -174,7 +174,7 @@ const EditInstitution = () => {
       const response = await axios.post('/api/institution/upload-logo', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
-          'x-auth-token': token,
+           Authorization: `Bearer ${token}`,
         },
       })
 

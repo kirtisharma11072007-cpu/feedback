@@ -30,22 +30,18 @@ const loading = (
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated } = useAuth()
   const location = useLocation()
-
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />
   }
-
   return children
 }
 
 const PublicRoute = ({ children }) => {
   const { isAuthenticated } = useAuth()
   const location = useLocation()
-
   if (isAuthenticated) {
     return <Navigate to={location.state?.from?.pathname || '/dashboard'} replace />
   }
-
   return children
 }
 
@@ -68,11 +64,11 @@ const App = () => {
   }, [])
 
   return (
-    <BrowserRouter future={{ v7_startTransition: true }}>
+    <BrowserRouter>
       <StudentProvider>
         <Suspense fallback={loading}>
           <Routes>
-            <Route path="/" element={<Navigate to="/select-login" />} />
+            <Route path="/" element={<Navigate to="/login" />} />
             <Route path="/select-login" element={<LoginSelection />} />
             <Route
               path="/login"

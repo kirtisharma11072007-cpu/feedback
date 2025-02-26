@@ -57,7 +57,7 @@ const ViewAttendence = () => {
 
   const getAuthHeaders = () => ({
     headers: {
-      'x-auth-token': localStorage.getItem('token'),
+      Authorization: `Bearer ${localStorage.getItem('token')}`,
       'Content-Type': 'application/json',
     },
   })
@@ -69,7 +69,9 @@ const ViewAttendence = () => {
         if (!token) return
 
         const response = await axios.get('/api/attendance/me', {
-          headers: { 'x-auth-token': token },
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         })
 
         const user = response.data
@@ -216,10 +218,10 @@ const ViewAttendence = () => {
       if (showMessage) {
         response.data.length === 0
           ? toast.info(
-              userRole === 'faculty'
-                ? 'No classes found for your schedule'
-                : 'No conducted classes found for the selected criteria',
-            )
+            userRole === 'faculty'
+              ? 'No classes found for your schedule'
+              : 'No conducted classes found for the selected criteria',
+          )
           : toast.success(`Found ${response.data.length} class(es)`)
       }
     } catch (error) {
@@ -285,14 +287,13 @@ const ViewAttendence = () => {
         ? prev.absentStudents.filter((id) => id !== studentId)
         : [...prev.absentStudents, studentId]
 
-      setChangedFields((prev) => ({
-        ...prev,
+      // Update changedFields whenever attendance status changes
+      setChangedFields((prevFields) => ({
+        ...prevFields,
         [studentId]: {
-          ...prev[studentId],
-          attendance: originalAttendanceData
-            ? originalAttendanceData.absentStudents.includes(studentId) !== !wasAbsent
-            : true,
-        },
+          ...prevFields[studentId],
+          attendance: true // Mark as changed
+        }
       }))
 
       return {
@@ -302,11 +303,24 @@ const ViewAttendence = () => {
     })
   }
 
+  // Also update handleMarkAllAbsent
   const handleMarkAllAbsent = (e) => {
     const isChecked = e.target.checked
+    const newAbsentStudents = isChecked ? students.map((student) => student._id) : []
+
+    // Update changedFields for all students
+    const newChangedFields = {}
+    students.forEach((student) => {
+      newChangedFields[student._id] = {
+        ...changedFields[student._id],
+        attendance: true // Mark all as changed
+      }
+    })
+    setChangedFields(newChangedFields)
+
     setAttendanceData((prev) => ({
       ...prev,
-      absentStudents: isChecked ? students.map((student) => student._id) : [],
+      absentStudents: newAbsentStudents,
     }))
   }
 
@@ -343,10 +357,6 @@ const ViewAttendence = () => {
       const headers = getAuthHeaders()
       if (!headers) return
 
-      const studentsWithChanges = Object.keys(changedFields).filter(
-        (studentId) => changedFields[studentId].attendance || changedFields[studentId].comment,
-      )
-
       const payload = {
         presentStudentIds: students
           .filter((student) => !attendanceData.absentStudents.includes(student._id))
@@ -356,21 +366,30 @@ const ViewAttendence = () => {
         proctorNotes: attendanceData.proctorNotes,
       }
 
-      const response = await axios.put(
+      await axios.put(
         `/api/conducted-classes/${selectedClassDetails._id}`,
         payload,
         headers,
       )
 
       toast.success('Attendance updated successfully')
+
+      // Refresh the conducted classes list
+      await fetchConductedClasses(false)
+
+      // Reset form state
       setShowAttendanceForm(false)
       setSelectedClassDetails(null)
-      setAttendanceData({ absentStudents: [], comments: {}, proctorNotes: {} })
+      setAttendanceData({
+        absentStudents: [],
+        comments: {},
+        proctorNotes: { title: '', content: '', assignment: '' },
+      })
       setStudents([])
       setChangedFields({})
       setOriginalAttendanceData(null)
+      setShowSubmitConfirmation(false)
 
-      await fetchConductedClasses(false)
     } catch (error) {
       console.error('Error updating attendance:', error)
       toast.error(error.response?.data?.message || 'Failed to update attendance')
@@ -995,11 +1014,9 @@ const ViewAttendence = () => {
                         </span>
                       </CTableDataCell>
                       <CTableDataCell>
-                        {`${classData.startTime?.hours?.toString().padStart(2, '0') || '00'}:${
-                          classData.startTime?.minutes?.toString().padStart(2, '0') || '00'
-                        } - ${classData.endTime?.hours?.toString().padStart(2, '0') || '00'}:${
-                          classData.endTime?.minutes?.toString().padStart(2, '0') || '00'
-                        }`}
+                        {`${classData.startTime?.hours?.toString().padStart(2, '0') || '00'}:${classData.startTime?.minutes?.toString().padStart(2, '0') || '00'
+                          } - ${classData.endTime?.hours?.toString().padStart(2, '0') || '00'}:${classData.endTime?.minutes?.toString().padStart(2, '0') || '00'
+                          }`}
                       </CTableDataCell>
                       <CTableDataCell>{classData.batch_id?.name || 'All'}</CTableDataCell>
                       <CTableDataCell>

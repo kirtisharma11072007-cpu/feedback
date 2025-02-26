@@ -1,1 +1,103 @@
-// Here you can add other styles
+.breadcrumb-container {
+  margin-bottom: 1rem;
+  padding: 0.5rem 1rem;
+}
+
+.breadcrumb-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+}
+
+.breadcrumb-section {
+  min-width: 200px;
+  flex-shrink: 0;
+}
+
+.notification-section {
+  flex: 1;
+  margin-left: 20px;
+  max-width: calc(100% - 240px);
+}
+
+.header-notifications-wrapper {
+  position: relative;
+  width: 100%;
+  background: linear-gradient(to right, #321fdb, #1f1498);
+  border-radius: 4px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  height: 40px; // Fixed height to match breadcrumb
+}
+
+.header-notifications {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  color: white;
+}
+
+.marquee-container {
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+.marquee-content {
+  display: inline-flex;
+  white-space: nowrap;
+  animation: marquee 20s linear infinite;
+  padding: 4px 0;
+
+  &:hover {
+    animation-play-state: paused;
+  }
+}
+
+.notification-item {
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: none;
+  color: white;
+  padding: 4px 16px;
+  margin: 0 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+  border-radius: 4px;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+}
+
+.priority-icon {
+  color: #ffd700;
+  margin-right: 8px;
+  animation: pulse 1s infinite;
+}
+
+.notification-text {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+@keyframes marquee {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}

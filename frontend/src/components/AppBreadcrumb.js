@@ -1,9 +1,8 @@
 import React from 'react'
 import { useLocation } from 'react-router-dom'
-
-import routes from '../routes'
-
 import { CBreadcrumb, CBreadcrumbItem } from '@coreui/react'
+import routes from '../routes'
+import HeaderNotifications from './HeaderNotifications'
 
 const AppBreadcrumb = () => {
   const currentLocation = useLocation().pathname
@@ -32,19 +31,26 @@ const AppBreadcrumb = () => {
   const breadcrumbs = getBreadcrumbs(currentLocation)
 
   return (
-    <CBreadcrumb className="my-0">
-      <CBreadcrumbItem href="/dashboard">Home</CBreadcrumbItem>
-      {breadcrumbs.map((breadcrumb, index) => {
-        return (
-          <CBreadcrumbItem
-            {...(breadcrumb.active ? { active: true } : { href: breadcrumb.pathname })}
-            key={index}
-          >
-            {breadcrumb.name}
-          </CBreadcrumbItem>
-        )
-      })}
-    </CBreadcrumb>
+    <div className="breadcrumb-container">
+      <div className="breadcrumb-wrapper">
+        <div className="breadcrumb-section">
+          <CBreadcrumb className="my-0 ms-2">
+            <CBreadcrumbItem href="/dashboard">Home</CBreadcrumbItem>
+            {breadcrumbs.map((breadcrumb, index) => (
+              <CBreadcrumbItem
+                {...(breadcrumb.active ? { active: true } : { href: breadcrumb.pathname })}
+                key={index}
+              >
+                {breadcrumb.name}
+              </CBreadcrumbItem>
+            ))}
+          </CBreadcrumb>
+        </div>
+        <div className="notification-section">
+          <HeaderNotifications />
+        </div>
+      </div>
+    </div>
   )
 }
 

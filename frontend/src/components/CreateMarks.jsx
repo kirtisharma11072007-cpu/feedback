@@ -87,7 +87,7 @@ const CreateMarks = () => {
 
   const getAuthHeaders = () => ({
     headers: {
-      'x-auth-token': localStorage.getItem('token'),
+      Authorization: `Bearer ${localStorage.getItem('token')}`,
       'Content-Type': 'application/json',
     },
   })
@@ -99,7 +99,9 @@ const CreateMarks = () => {
         if (!token) return
 
         const response = await axios.get('/api/attendance/me', {
-          headers: { 'x-auth-token': token },
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         })
 
         const user = response.data
@@ -224,14 +226,6 @@ const CreateMarks = () => {
         setDivisions(divisionResponse.data)
         setInstitution(institutionResponse.data)
       } catch (error) {
-        console.error('Error fetching data:', error)
-        if (error.response?.status === 401) {
-          const errorMessage =
-            error.response.data?.message || 'Session expired. Please login again.'
-          navigate(`/login?error=${encodeURIComponent(errorMessage)}`)
-          return
-        }
-        setError('Failed to load required data. Please try again.')
         toast.error('Failed to load required data')
       } finally {
         setLoading(false)
@@ -239,24 +233,6 @@ const CreateMarks = () => {
     }
 
     fetchData()
-  }, [navigate])
-
-  useEffect(() => {
-    const interceptor = axios.interceptors.response.use(
-      (response) => response,
-      (error) => {
-        if (error.response?.status === 401) {
-          const errorMessage =
-            error.response.data?.message || 'Session expired. Please login again.'
-          navigate(`/login?error=${encodeURIComponent(errorMessage)}`)
-        }
-        return Promise.reject(error)
-      },
-    )
-
-    return () => {
-      axios.interceptors.response.eject(interceptor)
-    }
   }, [navigate])
 
   const fetchSubjects = async () => {

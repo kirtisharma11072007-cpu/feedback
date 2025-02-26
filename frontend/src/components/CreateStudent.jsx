@@ -144,9 +144,9 @@ const CreateStudent = () => {
     }
     return {
       headers: {
-        'x-auth-token': token.replace(/[\r\n]+/g, ''), // Remove any line breaks
-        'Content-Type': 'application/json'
-      }
+        Authorization: `Bearer ${localStorage.getItem('token')}`,
+        'Content-Type': 'application/json',
+      },
     }
   }
 

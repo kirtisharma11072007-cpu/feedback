@@ -56,7 +56,7 @@ const CreateSubject = () => {
     }
     return {
       headers: {
-        'x-auth-token': token,
+         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
     }

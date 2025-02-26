@@ -22,6 +22,7 @@ import CIcon from '@coreui/icons-react'
 import { toast } from 'react-toastify'
 import axios from '../../utils'
 import { StudentDetailsModal } from '../StudentSearch'
+import FaculAdminDeailsModal from '../FaculAdminDeailsModal'
 
 import avatar8 from './../../assets/images/avatars/8.jpg'
 
@@ -46,66 +47,136 @@ const AppHeaderDropdown = () => {
       toast.error('Current password is required')
       return false
     }
+
+    if (!newPassword.trim()) {
+      toast.error('New password is required')
+      return false
+    }
+
+    if (!confirmPassword.trim()) {
+      toast.error('Please confirm your new password')
+      return false
+    }
+
     if (newPassword.length < 6 || newPassword.length > 12) {
       toast.error('New password must be between 6 and 12 characters')
+      setNewPassword('')
+      setConfirmPassword('')
       return false
     }
+
     if (newPassword !== confirmPassword) {
       toast.error('New passwords do not match')
+      setConfirmPassword('')
       return false
     }
+
+    if (newPassword === oldPassword) {
+      toast.error('New password must be different from current password')
+      setNewPassword('')
+      setConfirmPassword('')
+      return false
+    }
+
     return true
+  }
+
+  const handlePasswordChangeError = (error) => {
+    console.log('Password change error details:', {
+      status: error.response?.status,
+      message: error.response?.data?.message,
+      error: error,
+    })
+
+    if (error.response?.data?.message?.toLowerCase().includes('incorrect password')) {
+      toast.error('Current password is incorrect')
+      setOldPassword('') // Only clear old password field
+      return
+    }
+
+    if (
+      error.response?.status === 401 &&
+      !error.response?.data?.message?.toLowerCase().includes('incorrect')
+    ) {
+      toast.error('Session expired. Please login again.')
+      logout()
+      navigate('/login')
+      return
+    }
+
+    // Handle validation errors
+    if (error.response?.status === 400) {
+      const errorMessage = error.response?.data?.message || 'Invalid password data'
+      toast.error(errorMessage)
+      return
+    }
+
+    toast.error('Error changing password. Please try again later.')
   }
 
   const handleChangePassword = async () => {
     if (!validatePassword()) return
 
     try {
+      console.log('Attempting password change...')
       setIsSubmitting(true)
       const token = localStorage.getItem('token')
+
       if (!token) {
+        console.log('No auth token found')
         toast.error('Authentication token missing. Please login again.')
         logout()
         navigate('/login')
         return
       }
 
+      console.log('Sending password change request...')
       const response = await axios.post(
-        '/api/auth/change-password',
+        '/api/change-password',
         {
           oldPassword,
           newPassword,
         },
         {
           headers: {
-            'x-auth-token': token,
+            Authorization: `Bearer ${token}`,
           },
         },
       )
 
-      if (response.status === 200) {
+      console.log('Password change response:', {
+        success: response.data.success,
+        status: response.status,
+      })
+
+      if (response.data.success) {
         toast.success('Password changed successfully')
         setModal(false)
-        setOldPassword('')
-        setNewPassword('')
-        setConfirmPassword('')
+        clearForm()
 
+        // Logout after successful password change
         setTimeout(() => {
+          console.log('Logging out after successful password change')
           toast.info('Please login again with your new password')
           logout()
           navigate('/login')
         }, 2000)
       }
     } catch (error) {
-      const errorMessage = error.response?.data?.message || 'Error changing password'
-      toast.error(errorMessage)
-      if (error.response?.status === 401) {
-        logout()
-        navigate('/login')
-      }
+      console.log('Password change error caught:', {
+        status: error.response?.status,
+        message: error.response?.data?.message,
+      })
+      handlePasswordChangeError(error)
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  const clearForm = () => {
+    setOldPassword('')
+    setNewPassword('')
+    setConfirmPassword('')
   }
 
   const getUserRole = () => {
@@ -122,9 +193,12 @@ const AppHeaderDropdown = () => {
         return
       }
 
-      const response = await axios.get('/api/attendance/me', {
+      const userRole = getUserRole()
+      const endpoint = '/api/attendance/me'
+
+      const response = await axios.get(endpoint, {
         headers: {
-          'x-auth-token': token,
+          Authorization: `Bearer ${token}`,
         },
       })
 
@@ -146,6 +220,10 @@ const AppHeaderDropdown = () => {
           <CDropdownHeader className="bg-body-secondary fw-semibold my-2">
             {getUserRole().charAt(0).toUpperCase() + getUserRole().slice(1)} Settings
           </CDropdownHeader>
+          <CDropdownItem onClick={handleViewProfile}>
+            <CIcon icon={cilUser} className="me-2" />
+            Profile
+          </CDropdownItem>
           <CDropdownItem onClick={() => setModal(true)}>
             <CIcon icon={cilSettings} className="me-2" />
             Change Password
@@ -153,10 +231,6 @@ const AppHeaderDropdown = () => {
           <CDropdownItem onClick={handleLogout}>
             <CIcon icon={cilLockLocked} className="me-2" />
             Logout
-          </CDropdownItem>
-          <CDropdownItem onClick={handleViewProfile}>
-            <CIcon icon={cilUser} className="me-2" />
-            Profile
           </CDropdownItem>
         </CDropdownMenu>
       </CDropdown>
@@ -224,9 +298,13 @@ const AppHeaderDropdown = () => {
         </CModalFooter>
       </CModal>
 
-      {showProfile && studentData && (
-        <StudentDetailsModal student={studentData} onClose={() => setShowProfile(false)} />
-      )}
+      {showProfile &&
+        studentData &&
+        (getUserRole() === 'student' ? (
+          <StudentDetailsModal student={studentData} onClose={() => setShowProfile(false)} />
+        ) : (
+          <FaculAdminDeailsModal staff={studentData} onClose={() => setShowProfile(false)} />
+        ))}
     </>
   )
 }

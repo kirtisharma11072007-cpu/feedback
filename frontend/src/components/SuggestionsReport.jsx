@@ -28,7 +28,7 @@ const SuggestionsReport = () => {
     }
     return {
       headers: {
-        'x-auth-token': token,
+         Authorization: `Bearer ${token}`,
       },
     }
   }

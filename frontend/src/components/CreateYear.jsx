@@ -35,7 +35,7 @@ const CreateYear = () => {
     }
     return {
       headers: {
-        'x-auth-token': token,
+         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json'
 }
     };

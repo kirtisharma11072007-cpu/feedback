@@ -24,7 +24,7 @@ instance.interceptors.request.use(
       return Promise.reject(new Error('No authentication token found'))
     }
 
-    config.headers['x-auth-token'] = token
+    config.headers.Authorization = `Bearer ${token}`
     return config
   },
   (error) => {

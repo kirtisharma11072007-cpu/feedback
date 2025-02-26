@@ -55,7 +55,7 @@ const FacultyFeedbackView = () => {
       }
       return {
         headers: {
-          'x-auth-token': token,
+           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
       }
