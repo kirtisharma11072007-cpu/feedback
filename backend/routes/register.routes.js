@@ -21,6 +21,7 @@ import {
   getAllStudents,
   getStudentById,
   updateStudent,
+  deleteStudentRegistration,
   handleStudentImport,
   updateStudentNumbers,
   searchStudents
@@ -45,12 +46,10 @@ const upload = multer({
   }
 });
 
-// Auth routes
 router.post("/login", login);
-router.post("/auth/change-password", authenticate, changePassword);
+router.post("/change-password", authenticate, changePassword);
 router.get("/auth/me", authenticate, getCurrentUser);
 
-// Faculty management routes
 router.post("/faculty", authenticate, adminOnly, createFaculty);
 router.get("/faculty", authenticate, getAllFaculty);
 router.get("/faculty/:id", authenticate, facultyAndAdmin, getFacultyById);
@@ -64,6 +63,7 @@ router.get("/students/:id", authenticate, getStudentById);
 router.put("/students/:id", authenticate, validateStudentRegistration, updateStudent);
 router.put("/students/:id/subjects", updateStudentSubjects);
 router.post("/students/register", authenticate, validateStudentRegistration, registerStudent);
+router.delete("/student-registration/:id", authenticate, deleteStudentRegistration);
 router.put("/student-registration/:id/numbers", authenticate, updateStudentNumbers);
 router.put("/student-registration/:id", authenticate, async (req, res) => {
   try {

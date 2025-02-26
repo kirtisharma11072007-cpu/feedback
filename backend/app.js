@@ -19,6 +19,7 @@ import absentRoutes from './routes/absent.routes.js';
 import examCategoryRoutes from './routes/examCategory.routes.js';
 import marksRoutes from './routes/examMarks.routes.js';
 import examMinMaxRoutes from './routes/examminmax.routes.js';
+import notification from './routes/notification.routes.js';
 import connectDB from "./config/db.js";
 
 dotenv.config();
@@ -31,12 +32,11 @@ app.use(express.urlencoded({ extended: true }));
 console.log('PORT:', process.env.PORT);
 console.log('MONGO_URI:', process.env.MONGO_URI);
 
-
 app.use(cors({
   origin: ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:3000'],
   methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-auth-token'],
-  exposedHeaders: ['x-auth-token'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  exposedHeaders: ['Authorization'],
   credentials: true
 }));
 
@@ -57,6 +57,7 @@ app.use('/api/examcategory', examCategoryRoutes);
 app.use('/api/marks', marksRoutes);
 app.use('/api/exam-minmax', examMinMaxRoutes);
 app.use('/api/allocations', allocationRoutes);
+app.use('/api/notifications', notification);
 
 connectDB();
 

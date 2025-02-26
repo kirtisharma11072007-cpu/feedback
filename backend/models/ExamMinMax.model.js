@@ -56,7 +56,7 @@ const examMinMaxSchema = new mongoose.Schema({
 
 examMinMaxSchema.index(
   { examCategory: 1, subject: 1, is_deleted: 1 },
-  { unique: true, partialFilterExpression: { is_deleted: false } }
+  { partialFilterExpression: { is_deleted: false } }
 );
 
 const ExamMinMax = mongoose.model('ExamMinMax', examMinMaxSchema);

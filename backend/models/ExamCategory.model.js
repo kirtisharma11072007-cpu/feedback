@@ -10,7 +10,8 @@ const examCategorySchema = new mongoose.Schema({
   code: {
     type: String,
     required: true,
-    trim: true
+    trim: true,
+    unique: true
   },
   type: {
     type: String,
@@ -21,7 +22,6 @@ const examCategorySchema = new mongoose.Schema({
 });
 
 examCategorySchema.index({ category: 1 });
-examCategorySchema.index({ code: 1 });
 examCategorySchema.index({ is_deleted: 1, is_disabled: 1 });
 
 const ExamCategory = mongoose.model('ExamCategory', examCategorySchema);

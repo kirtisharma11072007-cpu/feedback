@@ -193,12 +193,17 @@ export const updateConductedClass = async (req, res) => {
         const { id } = req.params;
         const { presentStudentIds, comments, changedFields, proctorNotes } = req.body;
 
-        // Fetch current conducted class and validate it exists
+        // Validate the input
+        if (!Array.isArray(presentStudentIds)) {
+            return res.status(400).json({ message: 'Invalid presentStudentIds format' });
+        }
+
         const conductedClass = await ConductedClass.findById(id);
         if (!conductedClass) {
             return res.status(404).json({ message: 'Conducted class not found' });
         }
 
+        // Get all enrolled students first
         const allEnrolledStudentIds = await SubjectEnrollment.distinct('student_id', {
             branch_id: conductedClass.branch_id,
             year_id: conductedClass.year_id,
@@ -208,113 +213,71 @@ export const updateConductedClass = async (req, res) => {
             is_deleted: false
         });
 
-        // Calculate present count and percentage only if attendance was changed
-        let updateData = {};
+        // Update the present count
+        const presentCount = presentStudentIds.length;
+        const presentPercentage = (presentCount / conductedClass.maxStudents) * 100;
 
-        const hasAttendanceChanges = Object.values(changedFields).some(fields => fields.attendance);
-        if (hasAttendanceChanges) {
-            const presentCount = presentStudentIds.length;
-            const presentPercentage = (presentCount / conductedClass.maxStudents) * 100;
-            updateData = {
-                presentCount,
-                presentPercentage,
-                metadata: {
-                    ...conductedClass.metadata,
-                    last_updated: initializeMetadata(req)
-                }
-            };
-        }
+        const updateData = {
+            presentCount,
+            presentPercentage,
+            proctorNotes,
+            metadata: {
+                ...conductedClass.metadata,
+                last_updated: initializeMetadata(req)
+            }
+        };
 
-        // Add proctorNotes to updateData if they exist
-        if (proctorNotes) {
-            updateData = {
-                ...updateData,
-                proctorNotes,
-                metadata: {
-                    ...conductedClass.metadata,
-                    last_updated: initializeMetadata(req)
-                }
-            };
-        }
+        // Update the conducted class
+        await ConductedClass.findByIdAndUpdate(id, updateData);
 
-        // Update conducted class if there are changes
-        if (Object.keys(updateData).length > 0) {
-            await ConductedClass.findByIdAndUpdate(id, updateData);
-        }
-
-        const currentlyAbsentStudentIds = allEnrolledStudentIds.filter(
+        // Handle absent records
+        const absentStudentIds = allEnrolledStudentIds.filter(
             id => !presentStudentIds.includes(id.toString())
         );
 
-        const existingAbsentRecords = await Absent.find({
-            conducted_class_id: id,
-            is_deleted: { $in: [true, false] }
-        });
-
-        for (const studentId of allEnrolledStudentIds) {
-            const studentChanges = changedFields[studentId];
-            if (!studentChanges) continue; // Skip if no changes for this student
-
-            const isCurrentlyAbsent = currentlyAbsentStudentIds.includes(studentId);
-            const existingRecord = existingAbsentRecords.find(
-                record => record.student_id.toString() === studentId.toString()
-            );
-
-            if (isCurrentlyAbsent) {
-                if (existingRecord) {
-                    if (existingRecord.is_deleted || existingRecord.is_disabled) {
-                        await Absent.findByIdAndUpdate(existingRecord._id, {
-                            is_deleted: false,
-                            is_disabled: false,
-                            deletion_date: null,
-                            ...(studentChanges.comment ? { comment: comments[studentId] } : {}),
-                            metadata: updateDocumentMetadata(req, existingRecord.metadata)
-                        });
-                    } else if (studentChanges.comment) {
-                        await Absent.findByIdAndUpdate(existingRecord._id, {
-                            comment: comments[studentId],
-                            metadata: updateDocumentMetadata(req, existingRecord.metadata)
-                        });
-                    }
-                } else {
-                    await Absent.create({
-                        date: conductedClass.date,
-                        day: conductedClass.day,
-                        branch_id: conductedClass.branch_id,
-                        year_id: conductedClass.year_id,
-                        division_id: conductedClass.division_id,
-                        subject_id: conductedClass.subject_id,
-                        faculty_id: conductedClass.faculty_id,
-                        batch_id: conductedClass.batch_id,
-                        allocation_id: conductedClass.allocation_id,
-                        conducted_class_id: conductedClass._id,
-                        student_id: studentId,
-                        category: conductedClass.category,
-                        comment: comments[studentId],
-                        startTime: conductedClass.startTime,
-                        endTime: conductedClass.endTime,
-                        metadata: initializeMetadata(req)
-                    });
-                }
-            } else if (existingRecord && !existingRecord.is_deleted && studentChanges.attendance) {
-                await Absent.findByIdAndUpdate(existingRecord._id, {
-                    is_deleted: true,
-                    is_disabled: true,
-                    deletion_date: new Date(),
-                    metadata: updateDocumentMetadata(req, existingRecord.metadata)
-                });
+        // Delete all existing absent records for this class
+        await Absent.updateMany(
+            { conducted_class_id: id },
+            { 
+                is_deleted: true,
+                deletion_date: new Date()
             }
+        );
+
+        // Create new absent records
+        if (absentStudentIds.length > 0) {
+            const absentRecords = absentStudentIds.map(studentId => ({
+                date: conductedClass.date,
+                day: conductedClass.day,
+                branch_id: conductedClass.branch_id,
+                year_id: conductedClass.year_id,
+                division_id: conductedClass.division_id,
+                subject_id: conductedClass.subject_id,
+                faculty_id: conductedClass.faculty_id,
+                batch_id: conductedClass.batch_id,
+                allocation_id: conductedClass.allocation_id,
+                conducted_class_id: conductedClass._id,
+                student_id: studentId,
+                category: conductedClass.category,
+                comment: comments?.[studentId] || '',
+                startTime: conductedClass.startTime,
+                endTime: conductedClass.endTime,
+                metadata: initializeMetadata(req)
+            }));
+
+            await Absent.insertMany(absentRecords);
         }
 
-        const populatedClass = await ConductedClass.findById(id)
+        // Fetch updated data
+        const updatedClass = await ConductedClass.findById(id)
             .populate('branch_id', 'name')
             .populate('year_id', 'name')
             .populate('division_id', 'name')
             .populate('subject_id', 'name')
-            .populate('faculty_id', 'name fullName') // Add fullName to population
+            .populate('faculty_id', 'name fullName')
             .populate('batch_id', 'name');
 
-        res.json(populatedClass);
+        res.json(updatedClass);
     } catch (error) {
         console.error('Error updating conducted class:', error);
         res.status(500).json({

@@ -12,7 +12,9 @@ import Division from "../models/Division.model.js";
 import Batch from "../models/Batch.model.js";
 import XLSX from 'xlsx';
 import { updateDocumentMetadata, initializeMetadata } from "./metadata.controller.js";
-import { createMetadataObject, extractRequestMetadata } from '../utils/metadata.utils.js';
+import ExamMarks from '../models/ExamMarks.model.js';
+import ConductedClass from '../models/ConductedClass.model.js';
+import Absent from '../models/Absent.model.js';
 
 export const createRegister = async (req, res) => {
   try {
@@ -104,7 +106,7 @@ export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
     console.log('Login attempt:', { email, hasPassword: !!password });
-    
+
     const user = await Registers.findOne({ email })
       .populate('designation_id', 'name')
       .select('+password');
@@ -113,7 +115,7 @@ export const login = async (req, res) => {
       return res.status(404).json({ message: "User not found" });
     }
 
-    console.log('Found user:', { 
+    console.log('Found user:', {
       email: user.email,
       hasHashedPassword: user.password?.startsWith('$2a$'),
       designation: user.designation_id?.name
@@ -176,47 +178,91 @@ export const getCurrentUser = async (req, res) => {
 };
 
 export const changePassword = async (req, res) => {
+  console.log('Change password endpoint hit');
+
   try {
+    console.log('Password change request received:', {
+      userId: req.admin.adminId,
+      hasOldPassword: !!req.body.oldPassword,
+      hasNewPassword: !!req.body.newPassword
+    });
+
     const { oldPassword, newPassword } = req.body;
     const userId = req.admin.adminId;
-    const userRole = req.admin.role;
 
-    console.log(`Password change attempt for user ${userId} with role ${userRole}`);
-
-    const user = await Registers.findById(userId).select('+password');
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    const isMatch = await bcrypt.compare(oldPassword, user.password);
-    if (!isMatch) {
-      return res.status(401).json({ message: 'Current password is incorrect' });
-    }
-
-    if (!newPassword || newPassword.length < 6 || newPassword.length > 12) {
+    // Input validation
+    if (!oldPassword || !newPassword) {
+      console.log('Missing password data:', { oldPassword: !!oldPassword, newPassword: !!newPassword });
       return res.status(400).json({
-        message: 'New password must be between 6 and 12 characters'
+        success: false,
+        message: 'Both old and new passwords are required'
       });
     }
 
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(newPassword, salt);
+    // Find user with password field included
+    const user = await Registers.findById(userId).select('+password');
+    console.log('User found:', {
+      found: !!user,
+      hasPasswordField: !!user?.password,
+      userId: userId
+    });
 
-    user.password = hashedPassword;
-    user.metadata = updateDocumentMetadata(req, user.metadata);
+    if (!user) {
+      console.log('User not found:', userId);
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    // Verify old password
+    const isOldPasswordValid = await bcrypt.compare(oldPassword, user.password);
+    console.log('Password verification:', {
+      isValid: isOldPasswordValid,
+      userId: userId
+    });
+
+    if (!isOldPasswordValid) {
+      console.log('Invalid old password for user:', userId);
+      return res.status(401).json({
+        success: false,
+        message: 'Current password is incorrect'
+      });
+    }
+
+    // Check if new password is same as old
+    const isSamePassword = await bcrypt.compare(newPassword, user.password);
+    if (isSamePassword) {
+      console.log('New password same as old password:', userId);
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be different from current password'
+      });
+    }
+
+    // Hash and update password
+    const salt = await bcrypt.genSalt(10);
+    user.password = await bcrypt.hash(newPassword, salt);
     await user.save();
 
-    console.log(`Password successfully changed for user ${userId}`);
+    console.log('Password successfully changed for user:', userId);
 
-    res.json({
-      message: 'Password changed successfully',
-      userRole: userRole
+    return res.json({
+      success: true,
+      message: 'Password changed successfully'
     });
+
   } catch (error) {
-    console.error('Password change error:', error);
-    res.status(500).json({ 
+    console.error('Password change error:', {
+      error: error.message,
+      userId: req.admin?.adminId,
+      stack: error.stack
+    });
+
+    res.status(500).json({
+      success: false,
       message: 'Error changing password',
-      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+      error: error.message
     });
   }
 };
@@ -266,7 +312,7 @@ export const createFaculty = async (req, res) => {
     };
 
     const newFaculty = await Registers.create(facultyData);
-    
+
     // Verify the password was hashed
     console.log('Faculty creation password check:', {
       email: newFaculty.email,
@@ -345,8 +391,8 @@ export const updateFaculty = async (req, res) => {
 
     // Handle array fields
     if (updateData.alternateNumbers) {
-      updateData.alternateNumbers = Array.isArray(updateData.alternateNumbers) 
-        ? updateData.alternateNumbers 
+      updateData.alternateNumbers = Array.isArray(updateData.alternateNumbers)
+        ? updateData.alternateNumbers
         : [updateData.alternateNumbers];
     }
     if (updateData.alternateEmails) {
@@ -405,9 +451,9 @@ export const deleteFaculty = async (req, res) => {
 export const getFacultyByDesignation = async (req, res) => {
   try {
     const { designation } = req.query;
-    const designationDoc = await Designation.findOne({ 
+    const designationDoc = await Designation.findOne({
       name: designation,
-      is_deleted: false 
+      is_deleted: false
     });
 
     if (!designationDoc) {
@@ -532,7 +578,6 @@ export const updateEnrollments = async (studentId, subjects, academicDetails, re
       }
     };
 
-    // Process main and elective subjects
     if (subjects.main?.length > 0) {
       await updateEnrollmentDocs(subjects.main, 'main');
     }
@@ -557,7 +602,6 @@ export const registerStudent = async (req, res) => {
       });
     }
 
-    // Normalize phone number arrays
     const studentData = {
       ...req.body,
       smsNumbers: Array.isArray(req.body.smsNumbers) ? req.body.smsNumbers.flat() : [],
@@ -581,7 +625,6 @@ export const registerStudent = async (req, res) => {
       });
     }
 
-    // Hash password
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(studentData.password, salt);
 
@@ -632,7 +675,6 @@ export const registerStudent = async (req, res) => {
       return enrollment.save();
     }));
 
-    // Return response without password
     const { password, ...studentResponse } = newStudent.toObject();
     res.status(201).json({
       student: studentResponse,
@@ -658,7 +700,7 @@ export const getAllStudents = async (req, res) => {
       .populate('batch_id', 'name')
       .populate('division_id', 'name')
       .populate('designation_id', 'name')
-      .populate('subject_ids', 'name'); // Add this line
+      .populate('subject_ids', 'name');
 
     console.log('Retrieved students count:', students.length);
     if (students.length > 0) {
@@ -721,17 +763,7 @@ export const deleteStudentRegistration = async (req, res) => {
       metadata: updateDocumentMetadata(req, student.metadata)
     };
 
-    // Update student record
-    await Registers.findByIdAndUpdate(
-      id,
-      updateData,
-      { new: true }
-    );
-    await Registers.findByIdAndUpdate(
-      id,
-      updateData,
-      { new: true }
-    );
+    await Registers.findByIdAndUpdate(id, updateData, { new: true });
 
     await SubjectEnrollment.updateMany(
       { student_id: id },
@@ -743,7 +775,37 @@ export const deleteStudentRegistration = async (req, res) => {
       }
     );
 
-    res.json({ message: 'Student registration and enrollments deleted successfully' });
+    await ExamMarks.updateMany(
+      { student_id: id },
+      {
+        is_deleted: true,
+        is_disabled: true,
+        deletion_date: new Date(),
+        metadata: updateDocumentMetadata(req, student.metadata)
+      }
+    );
+
+    await ConductedClass.updateMany(
+      { 'attendance.student_id': id },
+      {
+        'attendance.$.is_deleted': true,
+        'attendance.$.is_disabled': true,
+        'attendance.$.deletion_date': new Date(),
+        'attendance.$.metadata': updateDocumentMetadata(req, student.metadata)
+      }
+    );
+
+    await mongoose.model('Absent').updateMany(
+      { student_id: id },
+      {
+        is_deleted: true,
+        is_disabled: true,
+        deletion_date: new Date(),
+        metadata: updateDocumentMetadata(req, student.metadata)
+      }
+    );
+
+    res.json({ message: 'Student registration, enrollments, exam marks, and attendance records deleted successfully' });
   } catch (error) {
     console.error('Error in deleteStudentRegistration:', error);
     res.status(500).json({
@@ -1311,7 +1373,6 @@ export const searchStudents = async (req, res) => {
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
-    // Get the base student data
     const students = await Registers
       .find(query)
       .populate('branch_id', 'name')
@@ -1320,8 +1381,11 @@ export const searchStudents = async (req, res) => {
       .populate('batch_id', 'name')
       .populate({
         path: 'mentor_id',
-        select: 'name designation_id',
-        populate: { path: 'designation_id', select: 'name' }
+        select: 'firstName surName fullName name designation_id',
+        populate: {
+          path: 'designation_id',
+          select: 'name'
+        }
       })
       .populate('designation_id', 'name')
       .select('-password')
@@ -1335,6 +1399,7 @@ export const searchStudents = async (req, res) => {
         is_deleted: false
       }).populate('subject_id', 'name type');
 
+
       const mainSubjects = enrollments
         .filter(e => e.subject_type === 'main')
         .map(e => ({
@@ -1342,12 +1407,16 @@ export const searchStudents = async (req, res) => {
           subject_name: e.subject_id.name
         }));
 
+      console.log('mainSubjects:', mainSubjects, 1351);
+
       const electiveSubjects = enrollments
         .filter(e => e.subject_type === 'elective')
         .map(e => ({
           subject_id: e.subject_id._id,
           subject_name: e.subject_id.name
         }));
+
+      console.log('electiveSubjects:', electiveSubjects, 1360);
 
       const studentObj = student.toObject();
       return {
@@ -1358,6 +1427,7 @@ export const searchStudents = async (req, res) => {
         }
       };
     }));
+
 
     const total = await Registers.countDocuments(query);
 

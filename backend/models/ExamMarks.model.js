@@ -88,7 +88,6 @@ const marksSchema = new mongoose.Schema({
   ...commonOptionsSchema.obj
 });
 
-marksSchema.index({ examcategory: 1, student_id: 1, subject: 1 }, { unique: true });
 marksSchema.index({ branch: 1, year: 1, division: 1 });
 marksSchema.index({ is_deleted: 1, is_disabled: 1 });
 

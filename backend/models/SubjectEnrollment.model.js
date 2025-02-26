@@ -66,7 +66,7 @@ subjectEnrollmentSchema.index(
         batch_id: 1,
         is_deleted: 1 
     },
-    { unique: true, partialFilterExpression: { is_deleted: false } }
+    { partialFilterExpression: { is_deleted: false } }
 );
 
 subjectEnrollmentSchema.pre('save', async function(next) {

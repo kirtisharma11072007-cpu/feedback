@@ -90,9 +90,6 @@ const registerSchema = new Schema({
   ...commonOptionsSchema.obj
 });
 
-registerSchema.index({ email: 1 });
-registerSchema.index({ rollNumber: 1 });
-registerSchema.index({ universityRollNumber: 1 });
 registerSchema.index({ designation_id: 1 });
 
 registerSchema.pre('save', async function(next) {
