@@ -30,13 +30,11 @@ const HeaderNotifications = () => {
 
         console.log('API Response:', response.data)
 
-        // Filter only for Headers display and visible to user's designation
-        const headerNotifications = response.data.filter(notification => {
+        const headerNotifications = response.data.filter((notification) => {
           const isHeaderDisplay = notification.displayAt === 'Headers'
           const isVisible = notification.visibleTo.includes(designation)
           const isActive = !notification.is_deleted && !notification.is_disabled
 
-          // Log filtering details
           console.log('Notification filtering check:', {
             id: notification._id,
             displayAt: notification.displayAt,
@@ -51,7 +49,6 @@ const HeaderNotifications = () => {
 
         console.log('Filtered notifications:', headerNotifications)
 
-        // Sort by priority
         const sortedNotifications = headerNotifications.sort((a, b) => b.priority - a.priority)
         setNotifications(sortedNotifications)
       } catch (error) {

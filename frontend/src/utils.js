@@ -10,7 +10,7 @@ const instance = axios.create({
   },
 })
 
-const publicRoutes = ['/api/login', '/api/institution']
+const publicRoutes = ['/api/login', '/api/institution', '/api/notifications/public/login']
 
 instance.interceptors.request.use(
   (config) => {

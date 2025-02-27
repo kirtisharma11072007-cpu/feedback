@@ -2,12 +2,10 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from './StudentContext.jsx'
 import axios from '../utils'
-import { Link } from 'react-router-dom'
 import {
   CButton,
   CCard,
   CCardBody,
-  CCardGroup,
   CCol,
   CContainer,
   CForm,
@@ -24,9 +22,17 @@ const Login = () => {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [institution, setInstitution] = useState(null)
+  const [notifications, setNotifications] = useState([])
+  const [userRole, setUserRole] = useState('')
+  const [dateFrom, setDateFrom] = useState('')
   const navigate = useNavigate()
   const location = useLocation()
   const { login, isAuthenticated } = useAuth()
+
+  useEffect(() => {
+    const role = localStorage.getItem('Guest')
+    setUserRole(role)
+  }, [])
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -47,9 +53,42 @@ const Login = () => {
     fetchInstitution()
   }, [])
 
+  useEffect(() => {
+    const fetchNotifications = async () => {
+      try {
+        const response = await axios.get('/api/notifications/public/login')
+        console.log('Fetched notifications:', response.data)
+
+        const loginNotifications = response.data.filter(
+          (notification) => !notification.is_deleted && !notification.is_disabled,
+        )
+
+        setNotifications(loginNotifications)
+        if (loginNotifications.length > 0) {
+          setDateFrom(loginNotifications[0].dateFrom)
+        }
+      } catch (err) {
+        console.error('Error fetching notifications:', err)
+      }
+    }
+
+    fetchNotifications()
+  }, [])
+
   const handleLogin = async (e) => {
     e.preventDefault()
     setError('')
+
+    if (userRole === 'guest') {
+      localStorage.setItem('userRole', 'guest')
+      localStorage.setItem('Guest', 'guest')
+      login({
+        token: null,
+        email: 'guest',
+        role: 'guest',
+      })
+      return
+    }
 
     if (!email || !password) {
       setError('Both email and password are required.')
@@ -180,8 +219,7 @@ const Login = () => {
         </div>
       )}
 
-      <style>
-        {`
+      <style>{`
           @keyframes gradientShift {
             0% { background-position: 0% 50%; }
             50% { background-position: 100% 50%; }
@@ -286,13 +324,81 @@ const Login = () => {
             0% { transform: translateX(-100%) rotate(45deg); }
             100% { transform: translateX(100%) rotate(45deg); }
           }
-        `}
-      </style>
+            // Add to your existing style block
+.notification-wrapper {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(155, 155, 155, 0.5) transparent;
+}
 
-      {/* Main Content */}
+.notification-wrapper::-webkit-scrollbar {
+  width: 6px;
+}
+
+.notification-wrapper::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.notification-wrapper::-webkit-scrollbar-thumb {
+  background-color: rgba(155, 155, 155, 0.5);
+  border-radius: 20px;
+  border: transparent;
+}
+
+.notification-card {
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.notification-card:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.notification-icon {
+  padding: 8px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.8);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+  // Add to your existing style block
+.notification-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #e0e0e0 transparent;
+}
+
+.notification-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.notification-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.notification-scroll::-webkit-scrollbar-thumb {
+  background-color: #e0e0e0;
+  border-radius: 4px;
+}
+
+.notification-item {
+  cursor: pointer;
+}
+
+.notification-item:hover {
+  transform: translateX(5px);
+}
+
+.notification-badge {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(45deg, #1e4d8c, #2986cc);
+}
+        `}</style>
+
       <div className="flex-grow-1 d-flex align-items-center py-5">
-        <CContainer>
-          <CRow className="justify-content-center">
+        <CContainer className="position-relative">
+          <CRow>
             <CCol md={8} lg={6} xl={5}>
               <CCard
                 className="border-0 shadow-lg rounded-4 overflow-hidden card-hover-effect"
@@ -378,11 +484,87 @@ const Login = () => {
                 </CCardBody>
               </CCard>
             </CCol>
+
+            {notifications.length > 0 && (
+              <CCol md={8} lg={6} xl={7} className="ms-auto">
+                <CCard
+                  className="border-0 shadow-lg rounded-4 overflow-hidden card-hover-effect"
+                  style={{
+                    height: '100%',
+                    transform: 'translateY(0)',
+                    transition: 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
+                    background: 'rgba(255, 255, 255, 0.95)',
+                    backdropFilter: 'blur(10px)',
+                  }}
+                >
+                  <CCardBody className="p-4">
+                    <div className="d-flex align-items-center mb-4">
+                      <div className="notification-badge bg-primary text-white rounded-circle me-3 p-2">
+                        <i className="fas fa-bell fs-4"></i>
+                      </div>
+                      <h4 className="fw-bold text-primary mb-0">Announcements</h4>
+                    </div>
+
+                    <div
+                      className="notification-scroll"
+                      style={{
+                        maxHeight: '400px',
+                        overflowY: 'auto',
+                        paddingRight: '10px',
+                      }}
+                    >
+                      {notifications.map((notification, index) => (
+                        <div
+                          key={index}
+                          className="notification-item mb-3"
+                          style={{
+                            background: notification.priority
+                              ? 'linear-gradient(to right, rgba(255,245,245,1), rgba(255,240,240,0.95))'
+                              : 'white',
+                            borderLeft: notification.priority
+                              ? '4px solid #dc3545'
+                              : '4px solid #1e4d8c',
+                            borderRadius: '8px',
+                            padding: '15px',
+                            transition: 'transform 0.2s ease',
+                            boxShadow: '0 2px 4px rgba(0,0,0,0.05)',
+                          }}
+                        >
+                          <div className="d-flex justify-content-between align-items-start">
+                            <h6
+                              className="fw-bold mb-2"
+                              style={{ color: notification.priority ? '#dc3545' : '#1e4d8c' }}
+                            >
+                              {notification.title}
+                            </h6>
+                            {notification.timestamp && (
+                              <small className="text-muted" style={{ fontSize: '0.75rem' }}>
+                                {new Date(notification.timestamp).toLocaleDateString('en-GB')}
+                              </small>
+                            )}
+                          </div>
+                          <p
+                            className="mb-0 text-dark"
+                            style={{ fontSize: '0.9rem', lineHeight: '1.5' }}
+                          >
+                            {notification.content}
+                          </p>
+                          <p
+                            className="mb-0 text-dark"
+                            style={{ fontSize: '0.9rem', lineHeight: '1.5' }}
+                          >
+                            <strong>Date:</strong> {new Date(notification.dateFrom).toLocaleDateString('en-GB')}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </CCardBody>
+                </CCard>
+              </CCol>
+            )}
           </CRow>
         </CContainer>
       </div>
-
-      {/* Footer */}
       {institution && (
         <footer className="bg-dark text-white-50 py-4">
           <CContainer>

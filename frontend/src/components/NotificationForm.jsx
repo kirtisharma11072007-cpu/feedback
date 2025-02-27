@@ -120,13 +120,32 @@ const NotificationForm = () => {
                   value: designation._id,
                   label: designation.name,
                 }))}
-              onChange={(selectedOptions) =>
-                setVisibleTo(selectedOptions ? selectedOptions.map((option) => option.value) : [])
+              onChange={(selectedOptions) => {
+                if (displayAt === 'Login') {
+                  setVisibleTo(
+                    selectedOptions
+                      ? selectedOptions
+                          .filter((option) => option.label === 'Guest')
+                          .map((option) => option.value)
+                      : [],
+                  )
+                } else {
+                  setVisibleTo(selectedOptions ? selectedOptions.map((option) => option.value) : [])
+                }
+              }}
+              options={
+                displayAt === 'Login'
+                  ? designations
+                      .filter((designation) => designation.name === 'Guest')
+                      .map((designation) => ({
+                        value: designation._id,
+                        label: designation.name,
+                      }))
+                  : designations.map((designation) => ({
+                      value: designation._id,
+                      label: designation.name,
+                    }))
               }
-              options={designations.map((designation) => ({
-                value: designation._id,
-                label: designation.name,
-              }))}
               isClearable
               isSearchable
               placeholder="Search and select designations..."
@@ -136,7 +155,20 @@ const NotificationForm = () => {
           </CCol>
           <CCol md={6}>
             <CFormLabel>Display At</CFormLabel>
-            <CFormSelect value={displayAt} onChange={(e) => setDisplayAt(e.target.value)} required>
+            <CFormSelect
+              value={displayAt}
+              onChange={(e) => {
+                setDisplayAt(e.target.value)
+                if (e.target.value === 'Login') {
+                  setVisibleTo(
+                    designations
+                      .filter((designation) => designation.name === 'Guest')
+                      .map((designation) => designation._id),
+                  )
+                }
+              }}
+              required
+            >
               <option value="Headers">Headers</option>
               <option value="Dashboard">Dashboard</option>
               <option value="Login">Login</option>

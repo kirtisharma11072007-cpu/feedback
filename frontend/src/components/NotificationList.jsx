@@ -11,6 +11,7 @@ import {
   CAlert,
   CTable,
   CTooltip,
+  CTableHeaderCell,
   CButtonGroup,
   CModal,
   CModalHeader,
@@ -284,12 +285,12 @@ const NotificationList = () => {
       { width: '5%', title: 'S. No.' },
       { width: '20%', title: 'Title' },
       { width: '25%', title: 'Content' },
-      { width: '15%', title: 'Date From' },
-      { width: '15%', title: 'Date To' },
     ]
     if (isAdmin()) {
       return [
         ...commonHeaders,
+        { width: '15%', title: 'Date From' },
+        { width: '15%', title: 'Date To' },
         { width: '15%', title: 'Visible To' },
         { width: '10%', title: 'Display At' },
         { width: '10%', title: 'Priority' },
@@ -297,8 +298,12 @@ const NotificationList = () => {
       ]
     }
 
-    return commonHeaders
+    return [...commonHeaders, { width: '15%', title: 'Date' }]
   }
+
+  useEffect(() => {
+    console.log('Received notifications:', notifications)
+  }, [notifications])
 
   return (
     <div>
@@ -359,7 +364,7 @@ const NotificationList = () => {
                       </CTooltip>
                     </td>
                     <td>{formatDisplayDate(notification.dateFrom)}</td>
-                    <td>{formatDisplayDate(notification.dateTo)}</td>
+                    {isAdmin() && <td>{formatDisplayDate(notification.dateTo)}</td>}
                     {isAdmin() && (
                       <>
                         <td>

@@ -1,5 +1,7 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react'
+import axios from 'axios'
 import classNames from 'classnames'
+import NotificationList from 'src/components/NotificationList'
 
 import {
   CAvatar,
@@ -56,6 +58,46 @@ import MainChart from './MainChart'
 
 const Dashboard = () => {
   const userRole = localStorage.getItem('userRole')
+  const [dashboardNotifications, setDashboardNotifications] = useState([])
+
+  useEffect(() => {
+    const fetchDashboardNotifications = async () => {
+      try {
+        const token = localStorage.getItem('token')
+        if (!token) return
+
+        const response = await axios.get('/api/notifications', {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        })
+
+        const filteredNotifications = response.data.filter(
+          (notification) => notification.displayAt === 'Dashboard',
+        )
+
+        setDashboardNotifications(filteredNotifications)
+      } catch (error) {
+        console.error('Error fetching dashboard notifications:', error)
+      }
+    }
+
+    fetchDashboardNotifications()
+  }, [])
+
+  const isAdmin = () => userRole === 'admin'
+
+  const formatDisplayDate = (dateString) => {
+    if (!dateString) return 'N/A'
+    const date = new Date(dateString)
+    return date.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    })
+  }
+
   const progressExample = [
     { title: 'Visits', value: '29.703 Users', percent: 40, color: 'success' },
     { title: 'Unique', value: '24.093 Users', percent: 20, color: 'info' },
@@ -179,6 +221,39 @@ const Dashboard = () => {
 
   return (
     <>
+      {dashboardNotifications.length > 0 && (
+        <CCard className="mb-4">
+          <CCardHeader>Dashboard Notifications</CCardHeader>
+          <CCardBody>
+            <CTable align="middle" className="mb-0 border" hover responsive>
+              <CTableHead className="text-nowrap">
+                <CTableRow>
+                  <CTableHeaderCell>Title</CTableHeaderCell>
+                  <CTableHeaderCell>Content</CTableHeaderCell>
+                  {(userRole === 'faculty' || userRole === 'student') && (
+                    <CTableHeaderCell>Date</CTableHeaderCell>
+                  )}
+                  {isAdmin() && <CTableHeaderCell>Date From</CTableHeaderCell>}
+                  {isAdmin() && <CTableHeaderCell>Date To</CTableHeaderCell>}
+                </CTableRow>
+              </CTableHead>
+              <CTableBody>
+                {dashboardNotifications.map((notification) => (
+                  <CTableRow key={notification._id}>
+                    <CTableDataCell>{notification.title}</CTableDataCell>
+                    <CTableDataCell>{notification.content}</CTableDataCell>
+                    <CTableDataCell>{formatDisplayDate(notification.dateFrom)}</CTableDataCell>
+                    {isAdmin() && (
+                      <CTableDataCell>{formatDisplayDate(notification.dateTo)}</CTableDataCell>
+                    )}
+                  </CTableRow>
+                ))}
+              </CTableBody>
+            </CTable>
+          </CCardBody>
+        </CCard>
+      )}
+
       <WidgetsDropdown className="mb-4" />
 
       {userRole !== 'faculty' && userRole !== 'student' && (
@@ -371,6 +446,14 @@ const Dashboard = () => {
                             </div>
                           </div>
                           <CProgress thin color={item.usage.color} value={item.usage.value} />
+                        </CTableDataCell>
+                        <CTableDataCell className="text-center">
+                          <CIcon size="xl" icon={item.payment.icon} />
+                        </CTableDataCell>
+                        <CTableDataCell>
+                          <div className="small text-body-secondary text-nowrap">
+                            {item.activity}
+                          </div>
                         </CTableDataCell>
                       </CTableRow>
                     ))}
