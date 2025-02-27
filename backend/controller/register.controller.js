@@ -224,7 +224,7 @@ export const changePassword = async (req, res) => {
 
     if (!isOldPasswordValid) {
       console.log('Invalid old password for user:', userId);
-      return res.status(401).json({
+      return res.status(400).json({
         success: false,
         message: 'Current password is incorrect'
       });

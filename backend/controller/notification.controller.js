@@ -12,6 +12,7 @@ const createNotification = async (req, res) => {
       ...req.body,
       metadata
     };
+    console.log('Creating notification with data:', notificationData);
     const notification = new Notification(notificationData);
     await notification.save();
     res.status(201).json(notification);
@@ -31,6 +32,7 @@ const updateNotification = async (req, res) => {
       ...req.body,
       metadata: updatedMetadata
     };
+    console.log('Updating notification with data:', updateData);
     const updatedNotification = await Notification.findByIdAndUpdate(req.params.id, updateData, { new: true });
     res.status(200).json(updatedNotification);
   } catch (error) {
@@ -58,18 +60,61 @@ const deleteNotification = async (req, res) => {
 
 const getNotifications = async (req, res) => {
   try {
-    const userRole = req.admin.role;
-    const userDesignation = req.admin.designation_id;
+    const userRole = req.admin?.role;
+    const userDesignation = req.admin?.designation_id;
+    const currentDate = new Date();
+    
+    currentDate.setHours(0, 0, 0, 0);
 
-    let query = { is_deleted: false };
+    let query = { is_deleted: false, is_disabled: false };
 
     if (userRole !== 'admin') {
-      query.visibleTo = userDesignation;
+      query = {
+        ...query,
+        $and: [
+          { dateFrom: { $lte: new Date(currentDate.setHours(23, 59, 59, 999)) } }, // Include full current day
+          { dateTo: { $gte: new Date(currentDate.setHours(0, 0, 0, 0)) } }  // Include start of current day
+        ],
+        visibleTo: userDesignation
+      };
     }
 
-    const notifications = await Notification.find(query);
+    console.log('Notification query:', query);
+
+    const notifications = await Notification.find(query).sort({ priority: -1, dateFrom: -1 });
+    console.log('Fetched notifications:', notifications);
     res.status(200).json(notifications);
   } catch (error) {
+    console.error('Error fetching notifications:', error);
+    res.status(400).json({ error: error.message });
+  }
+};
+
+const getPublicLoginNotifications = async (req, res) => {
+  try {
+    const currentDate = new Date();
+    
+    currentDate.setHours(0, 0, 0, 0);
+
+    const query = {
+      displayAt: 'Login',
+      is_deleted: false, 
+      is_disabled: false,
+      $and: [
+        { dateFrom: { $lte: new Date(currentDate.setHours(23, 59, 59, 999)) } },
+        { dateTo: { $gte: new Date(currentDate.setHours(0, 0, 0, 0)) } }  
+      ]
+    };
+
+    const notifications = await Notification.find(query).sort({ priority: -1, dateFrom: -1 });
+
+    if (notifications.length === 0) {
+      return res.status(404).json({ message: 'No active notifications found' });
+    }
+
+    res.status(200).json(notifications);
+  } catch (error) {
+    console.error('Error fetching public notifications:', error);
     res.status(400).json({ error: error.message });
   }
 };
@@ -78,5 +123,6 @@ export default {
   createNotification,
   updateNotification,
   deleteNotification,
-  getNotifications
+  getNotifications,
+  getPublicLoginNotifications
 };

@@ -16,5 +16,7 @@ router.delete('/:id', [authenticate, adminOnly], notificationController.deleteNo
 
 router.get('/', authenticate, notificationController.getNotifications);
 
+router.get('/public/login', notificationController.getPublicLoginNotifications);
+
 
 export default router;
