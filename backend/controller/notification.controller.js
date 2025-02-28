@@ -79,13 +79,9 @@ const getNotifications = async (req, res) => {
       };
     }
 
-    console.log('Notification query:', query);
-
     const notifications = await Notification.find(query).sort({ priority: -1, dateFrom: -1 });
-    console.log('Fetched notifications:', notifications);
     res.status(200).json(notifications);
   } catch (error) {
-    console.error('Error fetching notifications:', error);
     res.status(400).json({ error: error.message });
   }
 };
