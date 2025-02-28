@@ -21,33 +21,17 @@ const HeaderNotifications = () => {
         const decodedToken = jwtDecode(token)
         const designation = decodedToken?.designation_id?._id
 
-        console.log('Decoded token:', decodedToken)
-        console.log('Raw notifications data before filtering:', { designation })
-
         const response = await axios.get('/api/notifications', {
           headers: { Authorization: `Bearer ${token}` },
         })
-
-        console.log('API Response:', response.data)
 
         const headerNotifications = response.data.filter((notification) => {
           const isHeaderDisplay = notification.displayAt === 'Headers'
           const isVisible = notification.visibleTo.includes(designation)
           const isActive = !notification.is_deleted && !notification.is_disabled
 
-          console.log('Notification filtering check:', {
-            id: notification._id,
-            displayAt: notification.displayAt,
-            visibleTo: notification.visibleTo,
-            includesDesignation: isVisible,
-            isDeleted: notification.is_deleted,
-            isDisabled: notification.is_disabled,
-          })
-
           return isHeaderDisplay && isVisible && isActive
         })
-
-        console.log('Filtered notifications:', headerNotifications)
 
         const sortedNotifications = headerNotifications.sort((a, b) => b.priority - a.priority)
         setNotifications(sortedNotifications)

@@ -32,6 +32,8 @@ const ExamMinMax = React.lazy(() => import('./components/ExamMinMax'))
 const proctorNotes = React.lazy(() => import('./components/ProctorNotes'))
 const NotificationForm = React.lazy(() => import('./components/NotificationForm'))
 const NotificationList = React.lazy(() => import('./components/NotificationList'))
+const LeaveManagement = React.lazy(() => import('./components/LeaveManagement'))
+const LeaveManagementList = React.lazy(() => import('./components/LeaveManagementList'))
 // Base
 const Accordion = React.lazy(() => import('./views/base/accordion/Accordion'))
 const Breadcrumbs = React.lazy(() => import('./views/base/breadcrumbs/Breadcrumbs'))
@@ -119,6 +121,8 @@ const routes = [
   { path: '/proctor-notes', name: 'Proctor Notes', element: proctorNotes },
   { path: '/notification-form', name: 'Notification Form', element: NotificationForm },
   { path: '/notification-list', name: 'Notification List', element: NotificationList },
+  { path: '/leave', name: 'Leave Management', element: LeaveManagement },
+  { path: '/leave-list', name: 'Leave Management List', element: LeaveManagementList },
   { path: '/base/accordion', name: 'Accordion', element: Accordion },
   { path: '/base/breadcrumbs', name: 'Breadcrumbs', element: Breadcrumbs },
   { path: '/base/cards', name: 'Cards', element: Cards },

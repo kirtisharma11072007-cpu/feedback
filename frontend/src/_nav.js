@@ -250,6 +250,23 @@ const _nav = () => {
     ],
   })
 
+  const leaveManagementGroup = createNavGroup({
+    name: 'Leave Management',
+    icon: <CIcon icon={cilCalendar} customClassName="nav-icon" />,
+    items: [
+      {
+        component: CNavItem,
+        name: 'Create',
+        to: '/leave',
+      },
+      {
+        component: CNavItem,
+        name: 'View',
+        to: '/leave-list',
+      },
+    ],
+  })
+
   const studentNav = [
     ...commonItems,
     {
@@ -284,6 +301,7 @@ const _nav = () => {
       to: '/notification-list',
       icon: <CIcon icon={cilList} customClassName="nav-icon" />,
     },
+    leaveManagementGroup,
   ]
 
   const facultyNav = [
@@ -330,6 +348,7 @@ const _nav = () => {
       to: '/notification-list',
       icon: <CIcon icon={cilList} customClassName="nav-icon" />,
     },
+    leaveManagementGroup,
   ]
 
   const adminNav = [
@@ -340,6 +359,7 @@ const _nav = () => {
     allocationGroup,
     feedbackGroup,
     notificationGroup,
+    leaveManagementGroup,
     masterGroup,
   ]
 

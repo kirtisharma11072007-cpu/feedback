@@ -50,6 +50,11 @@ const NotificationList = () => {
   })
   const [designations, setDesignations] = useState([])
 
+  const isCreator = (notification) => {
+    const userId = localStorage.getItem('userId')
+    return notification.createdBy === userId
+  }
+
   useEffect(() => {
     const token = localStorage.getItem('token')
     const role = localStorage.getItem('userRole')
@@ -385,14 +390,16 @@ const NotificationList = () => {
                               <i className="me-1"></i>
                               Edit
                             </CButton>
-                            <CButton
-                              color="danger"
-                              size="sm"
-                              onClick={() => handleDelete(notification._id)}
-                            >
-                              <i className="me-1"></i>
-                              Delete
-                            </CButton>
+                            {isCreator(notification) && (
+                              <CButton
+                                color="danger"
+                                size="sm"
+                                onClick={() => handleDelete(notification._id)}
+                              >
+                                <i className="me-1"></i>
+                                Delete
+                              </CButton>
+                            )}
                           </div>
                         </td>
                       </>
