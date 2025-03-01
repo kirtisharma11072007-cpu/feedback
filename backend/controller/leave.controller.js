@@ -17,17 +17,19 @@ const createLeave = async (req, res) => {
 const getLeaves = async (req, res) => {
   try {
     const { name, designation, status, startDate, endDate } = req.query;
-    console.log('Query Parameters:', { name, designation, status, startDate, endDate });
     const query = {};
+
+    // Handle name and designation as ObjectId fields
     if (name) {
-      query['register_id'] = { $regex: name, $options: 'i' };
+      query['register_id'] = name;  // Direct ObjectId match
     }
     if (designation) {
-      query['designation_id'] = { $regex: designation, $options: 'i' };
+      query['designation_id'] = designation;  // Direct ObjectId match
     }
     if (status) {
       query.status = status;
     }
+
     if (startDate || endDate) {
       query.$and = [];
       if (startDate) {
@@ -48,21 +50,24 @@ const getLeaves = async (req, res) => {
       }
     }
 
-    // Restrict access based on role
-    if (req.admin.role === 'faculty' || req.admin.role === 'student') {
+    if (req.admin?.role === 'faculty' || req.admin?.role === 'student') {
       query['register_id'] = req.admin.adminId;
     }
 
-    console.log('Query Object:', query);
-    const leaves = await Leave.find(query).populate('register_id designation_id');
+    const leaves = await Leave.find(query)
+      .populate('register_id')
+      .populate('designation_id');
+
     const leavesWithAppliedDate = leaves.map(leave => ({
       ...leave.toObject(),
-      appliedDate: leave.metadata?.created?.datetime ? leave.metadata.created.datetime.toISOString().split('T')[0] : 'N/A'
+      appliedDate: leave.metadata?.created?.datetime 
+        ? new Date(leave.metadata.created.datetime).toLocaleDateString('en-GB') 
+        : 'N/A'
     }));
-    console.log('Leaves Found:', leavesWithAppliedDate);
+
     res.status(200).json(leavesWithAppliedDate);
   } catch (error) {
-    console.error('Error fetching leaves:', error);
+    console.error('Error in getLeaves:', error);
     res.status(400).json({ error: error.message });
   }
 };
@@ -104,13 +109,27 @@ const deleteLeave = async (req, res) => {
     if (!leave) {
       return res.status(404).json({ error: 'Leave not found' })
     }
-    const userId = req.user?.id || req.admin?.adminId
-    if (leave.metadata?.created?.user_id.toString() !== userId) {
-      return res.status(403).json({ error: 'Unauthorized action: Only the creator can delete this leave request' })
+    
+    if (leave.status !== 'Pending') {
+      return res.status(403).json({ error: 'Only pending leave requests can be deleted' })
     }
+    
+    const userId = req.admin?.adminId || req.user?.id
+    const userRole = req.admin?.role
+
+    const isCreator = leave.metadata?.created?.user_id.toString() === userId?.toString()
+    
+    if (!isCreator) {
+      return res.status(403).json({ 
+        error: 'You can only delete your own leave requests'
+      })
+    }
+    
     await leave.remove()
+    
     res.status(200).json({ message: 'Leave deleted successfully' })
   } catch (error) {
+    console.error('Error in deleteLeave:', error)
     res.status(400).json({ error: error.message })
   }
 }
