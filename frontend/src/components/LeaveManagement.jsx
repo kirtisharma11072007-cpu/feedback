@@ -41,8 +41,6 @@ const LeaveManagement = () => {
         const user = response.data.user
         setAppliedBy(user.fullName)
         setDesignation(user.designation_id.name)
-        console.log('user.fullName', user.fullName)
-        console.log('user.designation_id.name', user.designation_id.name)
       } catch (error) {
         console.error('Error fetching user details:', error)
       }
@@ -54,6 +52,16 @@ const LeaveManagement = () => {
   useEffect(() => {
     handleDateChange()
   }, [startDate, endDate])
+
+  useEffect(() => {
+    const today = new Date().toISOString().split('T')[0]
+    const tomorrow = new Date()
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    const tomorrowStr = tomorrow.toISOString().split('T')[0]
+
+    setStartDate(today)
+    setEndDate(tomorrowStr)
+  }, [])
 
   const handleDateChange = () => {
     if (startDate && endDate) {
@@ -79,6 +87,21 @@ const LeaveManagement = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+
+    // Validate dates
+    const start = new Date(startDate)
+    const end = new Date(endDate)
+
+    if (end < start) {
+      toast.error('End date cannot be before start date')
+      return
+    }
+
+    if (totalLeaveDays <= 0) {
+      toast.error('Total leave days must be greater than 0')
+      return
+    }
+
     try {
       const token = localStorage.getItem('token')
       const user = await axios.get('/api/auth/me', {
@@ -157,6 +180,7 @@ const LeaveManagement = () => {
                   setEndDate(e.target.value)
                   handleDateChange()
                 }}
+                min={startDate} // Cannot be before start date
               />
             </CCol>
             <CCol md={3}>
