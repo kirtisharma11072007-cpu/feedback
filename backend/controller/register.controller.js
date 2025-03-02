@@ -1349,9 +1349,28 @@ const calculateAge = (dob) => {
 
 export const searchStudents = async (req, res) => {
   try {
-    const { branch_id, year_id, division_id, batch_id, page = 1, limit = 10 } = req.query;
+    const { 
+      branch_id, 
+      year_id, 
+      division_id, 
+      batch_id, 
+      fullName,
+      rollNumber,
+      universityRollNumber,
+      page = 1, 
+      limit = 10 
+    } = req.query;
 
-    // First get the student designation
+    console.log('Search parameters:', {
+      fullName,
+      rollNumber,
+      universityRollNumber,
+      branch_id,
+      year_id,
+      division_id,
+      batch_id
+    });
+
     const studentDesignation = await Designation.findOne({
       name: "Student",
       is_deleted: false
@@ -1363,13 +1382,32 @@ export const searchStudents = async (req, res) => {
 
     const query = {
       is_deleted: false,
-      designation_id: studentDesignation._id // Add designation filter
+      designation_id: studentDesignation._id
     };
 
     if (branch_id) query.branch_id = branch_id;
     if (year_id) query.year_id = year_id;
     if (division_id) query.division_id = division_id;
     if (batch_id) query.batch_id = batch_id;
+
+    // Add text search conditions
+    if (fullName) {
+      query.$or = [
+        { fullName: new RegExp(fullName, 'i') },
+        { firstName: new RegExp(fullName, 'i') },
+        { surName: new RegExp(fullName, 'i') }
+      ];
+    }
+    
+    if (rollNumber) {
+      query.rollNumber = new RegExp(rollNumber, 'i');
+    }
+    
+    if (universityRollNumber) {
+      query.universityRollNumber = new RegExp(universityRollNumber, 'i');
+    }
+
+    console.log('Final query:', JSON.stringify(query, null, 2));
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
@@ -1393,6 +1431,8 @@ export const searchStudents = async (req, res) => {
       .limit(parseInt(limit))
       .sort({ firstName: 1, surName: 1 });
 
+    console.log(`Found ${students.length} students matching criteria`);
+
     const enrichedStudents = await Promise.all(students.map(async (student) => {
       const enrollments = await SubjectEnrollment.find({
         student_id: student._id,
@@ -1407,7 +1447,6 @@ export const searchStudents = async (req, res) => {
           subject_name: e.subject_id.name
         }));
 
-      console.log('mainSubjects:', mainSubjects, 1351);
 
       const electiveSubjects = enrollments
         .filter(e => e.subject_type === 'elective')
@@ -1416,7 +1455,6 @@ export const searchStudents = async (req, res) => {
           subject_name: e.subject_id.name
         }));
 
-      console.log('electiveSubjects:', electiveSubjects, 1360);
 
       const studentObj = student.toObject();
       return {

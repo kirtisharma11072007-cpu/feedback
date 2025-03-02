@@ -21,6 +21,7 @@ import marksRoutes from './routes/examMarks.routes.js';
 import examMinMaxRoutes from './routes/examminmax.routes.js';
 import notification from './routes/notification.routes.js';
 import leaveRoutes from './routes/leave.routes.js';
+import infractionRoutes from './routes/infraction.routes.js';
 import connectDB from "./config/db.js";
 
 dotenv.config();
@@ -60,6 +61,7 @@ app.use('/api/exam-minmax', examMinMaxRoutes);
 app.use('/api/allocations', allocationRoutes);
 app.use('/api/notifications', notification);
 app.use('/api/leaves', leaveRoutes);
+app.use('/api/infraction', infractionRoutes);
 
 connectDB();
 
