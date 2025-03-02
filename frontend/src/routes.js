@@ -34,6 +34,8 @@ const NotificationForm = React.lazy(() => import('./components/NotificationForm'
 const NotificationList = React.lazy(() => import('./components/NotificationList'))
 const LeaveManagement = React.lazy(() => import('./components/LeaveManagement'))
 const LeaveManagementList = React.lazy(() => import('./components/LeaveManagementList'))
+const StudentInfractions = React.lazy(() => import('./components/StudentInfractions'))
+const StudentInfractionsList = React.lazy(() => import('./components/StudentInfractionsList'))
 // Base
 const Accordion = React.lazy(() => import('./views/base/accordion/Accordion'))
 const Breadcrumbs = React.lazy(() => import('./views/base/breadcrumbs/Breadcrumbs'))
@@ -123,6 +125,8 @@ const routes = [
   { path: '/notification-list', name: 'Notification List', element: NotificationList },
   { path: '/leave', name: 'Leave Management', element: LeaveManagement },
   { path: '/leave-list', name: 'Leave Management List', element: LeaveManagementList },
+  { path: '/infraction', name: 'Student Infractions', element: StudentInfractions },
+  { path: '/infraction-list', name: 'Student Infractions List', element: StudentInfractionsList },
   { path: '/base/accordion', name: 'Accordion', element: Accordion },
   { path: '/base/breadcrumbs', name: 'Breadcrumbs', element: Breadcrumbs },
   { path: '/base/cards', name: 'Cards', element: Cards },

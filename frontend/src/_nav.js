@@ -23,6 +23,8 @@ import {
   cilBarChart,
   cilBook,
   cilSchool,
+  cilBell,
+  cilWarning,
 } from '@coreui/icons'
 import { CNavGroup, CNavItem } from '@coreui/react'
 import { components } from 'react-select'
@@ -267,6 +269,23 @@ const _nav = () => {
     ],
   })
 
+  const studentInfractionGroup = createNavGroup({
+    name: 'Infractions',
+    icon: <CIcon icon={cilWarning} customClassName="nav-icon" />,
+    items: [
+      {
+        component: CNavItem,
+        name: 'Create',
+        to: '/infraction',
+      },
+      {
+        component: CNavItem,
+        name: 'View',
+        to: '/infraction-list',
+      },
+    ],
+  })
+
   const studentNav = [
     ...commonItems,
     {
@@ -302,6 +321,12 @@ const _nav = () => {
       icon: <CIcon icon={cilList} customClassName="nav-icon" />,
     },
     leaveManagementGroup,
+    {
+      component: CNavItem,
+      name: 'Infractions',
+      to: '/infraction-list',
+      icon: <CIcon icon={cilWarning} customClassName="nav-icon" />,
+    },
   ]
 
   const facultyNav = [
@@ -349,6 +374,7 @@ const _nav = () => {
       icon: <CIcon icon={cilList} customClassName="nav-icon" />,
     },
     leaveManagementGroup,
+    studentInfractionGroup,
   ]
 
   const adminNav = [
@@ -360,6 +386,7 @@ const _nav = () => {
     feedbackGroup,
     notificationGroup,
     leaveManagementGroup,
+    studentInfractionGroup,
     masterGroup,
   ]
 

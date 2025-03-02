@@ -1507,7 +1507,12 @@ EditStudentModal.propTypes = {
   getAuthHeaders: PropTypes.func.isRequired,
 }
 
-const StudentSearch = () => {
+const StudentSearch = ({
+  customActionButtons,
+  hideDefaultButtons,
+  hideExportButtons,
+  hideExtraButtons,
+}) => {
   const [students, setStudents] = useState([])
   const [loading, setLoading] = useState(false)
   const [filters, setFilters] = useState({
@@ -1520,6 +1525,7 @@ const StudentSearch = () => {
     batch_id: '',
   })
   const [options, setOptions] = useState({
+    students: [], // Add students to options
     branches: [],
     years: [],
     divisions: [],
@@ -1558,8 +1564,34 @@ const StudentSearch = () => {
     },
   })
 
+  const [searchText, setSearchText] = useState('')
+  const [filteredOptions, setFilteredOptions] = useState([])
+
+  const handleFullNameSearch = (selected) => {
+    console.log('Search selection:', selected)
+    setSearchText(selected ? selected.label : '')
+    setFilters((prev) => ({
+      ...prev,
+      fullName: selected ? selected.label : '',
+    }))
+  }
+
+  const handleInputChange = (inputValue) => {
+    console.log('Input change:', inputValue)
+    setSearchText(inputValue)
+    setFilters((prev) => ({
+      ...prev,
+      fullName: inputValue,
+    }))
+  }
+
   const hasAnyFilters = () => {
-    return Object.values(filters).some((value) => value && value.trim() !== '')
+    return Object.entries(filters).some(([key, value]) => {
+      if (typeof value === 'string') {
+        return value.trim() !== ''
+      }
+      return value !== null && value !== undefined
+    })
   }
 
   const getAuthHeaders = () => {
@@ -1649,18 +1681,27 @@ const StudentSearch = () => {
     const fetchOptions = async () => {
       try {
         const headers = getAuthHeaders()
-        if (!headers) return
-
-        const [branchesRes, yearsRes, divisionsRes, batchesRes, designationsRes] =
+        const [branchesRes, yearsRes, divisionsRes, batchesRes, designationsRes, studentsRes] =
           await Promise.all([
             axios.get('/api/branches', headers),
             axios.get('/api/years', headers),
             axios.get('/api/divisions', headers),
             axios.get('/api/batches', headers),
-            axios.get('/api/designations', headers), // Add designations fetch
+            axios.get('/api/designations', headers),
+            axios.get('/api/students', headers),
           ])
 
+        console.log('Fetched students:', studentsRes.data) // Debug log
+
+        const studentOptions = studentsRes.data.map((student) => ({
+          value: student._id,
+          label: student.fullName || `${student.firstName} ${student.surName}`.trim(),
+        }))
+
+        console.log('Processed student options:', studentOptions) // Debug log
+
         setOptions({
+          students: studentOptions,
           branches: branchesRes.data.map((b) => ({ value: b._id, label: b.name })),
           years: yearsRes.data.map((y) => ({ value: y._id, label: y.name })),
           divisions: divisionsRes.data.map((d) => ({ value: d._id, label: d.name })),
@@ -1871,51 +1912,56 @@ const StudentSearch = () => {
                 <CTableDataCell>{student.batch_id?.name || 'N/A'}</CTableDataCell>
                 <CTableDataCell>{student.designation_id?.name || 'N/A'}</CTableDataCell>
                 <CTableDataCell className="text-center">
-                  <CButton
-                    color="warning"
-                    size="sm"
-                    className="me-2"
-                    onClick={() => setViewModal({ show: true, student })}
-                  >
-                    View
-                  </CButton>
-                  <CButton
-                    color="info"
-                    size="sm"
-                    className="me-2"
-                    onClick={() => setEditModal({ show: true, student })}
-                  >
-                    Edit
-                  </CButton>
-                  <CButton
-                    color="success"
-                    size="sm"
-                    className="me-2"
-                    onClick={() =>
-                      setProgressModal({
-                        show: true,
-                        student,
-                        attendanceData: null,
-                        loading: false,
-                        dateRange: { startDate: '', endDate: '' },
-                      })
-                    }
-                  >
-                    Progress
-                  </CButton>
-                  <CButton
-                    color="danger"
-                    size="sm"
-                    onClick={() =>
-                      setDeleteModal({
-                        show: true,
-                        studentId: student._id,
-                        studentName: student.fullName,
-                      })
-                    }
-                  >
-                    Delete
-                  </CButton>
+                  {customActionButtons && customActionButtons({ student })}
+                  {!hideExtraButtons && (
+                    <>
+                      <CButton
+                        color="warning"
+                        size="sm"
+                        className="me-2"
+                        onClick={() => setViewModal({ show: true, student })}
+                      >
+                        View
+                      </CButton>
+                      <CButton
+                        color="info"
+                        size="sm"
+                        className="me-2"
+                        onClick={() => setEditModal({ show: true, student })}
+                      >
+                        Edit
+                      </CButton>
+                      <CButton
+                        color="success"
+                        size="sm"
+                        className="me-2"
+                        onClick={() =>
+                          setProgressModal({
+                            show: true,
+                            student,
+                            attendanceData: null,
+                            loading: false,
+                            dateRange: { startDate: '', endDate: '' },
+                          })
+                        }
+                      >
+                        Progress
+                      </CButton>
+                      <CButton
+                        color="danger"
+                        size="sm"
+                        onClick={() =>
+                          setDeleteModal({
+                            show: true,
+                            studentId: student._id,
+                            studentName: student.fullName,
+                          })
+                        }
+                      >
+                        Delete
+                      </CButton>
+                    </>
+                  )}
                 </CTableDataCell>
               </CTableRow>
             ))}
@@ -2029,7 +2075,7 @@ const StudentSearch = () => {
     <CCard>
       <CCardHeader className="d-flex justify-content-between align-items-center">
         <h5>Student Search</h5>
-        {isSearchSubmitted && allSearchResults.length > 0 && (
+        {!hideExportButtons && isSearchSubmitted && allSearchResults.length > 0 && (
           <ExportButtons
             elementId="studentSearchResults"
             filename="student_search_results"
@@ -2045,10 +2091,27 @@ const StudentSearch = () => {
           <div className="row g-3">
             <div className="col-md-4">
               <CFormLabel>Full Name</CFormLabel>
-              <CFormInput
-                value={filters.fullName}
-                onChange={(e) => handleFilterChange('fullName', e.target.value)}
-              />
+              <div className="position-relative">
+                <Select
+                  options={options.students}
+                  value={options.students.find((option) => option.label === filters.fullName)}
+                  onChange={handleFullNameSearch}
+                  onInputChange={handleInputChange}
+                  isClearable
+                  isSearchable
+                  placeholder="Type or select student name"
+                  noOptionsMessage={() =>
+                    filters.fullName ? 'No matching students' : 'Type to search'
+                  }
+                  classNamePrefix="select"
+                  styles={{
+                    control: (base) => ({
+                      ...base,
+                      minHeight: '38px',
+                    }),
+                  }}
+                />
+              </div>
             </div>
             <div className="col-md-4">
               <CFormLabel>Roll Number</CFormLabel>
@@ -2125,7 +2188,7 @@ const StudentSearch = () => {
             </div>
           </div>
           <div className="d-flex justify-content-end gap-2 mt-3">
-            <CButton type="submit" color="primary">
+            <CButton type="submit" color="primary" disabled={!hasAnyFilters()}>
               Search
             </CButton>
             <CButton type="button" color="secondary" onClick={handleReset}>
@@ -2199,6 +2262,19 @@ const StudentSearch = () => {
       )}
     </CCard>
   )
+}
+
+StudentSearch.propTypes = {
+  customActionButtons: PropTypes.func,
+  hideDefaultButtons: PropTypes.bool,
+  hideExportButtons: PropTypes.bool,
+  hideExtraButtons: PropTypes.bool,
+}
+
+StudentSearch.defaultProps = {
+  hideDefaultButtons: false,
+  hideExportButtons: false,
+  hideExtraButtons: false,
 }
 
 export { StudentDetailsModal }
