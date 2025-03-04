@@ -170,25 +170,28 @@ const StudentInfractions = () => {
     fetchUserDetails()
   }, [])
 
-  const CustomActionButtons = ({ student }) => (
-    <>
-      <CButton
-        color="warning"
-        size="sm"
-        className="me-2"
-        onClick={() => setViewModal({ show: true, student })}
-      >
-        View
-      </CButton>
-      <CButton
-        color="danger"
-        size="sm"
-        onClick={() => setInfractionModal({ show: true, student })}
-      >
-        Infractions
-      </CButton>
-    </>
-  )
+  const CustomActionButtons = ({ student }) => {
+    console.log('Student data for actions:', student)
+    return (
+      <>
+        <CButton
+          color="warning"
+          size="sm"
+          className="me-2"
+          onClick={() => setViewModal({ show: true, student })}
+        >
+          View
+        </CButton>
+        <CButton
+          color="danger"
+          size="sm"
+          onClick={() => setInfractionModal({ show: true, student })}
+        >
+          Infractions
+        </CButton>
+      </>
+    )
+  }
 
   CustomActionButtons.propTypes = {
     student: PropTypes.object.isRequired,

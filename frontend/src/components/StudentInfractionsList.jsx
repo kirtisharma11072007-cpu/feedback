@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import PropTypes from 'prop-types'
+import Select from 'react-select'
 import {
   CCard,
   CCardBody,
@@ -21,10 +22,14 @@ import {
   CFormTextarea,
   CFormSelect,
   CBadge,
+  CSpinner,
+  CRow,
+  CCol,
 } from '@coreui/react'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import { formatDate } from '../utils'
+import * as XLSX from 'xlsx'
 
 const InfractionModal = ({ show, onClose, infraction, mode, onSubmit }) => {
   const [formData, setFormData] = useState({
@@ -224,45 +229,458 @@ const getSeverityColor = (severity) => {
   }
 }
 
+const SearchForm = ({ onSearch, getAuthHeaders, setHasSearched, setInfractions }) => {
+  const today = new Date()
+  const yesterday = new Date(today)
+  yesterday.setDate(today.getDate() - 1)
+
+  const formatDateForInput = (date) => {
+    return date.toISOString().split('T')[0]
+  }
+
+  const initialSearchData = {
+    staff_id: '',
+    student: null,
+    dateRange: {
+      startDate: formatDateForInput(yesterday),
+      endDate: formatDateForInput(today)
+    },
+    severity: '',
+    branch_id: '',
+    year_id: '',
+    division_id: '',
+    batch_id: '',
+    rollNumber: '',
+  }
+
+  const [searchData, setSearchData] = useState(initialSearchData)
+  const [staffOptions, setStaffOptions] = useState([])
+  const [options, setOptions] = useState({
+    branches: [],
+    years: [],
+    divisions: [],
+    batches: [],
+    students: [],
+  })
+
+  const fetchStaffMembers = async () => {
+    try {
+      const token = localStorage.getItem('token')
+      const headers = {
+        Authorization: `Bearer ${token}`,
+      }
+
+      const response = await axios.get('/api/registers?designation=Faculty,Admin', { headers })
+      console.log('All staff data:', response.data)
+
+      const staffMembers = response.data.filter(
+        (staff) =>
+          staff.designation_id?.name && ['Faculty', 'Admin'].includes(staff.designation_id.name),
+      )
+      console.log('Filtered staff:', staffMembers)
+
+      const mappedOptions = staffMembers.map((staff) => ({
+        value: staff._id,
+        label: `${staff.fullName} (${staff.designation_id.name})`,
+      }))
+      console.log('Staff options:', mappedOptions)
+      setStaffOptions(mappedOptions)
+    } catch (error) {
+      console.error('Error fetching staff members:', error)
+      toast.error('Failed to load staff members')
+    }
+  }
+
+  const loadOptions = async () => {
+    try {
+      const token = localStorage.getItem('token')
+      const headers = {
+        Authorization: `Bearer ${token}`,
+      }
+
+      const [branchRes, yearRes, divisionRes, batchRes] = await Promise.all([
+        axios.get('/api/branches', { headers }),
+        axios.get('/api/years', { headers }),
+        axios.get('/api/divisions', { headers }),
+        axios.get('/api/batches', { headers }),
+      ])
+
+      setOptions({
+        ...options,
+        branches: branchRes.data.map((branch) => ({
+          value: branch._id,
+          label: branch.name,
+        })),
+        years: yearRes.data.map((year) => ({
+          value: year._id,
+          label: year.name,
+        })),
+        divisions: divisionRes.data.map((division) => ({
+          value: division._id,
+          label: division.name,
+        })),
+        batches: batchRes.data.map((batch) => ({
+          value: batch._id,
+          label: batch.name,
+        })),
+      })
+    } catch (error) {
+      console.error('Error fetching options:', error)
+      toast.error('Failed to load filter options')
+    }
+  }
+
+  const fetchStudents = async () => {
+    try {
+      const token = localStorage.getItem('token')
+      const headers = {
+        Authorization: `Bearer ${token}`,
+      }
+
+      const response = await axios.get('/api/registers/search?role=student', { headers })
+      const studentOptions = response.data.students.map((student) => ({
+        value: student._id,
+        label: student.fullName,
+      }))
+      setOptions((prev) => ({
+        ...prev,
+        students: studentOptions,
+      }))
+    } catch (error) {
+      console.error('Error fetching students:', error)
+      toast.error('Failed to load students')
+    }
+  }
+
+  useEffect(() => {
+    loadOptions()
+    fetchStaffMembers()
+    fetchStudents()
+  }, [])
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    console.log('Submitting search with data:', searchData)
+    onSearch(searchData)
+  }
+
+  const handleReset = () => {
+    setSearchData(initialSearchData)
+    setHasSearched(false)
+    setInfractions([])
+    // Reset all form fields to their initial state
+    const form = document.querySelector('form')
+    if (form) {
+      form.reset()
+    }
+  }
+
+  return (
+    <CForm onSubmit={handleSubmit} className="mb-4">
+      <CRow className="g-3">
+        <CCol md={6}>
+          <CFormLabel>Reported By</CFormLabel>
+          <Select
+            value={staffOptions.find((option) => option.value === searchData.staff_id)}
+            onChange={(selectedOption) => {
+              console.log('Selected staff member:', selectedOption)
+              setSearchData((prev) => ({
+                ...prev,
+                staff_id: selectedOption ? selectedOption.value : '',
+              }))
+            }}
+            options={staffOptions}
+            isClearable
+            isSearchable
+            placeholder="Select Staff Member"
+          />
+        </CCol>
+
+        <CCol md={6}>
+          <CFormLabel>Student</CFormLabel>
+          <Select
+            value={searchData.student}
+            onChange={(selected) => {
+              console.log('Selected student:', selected)
+              setSearchData((prev) => ({ ...prev, student: selected }))
+            }}
+            options={options.students}
+            isClearable
+            isSearchable
+            placeholder="Search for student..."
+          />
+        </CCol>
+
+        <CCol md={6}>
+          <CFormLabel>From Date</CFormLabel>
+          <CFormInput
+            type="date"
+            value={searchData.dateRange.startDate}
+            onChange={(e) =>
+              setSearchData((prev) => ({
+                ...prev,
+                dateRange: { ...prev.dateRange, startDate: e.target.value },
+              }))
+            }
+          />
+        </CCol>
+
+        <CCol md={6}>
+          <CFormLabel>To Date</CFormLabel>
+          <CFormInput
+            type="date"
+            value={searchData.dateRange.endDate}
+            onChange={(e) =>
+              setSearchData((prev) => ({
+                ...prev,
+                dateRange: { ...prev.dateRange, endDate: e.target.value },
+              }))
+            }
+          />
+        </CCol>
+
+        <CCol md={6}>
+          <CFormLabel>Severity</CFormLabel>
+          <CFormSelect
+            value={searchData.severity}
+            onChange={(e) => setSearchData((prev) => ({ ...prev, severity: e.target.value }))}
+          >
+            <option value="">Select Severity</option>
+            <option value="Low">Low</option>
+            <option value="Moderate">Moderate</option>
+            <option value="Major">Major</option>
+            <option value="Critical">Critical</option>
+          </CFormSelect>
+        </CCol>
+
+        <CCol md={6}>
+          <CFormLabel>Roll Number</CFormLabel>
+          <CFormInput
+            value={searchData.rollNumber}
+            onChange={(e) => setSearchData((prev) => ({ ...prev, rollNumber: e.target.value }))}
+            placeholder="Enter Roll Number"
+          />
+        </CCol>
+
+        <CCol md={6}>
+          <CFormLabel>Branch</CFormLabel>
+          <CFormSelect
+            value={searchData.branch_id}
+            onChange={(e) => setSearchData((prev) => ({ ...prev, branch_id: e.target.value }))}
+          >
+            <option value="">Select Branch</option>
+            {options.branches.map((branch) => (
+              <option key={branch.value} value={branch.value}>
+                {branch.label}
+              </option>
+            ))}
+          </CFormSelect>
+        </CCol>
+
+        <CCol md={6}>
+          <CFormLabel>Year</CFormLabel>
+          <CFormSelect
+            value={searchData.year_id}
+            onChange={(e) => setSearchData((prev) => ({ ...prev, year_id: e.target.value }))}
+          >
+            <option value="">Select Year</option>
+            {options.years.map((year) => (
+              <option key={year.value} value={year.value}>
+                {year.label}
+              </option>
+            ))}
+          </CFormSelect>
+        </CCol>
+
+        <CCol md={6}>
+          <CFormLabel>Division</CFormLabel>
+          <CFormSelect
+            value={searchData.division_id}
+            onChange={(e) => setSearchData((prev) => ({ ...prev, division_id: e.target.value }))}
+          >
+            <option value="">Select Division</option>
+            {options.divisions.map((division) => (
+              <option key={division.value} value={division.value}>
+                {division.label}
+              </option>
+            ))}
+          </CFormSelect>
+        </CCol>
+
+        <CCol md={6}>
+          <CFormLabel>Batch</CFormLabel>
+          <CFormSelect
+            value={searchData.batch_id}
+            onChange={(e) => setSearchData((prev) => ({ ...prev, batch_id: e.target.value }))}
+          >
+            <option value="">Select Batch</option>
+            {options.batches.map((batch) => (
+              <option key={batch.value} value={batch.value}>
+                {batch.label}
+              </option>
+            ))}
+          </CFormSelect>
+        </CCol>
+
+        <CCol xs={12} className="d-flex gap-2 justify-content-end">
+          <CButton color="secondary" onClick={handleReset} type="button">
+            Reset
+          </CButton>
+          <CButton color="primary" type="submit">
+            Search
+          </CButton>
+        </CCol>
+      </CRow>
+    </CForm>
+  )
+}
+
+SearchForm.propTypes = {
+  onSearch: PropTypes.func.isRequired,
+  getAuthHeaders: PropTypes.func.isRequired,
+  setHasSearched: PropTypes.func.isRequired,
+  setInfractions: PropTypes.func.isRequired,
+}
+
 const StudentInfractionsList = () => {
   const [infractions, setInfractions] = useState([])
   const [modal, setModal] = useState({ show: false, data: null, mode: 'view' })
   const [userRole, setUserRole] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
   const [deleteModal, setDeleteModal] = useState({ show: false, infractionId: null })
+  const [hasSearched, setHasSearched] = useState(false)
+  const [institution, setInstitution] = useState(null)
+
+  useEffect(() => {
+    const role = localStorage.getItem('userRole')
+    setUserRole(role)
+    fetchInstitutionDetails()
+  }, [])
+
+  const fetchInstitutionDetails = async () => {
+    try {
+      const response = await axios.get('/api/institution', getAuthHeaders())
+      setInstitution(response.data)
+    } catch (error) {
+      console.error('Error fetching institution details:', error)
+    }
+  }
 
   const getAuthHeaders = () => ({
     headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
   })
 
-  const loadInfractions = async () => {
+  const handleSearch = async (searchData) => {
     try {
       setLoading(true)
-      const response = await axios.get('/api/infraction', getAuthHeaders())
+      setHasSearched(true)
+      const queryParams = new URLSearchParams()
+
+      // Only add parameters that have values
+      if (searchData.staff_id) queryParams.append('staff_id', searchData.staff_id)
+      if (searchData.student?.value) queryParams.append('student_id', searchData.student.value)
+
+      // Format dates properly
+      if (searchData.dateRange?.startDate) {
+        const startDate = new Date(searchData.dateRange.startDate)
+        startDate.setHours(0, 0, 0, 0)
+        queryParams.append('startDate', startDate.toISOString())
+      }
+      if (searchData.dateRange?.endDate) {
+        const endDate = new Date(searchData.dateRange.endDate)
+        endDate.setHours(23, 59, 59, 999)
+        queryParams.append('endDate', endDate.toISOString())
+      }
+
+      if (searchData.severity) queryParams.append('severity', searchData.severity)
+      if (searchData.branch_id) queryParams.append('branch_id', searchData.branch_id)
+      if (searchData.year_id) queryParams.append('year_id', searchData.year_id)
+      if (searchData.division_id) queryParams.append('division_id', searchData.division_id)
+      if (searchData.batch_id) queryParams.append('batch_id', searchData.batch_id)
+      if (searchData.rollNumber) queryParams.append('rollNumber', searchData.rollNumber)
+
+      const response = await axios.get(`/api/infraction?${queryParams}`, getAuthHeaders())
       const processedInfractions = response.data.map((infraction) => ({
         ...infraction,
-        date: infraction.metadata?.created?.timestamp || new Date().toISOString(),
+        date: infraction.metadata?.created?.datetime || new Date().toISOString(),
       }))
       setInfractions(processedInfractions)
     } catch (error) {
       console.error('Error fetching infractions:', error)
       toast.error(error.response?.data?.message || 'Failed to fetch infractions')
+      setInfractions([])
     } finally {
       setLoading(false)
     }
   }
 
-  useEffect(() => {
-    const role = localStorage.getItem('userRole')
-    setUserRole(role)
-    loadInfractions()
-  }, [])
+  const handleExportToExcel = () => {
+    if (!institution || !infractions.length) return
+
+    const headers = [
+      'Date',
+      'Student Name',
+      'Roll Number',
+      'Title',
+      'Content',
+      'Severity',
+      'Reported By',
+      'Branch',
+      'Year',
+      'Division',
+      'Batch',
+    ]
+
+    const wsData = [
+      [institution.college_name || ''],
+      [institution.college_address || ''],
+      ['STUDENT INFRACTIONS REPORT'],
+      [
+        'Generated on:',
+        new Date().toLocaleDateString('en-GB', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+        }),
+      ],
+      headers,
+      ...infractions.map((infraction) => [
+        formatDate(infraction.metadata?.created?.datetime || infraction.date),
+        infraction.student_id.fullName,
+        infraction.student_id.rollNumber,
+        infraction.title,
+        infraction.content,
+        infraction.severity,
+        infraction.staff_id.fullName,
+        infraction.branch_id.name,
+        infraction.year_id.name,
+        infraction.division_id.name,
+        infraction.batch_id?.name || 'N/A',
+      ]),
+    ]
+
+    const wb = XLSX.utils.book_new()
+    const ws = XLSX.utils.aoa_to_sheet(wsData)
+
+    const headerRange = XLSX.utils.decode_range('A5:K5')
+    for (let col = headerRange.s.c; col <= headerRange.e.c; col++) {
+      const cellRef = XLSX.utils.encode_cell({ r: 4, c: col })
+      if (!ws[cellRef]) ws[cellRef] = {}
+      ws[cellRef].s = { font: { bold: true }, alignment: { horizontal: 'center' } }
+    }
+
+    const colWidths = headers.map(() => ({ wch: 15 }))
+    ws['!cols'] = colWidths
+
+    XLSX.utils.book_append_sheet(wb, ws, 'Infractions')
+    XLSX.writeFile(wb, `infractions_report_${new Date().toISOString().split('T')[0]}.xlsx`)
+  }
 
   const handleUpdate = async (formData) => {
     try {
       await axios.put(`/api/infraction/${modal.data._id}`, formData, getAuthHeaders())
       toast.success('Infraction updated successfully')
-      await loadInfractions() // Reload the list after update
+      handleSearch({}) // Reload with current search criteria
       setModal({ show: false, data: null, mode: 'view' })
     } catch (error) {
       console.error('Error updating infraction:', error)
@@ -275,7 +693,7 @@ const StudentInfractionsList = () => {
     try {
       await axios.delete(`/api/infraction/${id}`, getAuthHeaders())
       toast.success('Infraction deleted successfully')
-      await loadInfractions()
+      handleSearch({}) // Reload with current search criteria
       setDeleteModal({ show: false, infractionId: null })
     } catch (error) {
       console.error('Error deleting infraction:', error)
@@ -375,7 +793,12 @@ const StudentInfractionsList = () => {
                 <CBadge color={getSeverityColor(infraction.severity)}>{infraction.severity}</CBadge>
               </CTableDataCell>
               {userRole === 'admin' && (
-                <CTableDataCell>{infraction.staff_id.fullName}</CTableDataCell>
+                <CTableDataCell>
+                  {infraction.staff_id.fullName}
+                  <CBadge color="info" className="ms-2">
+                    {infraction.staff_id.role === 'admin' ? 'Admin' : 'Faculty'}
+                  </CBadge>
+                </CTableDataCell>
               )}
               {userRole !== 'student' && (
                 <CTableDataCell>{renderActionButtons(infraction)}</CTableDataCell>
@@ -389,17 +812,35 @@ const StudentInfractionsList = () => {
 
   return (
     <CCard>
-      <CCardHeader className="">
-        <h4 className="mb-0 small">Student Infractions</h4>
+      <CCardHeader>
+        <div className="d-flex justify-content-between align-items-center">
+          <h5 className="mb-0">Student Infractions</h5>
+          {userRole === 'admin' && infractions.length > 0 && (
+            <CButton color="primary" onClick={handleExportToExcel}>
+              Export to Excel
+            </CButton>
+          )}
+        </div>
       </CCardHeader>
       <CCardBody>
-        {loading ? (
-          <div className="text-center p-3">Loading...</div>
-        ) : infractions.length === 0 ? (
-          <div className="text-center p-3">No infractions found</div>
-        ) : (
-          renderTable()
-        )}
+        <SearchForm
+          onSearch={handleSearch}
+          getAuthHeaders={getAuthHeaders}
+          setHasSearched={setHasSearched}
+          setInfractions={setInfractions}
+        />
+
+        {loading && hasSearched ? (
+          <div className="text-center p-3">
+            <CSpinner />
+          </div>
+        ) : hasSearched ? (
+          infractions.length > 0 ? (
+            renderTable()
+          ) : (
+            <div className="text-center p-3">No infractions found</div>
+          )
+        ) : null}
 
         <InfractionModal
           show={modal.show}

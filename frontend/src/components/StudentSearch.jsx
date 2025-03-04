@@ -67,7 +67,7 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
     },
     loading: false,
     attendanceData: null,
-    examCategory: '', // State for exam category
+    examCategory: '',
     marksData: null, // State for marks data
     loadingMarks: false, // State for marks loading
     hasSearched: false,
@@ -1517,6 +1517,7 @@ const StudentSearch = ({
   const [loading, setLoading] = useState(false)
   const [filters, setFilters] = useState({
     fullName: '',
+    student_id: '', // Added student_id
     rollNumber: '',
     universityRollNumber: '',
     branch_id: '',
@@ -1573,7 +1574,9 @@ const StudentSearch = ({
     setFilters((prev) => ({
       ...prev,
       fullName: selected ? selected.label : '',
+      student_id: selected ? selected.value : '',
     }))
+    // Remove automatic search trigger
   }
 
   const handleInputChange = (inputValue) => {
@@ -1623,39 +1626,51 @@ const StudentSearch = ({
         if (!headers) return
 
         const queryParams = new URLSearchParams()
-        Object.entries(filters).forEach(([key, value]) => {
-          if (value) queryParams.append(key, value)
-        })
 
-        if (exportAll) {
-          queryParams.append('page', 1)
-          queryParams.append('limit', 1000000)
+        // If student_id is selected, ignore other filters
+        if (filters.student_id) {
+          queryParams.append('student_id', filters.student_id)
+          queryParams.append('page', '1')
+          queryParams.append('limit', '1')
         } else {
+          // Handle other filters only if no student_id is selected
+          Object.entries(filters).forEach(([key, value]) => {
+            if (value && key !== 'student_id' && key !== 'fullName') {
+              queryParams.append(key, value)
+            }
+          })
+
           queryParams.append('page', page)
           queryParams.append('limit', pageSize)
         }
 
+        console.log('Search params:', Object.fromEntries(queryParams.entries()))
         const response = await axios.get(`/api/student-registration/search?${queryParams}`, headers)
 
         if (response.data) {
           const { students, currentPage, totalPages, total } = response.data
+
+          // Update the students list
+          setStudents(students || [])
+
+          // Update pagination state
+          setPagination((prev) => ({
+            ...prev,
+            currentPage: parseInt(currentPage) || 1,
+            totalPages: parseInt(totalPages) || 1,
+            total: parseInt(total) || 0,
+            pageSize: pageSize,
+          }))
+
+          setHasSearched(true)
+
           if (exportAll) {
             setAllSearchResults(students || [])
-          } else {
-            setStudents(students || [])
-            setPagination((prev) => ({
-              ...prev,
-              currentPage: parseInt(currentPage) || 1,
-              totalPages: parseInt(totalPages) || 1,
-              total: parseInt(total) || 0,
-              pageSize: pageSize,
-            }))
           }
-          setHasSearched(true)
         }
       } catch (error) {
         console.error('Error searching students:', error)
-        toast.error('Failed to search students')
+        toast.error(error.response?.data?.message || 'Failed to search students')
       } finally {
         setLoading(false)
       }
@@ -1672,7 +1687,7 @@ const StudentSearch = ({
       }
       setIsSearchSubmitted(true)
       await performSearch(1, pagination.pageSize)
-      await performSearch(1, 1000000, true)
+      await performSearch(1, 100, true)
     },
     [pagination.pageSize, performSearch],
   )
@@ -1681,24 +1696,30 @@ const StudentSearch = ({
     const fetchOptions = async () => {
       try {
         const headers = getAuthHeaders()
-        const [branchesRes, yearsRes, divisionsRes, batchesRes, designationsRes, studentsRes] =
+        const [branchesRes, yearsRes, divisionsRes, batchesRes, designationsRes] =
           await Promise.all([
             axios.get('/api/branches', headers),
             axios.get('/api/years', headers),
             axios.get('/api/divisions', headers),
             axios.get('/api/batches', headers),
             axios.get('/api/designations', headers),
-            axios.get('/api/students', headers),
           ])
 
-        console.log('Fetched students:', studentsRes.data) // Debug log
+        // Using the correct API endpoint for student registration search
+        const studentsRes = await axios.get('/api/student-registration/search', {
+          ...headers,
+          params: {
+            page: 1,
+            limit: 1000, // Large limit to get all students for dropdown
+          },
+        })
 
-        const studentOptions = studentsRes.data.map((student) => ({
+        console.log('Fetched students:', studentsRes.data.students) // Debug log
+
+        const studentOptions = (studentsRes.data.students || []).map((student) => ({
           value: student._id,
           label: student.fullName || `${student.firstName} ${student.surName}`.trim(),
         }))
-
-        console.log('Processed student options:', studentOptions) // Debug log
 
         setOptions({
           students: studentOptions,
@@ -1744,6 +1765,7 @@ const StudentSearch = ({
   const handleReset = () => {
     setFilters({
       fullName: '',
+      student_id: '', // Added student_id
       rollNumber: '',
       universityRollNumber: '',
       branch_id: '',
