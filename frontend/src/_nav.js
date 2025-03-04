@@ -286,6 +286,18 @@ const _nav = () => {
     ],
   })
 
+  const examTimeTableGroup = createNavGroup({
+    name: 'Exam Time Table',
+    icon: <CIcon icon={cilCalendar} customClassName="nav-icon" />,
+    items: [
+      {
+        component: CNavItem,
+        name: 'View/Create',
+        to: '/exam-time-table',
+      },
+    ],
+  })
+
   const studentNav = [
     ...commonItems,
     {
@@ -327,6 +339,7 @@ const _nav = () => {
       to: '/infraction-list',
       icon: <CIcon icon={cilWarning} customClassName="nav-icon" />,
     },
+    examTimeTableGroup,
   ]
 
   const facultyNav = [
@@ -375,6 +388,7 @@ const _nav = () => {
     },
     leaveManagementGroup,
     studentInfractionGroup,
+    examTimeTableGroup,
   ]
 
   const adminNav = [
@@ -387,6 +401,7 @@ const _nav = () => {
     notificationGroup,
     leaveManagementGroup,
     studentInfractionGroup,
+    examTimeTableGroup,
     masterGroup,
   ]
 
