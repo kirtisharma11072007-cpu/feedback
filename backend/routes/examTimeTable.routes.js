@@ -7,16 +7,16 @@ import {
   updateExamTimeTableByExamCategory,
   deleteExamTimeTableByExamCategory,
   getExamTimeTableByExamCategory,
+  getHallTicketData
 } from '../controller/examtimetable.controller.js';
 
 const router = express.Router();
 
-// Routes accessible by all authenticated users (admin, faculty, students)
 router.get('/', authenticate, getExamTimeTable);
-router.get('/:id', authenticate, getExamTimeTableById);
+router.get('/hall-ticket/data', authenticate, getHallTicketData);
 router.get('/examcategory/:examCategoryId', authenticate, getExamTimeTableByExamCategory);
+router.get('/:id', authenticate, getExamTimeTableById);
 
-// Routes only accessible by admin
 router.post('/', [authenticate, adminOnly], createExamTimeTable);
 router.put('/examcategory/:examCategoryId', [authenticate, adminOnly], updateExamTimeTableByExamCategory);
 router.delete('/examcategory/:examCategoryId', [authenticate, adminOnly], deleteExamTimeTableByExamCategory);

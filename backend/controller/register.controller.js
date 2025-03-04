@@ -1357,6 +1357,7 @@ export const searchStudents = async (req, res) => {
       rollNumber,
       universityRollNumber,
       student_id,
+      select,
       page = 1,
       limit = 10
     } = req.query;
@@ -1369,7 +1370,8 @@ export const searchStudents = async (req, res) => {
       branch_id,
       year_id,
       division_id,
-      batch_id
+      batch_id,
+      select
     });
 
     const studentDesignation = await Designation.findOne({
@@ -1386,17 +1388,14 @@ export const searchStudents = async (req, res) => {
       designation_id: studentDesignation._id
     };
 
-    // If student_id is provided, use that as the primary filter
     if (student_id) {
       query._id = student_id;
     } else {
-      // Only apply other filters if student_id is not provided
       if (branch_id) query.branch_id = branch_id;
       if (year_id) query.year_id = year_id;
       if (division_id) query.division_id = division_id;
       if (batch_id) query.batch_id = batch_id;
 
-      // Add text search conditions
       if (fullName) {
         query.$or = [
           { fullName: new RegExp(fullName, 'i') },
@@ -1420,11 +1419,32 @@ export const searchStudents = async (req, res) => {
 
     const students = await Registers
       .find(query)
+      .select(selectFields)
       .populate('branch_id', 'name')
       .populate('year_id', 'name')
       .populate('division_id', 'name')
       .populate('batch_id', 'name')
-      .populate({
+.populate({
+        path: 'mentor_id',
+        select: 'firstName surName fullName name designation_id',
+        populate: {
+          path: 'designation_id',
+          select: 'name'
+        }
+      })
+      .populate('designation_id', 'name')
+      .select('-password')
+.populate({
+        path: 'mentor_id',
+        select: 'firstName surName fullName name designation_id',
+        populate: {
+          path: 'designation_id',
+          select: 'name'
+        }
+      })
+      .populate('designation_id', 'name')
+      .select('-password')
+.populate({
         path: 'mentor_id',
         select: 'firstName surName fullName name designation_id',
         populate: {
@@ -1439,7 +1459,7 @@ export const searchStudents = async (req, res) => {
       .sort({ firstName: 1, surName: 1 });
 
     console.log(`Found ${students.length} students matching criteria`);
-
+    
     const enrichedStudents = await Promise.all(students.map(async (student) => {
       const enrollments = await SubjectEnrollment.find({
         student_id: student._id,

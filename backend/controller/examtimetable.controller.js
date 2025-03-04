@@ -1,5 +1,6 @@
 import ExamTimeTable from '../models/ExamTimeTable.model.js';
 import SubjectEnrollment from '../models/SubjectEnrollment.model.js';
+import Register from '../models/Registers.model.js';
 import { extractRequestMetadata, createMetadataObject } from '../utils/metadata.utils.js';
 
 export const getExamTimeTable = async (req, res) => {
@@ -172,5 +173,47 @@ export const deleteExamTimeTableByExamCategory = async (req, res) => {
     res.status(200).json({ message: 'Exam timetable entries deleted successfully' });
   } catch (error) {
     res.status(500).json({ message: 'Error deleting exam timetable entries', error: error.message });
+  }
+};
+
+export const getHallTicketData = async (req, res) => {
+  try {
+    const { branch_id, year_id, examCategory } = req.query;
+
+    if (!branch_id || !year_id || !examCategory) {
+      return res.status(400).json({ 
+        message: 'Missing required parameters: branch_id, year_id, examCategory' 
+      });
+    }
+
+    const students = await Register.find({
+      branch_id,
+      year_id,
+      is_deleted: false,
+      is_disabled: false
+    })
+    .sort({ rollNumber: 1 })
+    .select('firstName surName fullName rollNumber universityRollNumber')
+    .lean();
+
+    const timetable = await ExamTimeTable.find({
+      examCategory,
+      is_deleted: false
+    })
+    .populate('subject', 'name subject_code')
+    .sort({ date: 1 })
+    .lean();
+
+    res.status(200).json({
+      students,
+      timetable
+    });
+
+  } catch (error) {
+    console.error('Error fetching hall ticket data:', error);
+    res.status(500).json({ 
+      message: 'Error fetching hall ticket data',
+      error: error.message 
+    });
   }
 };
