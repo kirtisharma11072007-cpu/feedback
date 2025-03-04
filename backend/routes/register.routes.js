@@ -25,7 +25,8 @@ import {
   handleStudentImport,
   updateStudentNumbers,
   searchStudents,
-  getRegisters
+  getRegisters,
+  searchRegisters
 } from "../controller/register.controller.js";
 
 const router = express.Router();
@@ -170,5 +171,6 @@ router.get('/students/:id/enrollments', authenticate, async (req, res) => {
 });
 
 router.get('/registers', authenticate, getRegisters);
+router.get('/registers/search', authenticate, searchRegisters);
 
 export default router;

@@ -56,30 +56,63 @@ export const createInfraction = async (req, res) => {
 
 export const getInfractions = async (req, res) => {
     try {
-        const { role, adminId } = req.admin;
-        let query = { is_deleted: false };
+        const {
+            staff_id,
+            student_id,
+            startDate,
+            endDate,
+            severity,
+            branch_id,
+            year_id,
+            division_id,
+            batch_id,
+            rollNumber
+        } = req.query;
 
-        if (role === 'student') {
-            query.student_id = adminId;
-        } else if (role === 'faculty') {
+        const query = { is_deleted: false };
+
+        // Apply basic filters
+        if (staff_id) query.staff_id = staff_id;
+        if (student_id) query.student_id = student_id;
+        if (severity) query.severity = severity;
+        if (branch_id) query.branch_id = branch_id;
+        if (year_id) query.year_id = year_id;
+        if (division_id) query.division_id = division_id;
+        if (batch_id) query.batch_id = batch_id;
+
+        if (startDate || endDate) {
+            query['metadata.created.datetime'] = {};
+            if (startDate) {
+                query['metadata.created.datetime'].$gte = new Date(startDate);
+            }
+            if (endDate) {
+                const endDateTime = new Date(endDate);
+                endDateTime.setHours(23, 59, 59, 999);
+                query['metadata.created.datetime'].$lte = endDateTime;
+            }
         }
+
+        if (rollNumber) {
+            const students = await mongoose.model('Register').find({
+                rollNumber: new RegExp(rollNumber, 'i'),
+                is_deleted: false
+            }).select('_id');
+            
+            query.student_id = { $in: students.map(s => s._id) };
+        }
+
+        console.log('Query:', JSON.stringify(query, null, 2));
 
         const infractions = await Infraction.find(query)
             .populate('student_id', 'firstName surName fullName rollNumber')
-            .populate('staff_id', 'firstName surName fullName')
+            .populate('staff_id', 'firstName surName fullName role')
             .populate('branch_id', 'name')
             .populate('year_id', 'name')
             .populate('division_id', 'name')
             .populate('batch_id', 'name')
-            .sort({ date: -1 })
-            .lean();
+            .sort({ 'metadata.created.datetime': -1 });
 
-        if (role === 'faculty') {
-            infractions.forEach(infraction => {
-                infraction.canEdit = infraction.staff_id._id.toString() === adminId;
-            });
-        }
-
+        console.log(`Found ${infractions.length} infractions`);
         res.json(infractions);
     } catch (error) {
         console.error('Error in getInfractions:', error);

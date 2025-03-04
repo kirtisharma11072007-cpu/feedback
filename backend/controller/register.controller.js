@@ -14,7 +14,6 @@ import XLSX from 'xlsx';
 import { updateDocumentMetadata, initializeMetadata } from "./metadata.controller.js";
 import ExamMarks from '../models/ExamMarks.model.js';
 import ConductedClass from '../models/ConductedClass.model.js';
-import Absent from '../models/Absent.model.js';
 
 export const createRegister = async (req, res) => {
   try {
@@ -1349,19 +1348,21 @@ const calculateAge = (dob) => {
 
 export const searchStudents = async (req, res) => {
   try {
-    const { 
-      branch_id, 
-      year_id, 
-      division_id, 
-      batch_id, 
+    const {
+      branch_id,
+      year_id,
+      division_id,
+      batch_id,
       fullName,
       rollNumber,
       universityRollNumber,
-      page = 1, 
-      limit = 10 
+      student_id,
+      page = 1,
+      limit = 10
     } = req.query;
 
     console.log('Search parameters:', {
+      student_id,
       fullName,
       rollNumber,
       universityRollNumber,
@@ -1385,26 +1386,32 @@ export const searchStudents = async (req, res) => {
       designation_id: studentDesignation._id
     };
 
-    if (branch_id) query.branch_id = branch_id;
-    if (year_id) query.year_id = year_id;
-    if (division_id) query.division_id = division_id;
-    if (batch_id) query.batch_id = batch_id;
+    // If student_id is provided, use that as the primary filter
+    if (student_id) {
+      query._id = student_id;
+    } else {
+      // Only apply other filters if student_id is not provided
+      if (branch_id) query.branch_id = branch_id;
+      if (year_id) query.year_id = year_id;
+      if (division_id) query.division_id = division_id;
+      if (batch_id) query.batch_id = batch_id;
 
-    // Add text search conditions
-    if (fullName) {
-      query.$or = [
-        { fullName: new RegExp(fullName, 'i') },
-        { firstName: new RegExp(fullName, 'i') },
-        { surName: new RegExp(fullName, 'i') }
-      ];
-    }
-    
-    if (rollNumber) {
-      query.rollNumber = new RegExp(rollNumber, 'i');
-    }
-    
-    if (universityRollNumber) {
-      query.universityRollNumber = new RegExp(universityRollNumber, 'i');
+      // Add text search conditions
+      if (fullName) {
+        query.$or = [
+          { fullName: new RegExp(fullName, 'i') },
+          { firstName: new RegExp(fullName, 'i') },
+          { surName: new RegExp(fullName, 'i') }
+        ];
+      }
+
+      if (rollNumber) {
+        query.rollNumber = new RegExp(rollNumber, 'i');
+      }
+
+      if (universityRollNumber) {
+        query.universityRollNumber = new RegExp(universityRollNumber, 'i');
+      }
     }
 
     console.log('Final query:', JSON.stringify(query, null, 2));
@@ -1439,7 +1446,6 @@ export const searchStudents = async (req, res) => {
         is_deleted: false
       }).populate('subject_id', 'name type');
 
-
       const mainSubjects = enrollments
         .filter(e => e.subject_type === 'main')
         .map(e => ({
@@ -1447,14 +1453,12 @@ export const searchStudents = async (req, res) => {
           subject_name: e.subject_id.name
         }));
 
-
       const electiveSubjects = enrollments
         .filter(e => e.subject_type === 'elective')
         .map(e => ({
           subject_id: e.subject_id._id,
           subject_name: e.subject_id.name
         }));
-
 
       const studentObj = student.toObject();
       return {
@@ -1465,7 +1469,6 @@ export const searchStudents = async (req, res) => {
         }
       };
     }));
-
 
     const total = await Registers.countDocuments(query);
 
@@ -1574,6 +1577,49 @@ export const updateStudentNumbers = async (req, res) => {
     console.error('Error updating student numbers:', error);
     res.status(500).json({
       message: 'Error updating student numbers',
+      error: error.message
+    });
+  }
+};
+
+export const searchRegisters = async (req, res) => {
+  try {
+    const { query, role } = req.query;
+    console.log('Search request:', { query, role });
+
+    let filter = { is_deleted: false };
+
+    if (role) {
+      const designation = await Designation.findOne({ 
+        name: role.charAt(0).toUpperCase() + role.slice(1),
+        is_deleted: false 
+      });
+      
+      if (designation) {
+        filter.designation_id = designation._id;
+      }
+    }
+
+    if (query) {
+      filter.$or = [
+        { fullName: { $regex: query, $options: 'i' } },
+        { rollNumber: { $regex: query, $options: 'i' } }
+      ];
+    }
+
+    console.log('Final MongoDB filter:', filter);
+
+    const registers = await Register.find(filter)
+      .select('_id fullName')
+      .limit(10);
+
+    console.log(`Found ${registers.length} matching records`);
+    res.json({ students: registers });
+
+  } catch (error) {
+    console.error('Error in searchRegisters:', error);
+    res.status(500).json({
+      message: 'Error searching registers',
       error: error.message
     });
   }
