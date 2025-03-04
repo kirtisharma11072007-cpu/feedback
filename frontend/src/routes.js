@@ -37,6 +37,7 @@ const LeaveManagementList = React.lazy(() => import('./components/LeaveManagemen
 const StudentInfractions = React.lazy(() => import('./components/StudentInfractions'))
 const StudentInfractionsList = React.lazy(() => import('./components/StudentInfractionsList'))
 const ExamTimeTable = React.lazy(() => import('./components/ExamTimeTable'))
+const HallTicket = React.lazy(() => import('./components/HallTicket'))
 // Base
 const Accordion = React.lazy(() => import('./views/base/accordion/Accordion'))
 const Breadcrumbs = React.lazy(() => import('./views/base/breadcrumbs/Breadcrumbs'))
@@ -129,6 +130,7 @@ const routes = [
   { path: '/infraction', name: 'Student Infractions', element: StudentInfractions },
   { path: '/infraction-list', name: 'Student Infractions List', element: StudentInfractionsList },
   { path: '/exam-time-table', name: 'Exam Time Table', element: ExamTimeTable },
+  { path: '/hall-ticket', name: 'Hall Ticket', element: HallTicket },
   { path: '/base/accordion', name: 'Accordion', element: Accordion },
   { path: '/base/breadcrumbs', name: 'Breadcrumbs', element: Breadcrumbs },
   { path: '/base/cards', name: 'Cards', element: Cards },

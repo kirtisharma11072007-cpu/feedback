@@ -298,6 +298,18 @@ const _nav = () => {
     ],
   })
 
+  const hallTicketGroup = createNavGroup({
+    name: 'Hall Ticket',
+    icon: <CIcon icon={cilBuilding} customClassName="nav-icon" />,
+    items: [
+      {
+        component: CNavItem,
+        name: 'Create',
+        to: '/hall-ticket',
+      },
+    ],
+  })
+
   const studentNav = [
     ...commonItems,
     {
@@ -340,6 +352,7 @@ const _nav = () => {
       icon: <CIcon icon={cilWarning} customClassName="nav-icon" />,
     },
     examTimeTableGroup,
+    hallTicketGroup,
   ]
 
   const facultyNav = [
@@ -389,6 +402,7 @@ const _nav = () => {
     leaveManagementGroup,
     studentInfractionGroup,
     examTimeTableGroup,
+    hallTicketGroup,
   ]
 
   const adminNav = [
@@ -402,6 +416,7 @@ const _nav = () => {
     leaveManagementGroup,
     studentInfractionGroup,
     examTimeTableGroup,
+    hallTicketGroup,
     masterGroup,
   ]
 
