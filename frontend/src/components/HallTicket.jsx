@@ -217,28 +217,33 @@ const HallTicket = () => {
         <div id="hallTicketContainer">
           {studentData.map((student) => (
             <div key={student._id} className="hall-ticket">
-              <div className="border p-3">
+              <div className="border hall-ticket-content">
                 <div className="text-center mb-2">
                   <div className="d-flex align-items-center justify-content-between mb-1">
                     <img
                       src={institution?.logo_path}
                       alt="College Logo"
-                      style={{ width: '70px', height: '70px', objectFit: 'contain' }}
+                      className="institution-logo"
                     />
+
+                    <div className="flex-grow-1 text-center mx-2">
+                      <p className="mb-0 fw-bold small">{institution?.society_name}</p>
+                      <h6 className="mb-0 fw-bold">{institution?.college_name}</h6>
+                      <p className="text-muted small mb-0 fw-bold">
+                        {institution?.college_address}
+                      </p>
+                    </div>
                     <div className="text-end">
                       <strong>
-                        College Code:
+                        College Code
+                        <br />
                         {institution?.college_code}
                       </strong>
                     </div>
                   </div>
-                  <p className="mb-0 fw-bold small">{institution?.society_name}</p>
-                  <h6 className="mb-0 fw-bold">{institution?.college_name}</h6>
-                  <p className="text-muted small mb-0 fw-bold">{institution?.college_address}</p>
                 </div>
-
                 <div className="text-center mb-2">
-                  <h6 className="border-bottom border-top py-1 fw-bold">ADMISSION TICKET</h6>
+                  <h6 className="border-top border-bottom py-1 fw-bold">ADMISSION TICKET</h6>
                   <p className="small mb-0">
                     <strong>
                       {selectedExam?.category} - {selectedExam?.code}
@@ -249,15 +254,15 @@ const HallTicket = () => {
                 <div className="row g-1 mb-2">
                   <div className="col-md-6">
                     <p className="small mb-0">
-                      <strong>Branch:</strong> {selectedBranch?.name}
+                      <strong>Branch: {selectedBranch?.name}</strong>
                     </p>
                     <p className="small mb-0">
-                      <strong>Candidate&apos;s Name:</strong> {student.fullName}
+                      <strong>Candidate&apos;s Name: {student.fullName}</strong>
                     </p>
                   </div>
                   <div className="col-md-6">
                     <p className="small mb-0">
-                      <strong>Class/Year:</strong> {selectedYear?.name}
+                      <strong>Class/Year: {selectedYear?.name}</strong>
                     </p>
                     <p className="small mb-0">
                       <strong>Roll Number: {student.rollNumber}</strong>
@@ -265,14 +270,14 @@ const HallTicket = () => {
                   </div>
                 </div>
 
-                <div className="table-responsive">
+                <div>
                   <table className="table table-bordered table-sm">
                     <thead>
                       <tr className="text-center">
-                        <th>Subject</th>
-                        <th style={{ width: '15%' }}>Date</th>
-                        <th style={{ width: '15%' }}>Day</th>
-                        <th style={{ width: '15%' }}>Time</th>
+                        <th style={{ width: '20%' }}>Subject</th>
+                        <th style={{ width: '6%' }}>Date</th>
+                        <th style={{ width: '2%' }}>Day</th>
+                        <th style={{ width: '8%' }}>Time</th>
                         <th style={{ width: '15%' }}>Invigilator&apos;s Sign</th>
                       </tr>
                     </thead>
@@ -298,20 +303,22 @@ const HallTicket = () => {
 
                 <div className="row mt-3">
                   <div className="col-4">
-                    <div className="text-center pt-1 small fw-bold">Candidate&apos;s Signature</div>
+                    <div className="text-center pt-4 small fw-bold mt-5">
+                      Candidate&apos;s Signature
+                    </div>
                   </div>
                   <div className="col-4"></div>
                   <div className="col-4">
-                    <div className="text-center pt-1 small fw-bold">
+                    <div className="text-center pt-4 small fw-bold mt-5">
                       Principal&lsquo;s Signature
                     </div>
                   </div>
                 </div>
 
                 <div className="mt-1">
-                  <p className="text-muted small mb-0 fw-bold">
-                    <strong>Note:</strong> Any correction in the name, subject, etc., should be
-                    intimated and corrected immediately in the college office before the exam.
+                  <p className="small mb-0 fw-bold">
+                    Note: Any correction in the name, subject, etc., should be intimated and
+                    corrected immediately in the college office before the exam.
                   </p>
                 </div>
               </div>
@@ -334,7 +341,20 @@ const HallTicket = () => {
           .hall-ticket {
             break-inside: avoid;
             page-break-inside: avoid;
-            margin-bottom: 1rem;
+            margin-bottom: 16mm; /* Add consistent margin between tickets on screen */
+            padding: 0;
+            box-sizing: border-box;
+          }
+
+          /* Last hall-ticket should not have a bottom margin */
+          .hall-ticket:last-child {
+            margin-bottom: 0;
+          }
+
+          .hall-ticket-content {
+            border: 1px solid #000 !important;
+            padding: 1.5rem !important;
+            box-sizing: border-box;
           }
 
           .hall-ticket .border {
@@ -343,16 +363,49 @@ const HallTicket = () => {
 
           .hall-ticket .table {
             margin-bottom: 0.5rem;
+            width: 100%;
+            border-collapse: collapse !important;
           }
 
           .hall-ticket .table th,
           .hall-ticket .table td {
-            padding: 0.25rem;
+            padding: 0.5rem;
             font-size: 0.85rem;
+            border: 1px solid #000 !important;
+            vertical-align: middle;
           }
 
           .hall-ticket h6 {
-            margin-bottom: 0.25rem;
+            margin-bottom: 0.5rem;
+            font-size: 1rem;
+          }
+
+          /* Style for institution logo */
+          .hall-ticket .institution-logo {
+            height: 90px;
+            object-fit: contain;
+          }
+
+          /* Consistent text styling */
+          .hall-ticket .fw-bold {
+            font-weight: 700 !important;
+          }
+
+          .hall-ticket .small {
+            font-size: 0.875rem;
+          }
+
+          #hallTicketContainer {
+            display: flex;
+            flex-direction: column;
+          }
+
+          .hall-ticket .border-top {
+            border-top: 1px solid #000 !important;
+          }
+
+          .hall-ticket .border-bottom {
+            border-bottom: 1px solid #000 !important;
           }
 
           @media print {
@@ -365,10 +418,28 @@ const HallTicket = () => {
             .hall-ticket {
               page-break-inside: avoid !important;
               break-inside: avoid !important;
+              margin-bottom: 0 !important;
+              margin-top: 0 !important;
+              padding: 0 !important;
+              height: 48% !important; /* Each ticket takes up roughly half a page */
+              box-sizing: border-box;
             }
 
-            .hall-ticket .border {
+            /* Ensure exactly two hall tickets per page by forcing page breaks */
+            .hall-ticket:nth-child(2n) {
+              page-break-after: always !important;
+            }
+
+            #hallTicketContainer {
+              display: flex;
+              flex-direction: column;
+              gap: 5mm; /* Small gap between tickets when printing */
+            }
+
+            .hall-ticket-content {
+              padding: 1.5rem !important;
               border: 1px solid #000 !important;
+              box-sizing: border-box;
             }
 
             .hall-ticket .border-top {
@@ -385,10 +456,12 @@ const HallTicket = () => {
 
             .table th, .table td {
               border: 1px solid #000 !important;
+              padding: 0.5rem !important;
+              font-size: 0.85rem !important;
             }
 
             @page {
-              margin: 10mm;
+              margin: 5mm;
               size: A4 portrait;
             }
           }

@@ -352,7 +352,6 @@ const _nav = () => {
       icon: <CIcon icon={cilWarning} customClassName="nav-icon" />,
     },
     examTimeTableGroup,
-    hallTicketGroup,
   ]
 
   const facultyNav = [
@@ -402,7 +401,6 @@ const _nav = () => {
     leaveManagementGroup,
     studentInfractionGroup,
     examTimeTableGroup,
-    hallTicketGroup,
   ]
 
   const adminNav = [

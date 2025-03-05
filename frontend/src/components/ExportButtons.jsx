@@ -11,10 +11,10 @@ const PDF_CONFIG = {
   unit: 'mm',
   format: 'a4',
   margins: {
-    top: 10,
-    right: 10,
-    bottom: 10,
-    left: 10,
+    top: 5,
+    right: 5,
+    bottom: 0,
+    left: 5,
   },
 }
 
@@ -60,73 +60,78 @@ const ExportButtons = ({
 
   const exportHallTicketsToPDF = async () => {
     try {
-      const element = document.getElementById(elementId)
-      if (!element) throw new Error('Element not found')
+      toast.info('Generating PDF...')
 
-      const pdf = new jspdf({
-        orientation: PDF_CONFIG.orientation,
-        unit: PDF_CONFIG.unit,
-        format: PDF_CONFIG.format,
-      })
+      const container = document.getElementById(elementId)
+      if (!container) {
+        toast.error('Hall ticket container not found')
+        return
+      }
 
-      const hallTickets = element.querySelectorAll('.hall-ticket')
+      const hallTickets = container.querySelectorAll('.hall-ticket')
+      if (hallTickets.length === 0) {
+        toast.error('No hall tickets found')
+        return
+      }
 
-      if (!hallTickets.length) throw new Error('No hall tickets found')
+      const pdf = new jspdf('portrait', 'mm', 'a4')
 
-      const pageWidth = pdf.internal.pageSize.getWidth()
-      const pageHeight = pdf.internal.pageSize.getHeight()
-
-      for (let i = 0; i < hallTickets.length; i += 2) {
-        if (i > 0) {
+      for (let i = 0; i < hallTickets.length; i++) {
+        if (i > 0 && i % 2 === 0) {
           pdf.addPage()
         }
 
-        await processHallTicket(hallTickets[i], pdf, 0)
+        const tempContainer = document.createElement('div')
+        tempContainer.style.position = 'absolute'
+        tempContainer.style.left = '-9999px'
+        tempContainer.style.top = '0'
+        tempContainer.style.width = '210mm' // A4 width
+        tempContainer.style.backgroundColor = 'white'
+        document.body.appendChild(tempContainer)
 
-        if (i + 1 < hallTickets.length) {
-          await processHallTicket(hallTickets[i + 1], pdf, 1)
-        }
-      }
+        const ticket = hallTickets[i].cloneNode(true)
+        tempContainer.appendChild(ticket)
 
-      async function processHallTicket(ticketElement, pdf, position) {
-        const canvas = await html2canvas(ticketElement, {
-          scale: 2,
-          useCORS: true,
-          logging: false,
-          backgroundColor: '#ffffff',
+        const borderedElements = ticket.querySelectorAll(
+          '.border, .border-top, .border-bottom, table, th, td',
+        )
+        borderedElements.forEach((el) => {
+          if (el.style) {
+            el.style.border = '1px solid black'
+          }
         })
 
-        const availableWidth = pageWidth - (PDF_CONFIG.margins.left + PDF_CONFIG.margins.right)
-        const availableHeight =
-          (pageHeight - (PDF_CONFIG.margins.top + PDF_CONFIG.margins.bottom)) / 2 - 2
+        const canvas = await html2canvas(ticket, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: 'white',
+          logging: false,
+        })
 
-        let imgWidth = availableWidth
+        const pageWidth = pdf.internal.pageSize.getWidth()
+        const pageHeight = pdf.internal.pageSize.getHeight()
+
+        const isTop = i % 2 === 0
+        const yPosition = isTop ? 5 : pageHeight / 2 + 1
+
+        const imgWidth = pageWidth - 10
         let imgHeight = (canvas.height * imgWidth) / canvas.width
 
-        if (imgHeight > availableHeight) {
-          imgHeight = availableHeight
-          imgWidth = (canvas.width * imgHeight) / canvas.height
+        const maxHeight = pageHeight / 2 - 6
+        if (imgHeight > maxHeight) {
+          imgHeight = maxHeight
         }
 
-        const xOffset = (pageWidth - imgWidth) / 2
-        const yPosition =
-          position === 0 ? PDF_CONFIG.margins.top : PDF_CONFIG.margins.top + availableHeight + 4
+        pdf.addImage(canvas.toDataURL('image/jpeg', 1.0), 'JPEG', 5, yPosition, imgWidth, imgHeight)
 
-        pdf.addImage(
-          canvas.toDataURL('image/jpeg', 1.0),
-          'JPEG',
-          xOffset,
-          yPosition,
-          imgWidth,
-          imgHeight,
-        )
+        document.body.removeChild(tempContainer)
       }
 
       pdf.save(`${filename}.pdf`)
-      toast.success('Hall tickets PDF downloaded successfully')
+      toast.success('Hall tickets exported successfully')
     } catch (error) {
-      console.error('Error generating hall tickets PDF:', error)
-      toast.error('Failed to generate PDF')
+      console.error('Error exporting hall tickets:', error)
+      toast.error('Failed to export hall tickets: ' + error.message)
     }
   }
 
@@ -171,7 +176,7 @@ const ExportButtons = ({
         pdf.setPage(i)
         pdf.setFontSize(8)
         pdf.setTextColor(128)
-        pdf.text(`Page ${i} of ${pages}`, pageWidth - 30, pageHeight - 10)
+        pdf.text(`Page ${i} of ${pages}`, pageWidth - 30, pageHeight - 0)
       }
       pdf.save(`${filename}.pdf`)
       toast.success('PDF downloaded successfully')
@@ -186,16 +191,12 @@ const ExportButtons = ({
       const wb = XLSX.utils.book_new()
       const { data, merges } = standardizeExcelData(excelData)
       const ws = XLSX.utils.aoa_to_sheet(data)
-      // Apply merged cells
       ws['!merges'] = merges
-      // Set column widths
       ws['!cols'] = [{ wch: 50 }, ...Array(data[0]?.length - 1 || 0).fill({ wch: 15 })]
-      // Apply header styles
       const headerStyle = {
         font: { bold: true, sz: 14 },
         alignment: { horizontal: 'center', vertical: 'center' },
       }
-      // Apply styles to merged cells
       merges.forEach((merge, index) => {
         const cell = XLSX.utils.encode_cell({ r: merge.s.r, c: merge.s.c })
         if (!ws[cell]) ws[cell] = { v: '', s: headerStyle }
@@ -212,7 +213,6 @@ const ExportButtons = ({
 
   return (
     <div className="d-flex gap-2">
-      {/* Excel export button hidden for hall tickets */}
       {!isHallTicket && (
         <CButton color="primary" onClick={exportToExcel}>
           <i className="fas fa-file-excel me-2"></i>
