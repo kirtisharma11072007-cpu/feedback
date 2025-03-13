@@ -45,7 +45,13 @@ const _nav = () => {
       to: '/proctor-notes',
       icon: <CIcon icon={cilEducation} customClassName="nav-icon" />,
     },
-  ]
+    role === 'student' && {
+      component: CNavItem,
+      name: 'Submit Feedback',
+      to: '/feedback',
+      icon: <CIcon icon={cilNotes} customClassName="nav-icon" />,
+    },
+  ].filter(Boolean)
 
   const createNavGroup = (config) => ({
     ...config,
@@ -310,33 +316,25 @@ const _nav = () => {
     ],
   })
 
+  const SupplementaryGroup = createNavGroup({
+    name: 'Supplementary',
+    icon: <CIcon icon={cilBuilding} customClassName="nav-icon" />,
+    items: [
+      {
+        component: CNavItem,
+        name: 'Create',
+        to: '/supplementary',
+      },
+    ],
+  })
+
   const studentNav = [
     ...commonItems,
-    {
-      ...attendanceGroup,
-      items: [
-        {
-          component: CNavItem,
-          name: 'Report',
-          to: '/attendance-report',
-        },
-      ],
-    },
     {
       component: CNavItem,
       name: 'View Allocations',
       to: '/view-allocation',
       icon: <CIcon icon={cilList} customClassName="nav-icon" />,
-    },
-    {
-      ...marksGroup,
-      items: [
-        {
-          component: CNavItem,
-          name: 'Consolidated Marks',
-          to: '/consolidated-marks',
-        },
-      ],
     },
     {
       component: CNavItem,
@@ -357,40 +355,10 @@ const _nav = () => {
   const facultyNav = [
     ...commonItems,
     {
-      ...attendanceGroup,
-      items: [
-        {
-          component: CNavItem,
-          name: 'Create',
-          to: '/attendance',
-        },
-        {
-          component: CNavItem,
-          name: 'View',
-          to: '/view-attendance',
-        },
-        {
-          component: CNavItem,
-          name: 'Report',
-          to: '/attendance-report',
-        },
-      ],
-    },
-    {
       component: CNavItem,
       name: 'View Allocations',
       to: '/view-allocation',
       icon: <CIcon icon={cilList} customClassName="nav-icon" />,
-    },
-    {
-      ...marksGroup,
-      items: [
-        {
-          component: CNavItem,
-          name: 'Create',
-          to: '/marks',
-        },
-      ],
     },
     {
       component: CNavItem,
@@ -415,6 +383,7 @@ const _nav = () => {
     studentInfractionGroup,
     examTimeTableGroup,
     hallTicketGroup,
+    SupplementaryGroup,
     masterGroup,
   ]
 

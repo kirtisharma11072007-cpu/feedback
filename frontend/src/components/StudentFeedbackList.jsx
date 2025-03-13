@@ -39,6 +39,7 @@ const StudentFeedbackList = () => {
   const [deleteModal, setDeleteModal] = useState({ show: false, id: null })
   const [institution, setInstitution] = useState(null)
   const [subjects, setSubjects] = useState([]) // Add this state
+  const [searchClicked, setSearchClicked] = useState(false)
 
   useEffect(() => {
     const fetchFilterOptions = async () => {
@@ -75,7 +76,7 @@ const StudentFeedbackList = () => {
       try {
         setLoading(true)
 
-        if (!filters.branch || !filters.year || !filters.division || filters.batch) {
+        if (!searchClicked || !filters.branch || !filters.year || !filters.division) {
           return
         }
 
@@ -84,39 +85,24 @@ const StudentFeedbackList = () => {
             branch_id: filters.branch,
             year_id: filters.year,
             division_id: filters.division,
-            batch_id: filters.batch,
           },
         })
 
-        if (!response.data || !Array.isArray(response.data)) {
-          throw new Error('Invalid feedback data received')
-        }
-
-        const transformedFeedbacks = response.data.map((feedback) => {
-          // Validate feedback object structure
-          if (!feedback?.feedback || !Array.isArray(feedback.feedback)) {
-            return {
-              ...feedback,
-              subjectTotals: [],
-              totalScore: 0,
-            }
-          }
-
-          // Safe calculation of subject totals
-          const subjectTotals = feedback.feedback.map((fb) => ({
-            subject_name: fb?.subject_id?.name || 'Unknown Subject',
-            total_rating: Array.isArray(fb?.ratings)
-              ? fb.ratings.reduce((sum, r) => sum + (r?.rating || 0), 0)
-              : 0,
-          }))
-
+        // Transform the feedback data
+        const transformedFeedbacks = (response.data || []).map((feedback) => {
+          const validFeedback = feedback.feedback || []
           return {
             ...feedback,
-            subjectTotals,
-            totalScore: subjectTotals.reduce((sum, sub) => sum + (sub.total_rating || 0), 0),
+            student_id: feedback.student_id || { rollNo: 'NA', name: 'NA' },
+            feedback: validFeedback.map((fb) => ({
+              ...fb,
+              subject_id: fb.subject_id || { _id: 'NA', name: 'NA' },
+              ratings: fb.ratings || [],
+            })),
           }
         })
 
+        // Sort by roll number
         const sortedFeedbacks = transformedFeedbacks.sort((a, b) => {
           const rollNoA = parseInt(a.student_id?.rollNo) || 0
           const rollNoB = parseInt(b.student_id?.rollNo) || 0
@@ -127,14 +113,14 @@ const StudentFeedbackList = () => {
       } catch (error) {
         console.error('Error fetching feedbacks:', error)
         toast.error(`Error loading feedback data: ${error.message}`)
-        setFeedbacks([]) // Reset feedbacks on error
+        setFeedbacks([])
       } finally {
         setLoading(false)
       }
     }
 
     fetchFeedbacks()
-  }, [filters])
+  }, [filters, searchClicked])
 
   const handleFilterChange = (e) => {
     setFilters((prev) => ({
@@ -143,37 +129,43 @@ const StudentFeedbackList = () => {
     }))
   }
 
+  const handleSearch = () => {
+    setSearchClicked(true)
+  }
+
   const handleDelete = async (id) => {
     try {
-      await axios.delete(`/api/feedbacks/${id}`)
-      setFeedbacks(feedbacks.filter((f) => f._id !== id))
-      toast.success('Feedback deleted successfully')
+      const response = await axios.delete(`/api/feedbacks/${id}`)
+      if (response.data.modifiedCount > 0) {
+        setFeedbacks((prev) => prev.filter((f) => f._id !== id))
+        toast.success('Feedback deleted successfully')
+      } else {
+        toast.warning('No feedback was deleted')
+      }
       setDeleteModal({ show: false, id: null })
     } catch (error) {
       console.error('Error deleting feedback:', error)
-      toast.error('Error deleting feedback')
+      toast.error(error.response?.data?.message || 'Error deleting feedback')
     }
   }
 
   const renderSubjectRating = (feedback, subject) => {
-    const feedbackForSubject = feedback.feedback.find(
-      (fb) => fb.subject_id?._id === subject._id || fb.subject_name === subject.name,
-    )
+    const feedbackEntry = feedback.feedback?.find((fb) => fb.subject_id?._id === subject._id)
+    if (!feedbackEntry) return 'NA'
 
-    if (!feedbackForSubject) {
-      return <CTableDataCell className="text-center">NA</CTableDataCell>
-    }
+    const total = feedbackEntry.ratings?.reduce((sum, r) => sum + (Number(r?.rating) || 0), 0)
+    return total || 'NA'
+  }
 
-    const totalRating = feedbackForSubject.ratings?.reduce((sum, r) => sum + (r?.rating || 0), 0)
+  const calculateTotalScore = (feedback) => {
+    if (!feedback.feedback || feedback.feedback.length === 0) return 'NA'
 
-    return (
-      <CTableDataCell
-        className="text-center"
-        style={{ backgroundColor: feedbackForSubject ? 'transparent' : '#f8f9fa' }}
-      >
-        {totalRating}
-      </CTableDataCell>
-    )
+    const total = feedback.feedback.reduce((sum, fb) => {
+      const subTotal = fb.ratings?.reduce((rSum, r) => rSum + (Number(r?.rating) || 0), 0) || 0
+      return sum + subTotal
+    }, 0)
+
+    return total || 'NA'
   }
 
   if (loading && filters.branch && filters.year && filters.division) {
@@ -187,76 +179,11 @@ const StudentFeedbackList = () => {
     )
   }
 
-  if (!filters.branch || !filters.year || !filters.division) {
-    return (
-      <div className="p-4">
-        <CCard>
-          <CCardBody>
-            <h4 className="mb-4">Student Feedback List</h4>
-            <div className="row g-3 mb-4">
-              <div className="col-md-4">
-                <CFormSelect
-                  name="branch"
-                  label="Branch *"
-                  value={filters.branch}
-                  onChange={handleFilterChange}
-                >
-                  <option value="">Select Branch</option>
-                  {options.branches.map((branch) => (
-                    <option key={branch._id} value={branch._id}>
-                      {branch.name}
-                    </option>
-                  ))}
-                </CFormSelect>
-              </div>
-              <div className="col-md-4">
-                <CFormSelect
-                  name="year"
-                  label="Year *"
-                  value={filters.year}
-                  onChange={handleFilterChange}
-                >
-                  <option value="">Select Year</option>
-                  {options.years.map((year) => (
-                    <option key={year._id} value={year._id}>
-                      {year.name}
-                    </option>
-                  ))}
-                </CFormSelect>
-              </div>
-              <div className="col-md-4">
-                <CFormSelect
-                  name="division"
-                  label="Division *"
-                  value={filters.division}
-                  onChange={handleFilterChange}
-                >
-                  <option value="">Select Division</option>
-                  {options.divisions.map((division) => (
-                    <option key={division._id} value={division._id}>
-                      {division.name}
-                    </option>
-                  ))}
-                </CFormSelect>
-              </div>
-            </div>
-          </CCardBody>
-        </CCard>
-      </div>
-    )
-  }
-
   return (
     <div className="p-4">
-      {institution && (
-        <div className="text-center mb-4">
-          <h2 className="mb-1">{institution.college_name}</h2>
-          <p className="text-muted small mb-0">{institution.college_address}</p>
-        </div>
-      )}
-
       <CCard>
         <CCardBody>
+          <h4 className="mb-4">Student Feedback List</h4>
           <div className="row g-3 mb-4">
             <div className="col-md-4">
               <CFormSelect
@@ -303,9 +230,26 @@ const StudentFeedbackList = () => {
                 ))}
               </CFormSelect>
             </div>
+            <div className="col-12">
+              <CButton
+                color="primary"
+                onClick={handleSearch}
+                disabled={!filters.branch || !filters.year || !filters.division}
+              >
+                Search
+              </CButton>
+            </div>
           </div>
 
-          {feedbacks.length === 0 ? (
+          {loading ? (
+            <div className="text-center p-4">
+              <CSpinner />
+            </div>
+          ) : !searchClicked ? (
+            <div className="text-center p-4">
+              <p className="text-muted">Click search to view feedback data</p>
+            </div>
+          ) : feedbacks.length === 0 ? (
             <div className="text-center p-4">
               <p className="text-muted">No feedback records found</p>
             </div>
@@ -329,34 +273,25 @@ const StudentFeedbackList = () => {
                 <CTableBody>
                   {feedbacks.map((feedback) => (
                     <CTableRow key={feedback._id}>
-                      <CTableDataCell>{feedback.student_id?.rollNo}</CTableDataCell>
+                      <CTableDataCell>{feedback.student_id?.rollNo || 'NA'}</CTableDataCell>
                       <CTableDataCell>
-                        {feedback.student_id?.name}
-                        {feedback.student_id?.universityRollNo &&
-                          ` (${feedback.student_id.universityRollNo})`}
+                        {feedback.student_id?.name || 'NA'}
+                        {feedback.student_id?.universityRollNo ? ` (${feedback.student_id.universityRollNo})` : ''}
                       </CTableDataCell>
                       {subjects.map((subject) => (
-                        <CTableDataCell key={`data-${feedback._id}-${subject._id}`}>
+                        <CTableDataCell
+                          key={`${feedback._id}-${subject._id}`}
+                          className="text-center"
+                        >
                           {renderSubjectRating(feedback, subject)}
                         </CTableDataCell>
                       ))}
                       <CTableDataCell className="text-center">
-                        <strong>
-                          {feedback.feedback.reduce(
-                            (total, fb) =>
-                              total +
-                              (fb.ratings?.reduce((sum, r) => sum + (r?.rating || 0), 0) || 0),
-                            0,
-                          )}
-                        </strong>
+                        {calculateTotalScore(feedback)}
                       </CTableDataCell>
                       <CTableDataCell>
                         {feedback.additional_feedback ? (
-                          <CTooltip
-                            content={feedback.additional_feedback}
-                            placement="top"
-                            className="custom-tooltip"
-                          >
+                          <CTooltip content={feedback.additional_feedback || 'No comment'}>
                             <CButton size="sm" color="secondary">
                               View Comment
                             </CButton>
@@ -391,7 +326,6 @@ const StudentFeedbackList = () => {
           )}
         </CCardBody>
       </CCard>
-
       <CModal
         visible={viewModal.show}
         onClose={() => setViewModal({ show: false, data: null })}
@@ -402,9 +336,8 @@ const StudentFeedbackList = () => {
 
       <CModal visible={deleteModal.show} onClose={() => setDeleteModal({ show: false, id: null })}>
         <CModalHeader closeButton>Confirm Delete</CModalHeader>
-        <CModalBody> Are you sure you want to delete this feedback? </CModalBody>{' '}
+        <CModalBody> Are you sure you want to delete this feedback? </CModalBody>
         <CModalFooter>
-          {' '}
           <CButton color="secondary" onClick={() => setDeleteModal({ show: false, id: null })}>
             Cancel
           </CButton>

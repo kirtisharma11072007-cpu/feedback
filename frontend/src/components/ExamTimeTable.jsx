@@ -262,11 +262,6 @@ const ExamTimeTable = () => {
     const userRole = localStorage.getItem('userRole')
     return (
       <div>
-        <div className="d-flex justify-content-between align-items-center mb-3">
-          <div>
-            <strong>Exam Categories & Timetable</strong>
-          </div>
-        </div>
         <CTable bordered hover responsive>
           <CTableHead>
             <CTableRow className="text-center bg-light">

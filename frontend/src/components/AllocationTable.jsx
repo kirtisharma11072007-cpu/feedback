@@ -77,16 +77,41 @@ const AllocationTable = () => {
 
       const token = localStorage.getItem('token')
       const currentUserRole = localStorage.getItem('userRole')
+      const userId = localStorage.getItem('adminId')
 
       if (!token || !currentUserRole) {
         throw new Error('Authentication required')
       }
 
-      const response = await axios.get('/api/allocations', {
-        headers: {
-           Authorization: `Bearer ${token}`,
-        },
-      })
+      let response;
+
+      if (currentUserRole === 'student') {
+        const studentResponse = await axios.get(`/api/allocations/student/${userId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+
+        const studentDetails = studentResponse.data
+        const queryParams = new URLSearchParams({
+          branch_id: studentDetails.branch_id?._id,
+          year_id: studentDetails.year_id?._id,
+          division_id: studentDetails.division_id?._id,
+          ...(studentDetails.batch_id && { batch_id: studentDetails.batch_id?._id }),
+        }).toString()
+
+        response = await axios.get(`/api/allocations?${queryParams}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+      } else if (currentUserRole === 'faculty') {
+        // For faculty, only fetch their allocations
+        response = await axios.get(`/api/allocations?register_ids=${userId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+      } else {
+        // For admin, fetch all allocations
+        response = await axios.get('/api/allocations', {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+      }
 
       if (!response.data) {
         throw new Error('No data received from server')
@@ -103,7 +128,7 @@ const AllocationTable = () => {
         navigate('/login')
       } else {
         const userRole = localStorage.getItem('userRole')
-        if (userRole === 'student' && error.response?.status === 404) {
+        if ((userRole === 'student' || userRole === 'faculty') && error.response?.status === 404) {
           setAllocations([])
           return
         }

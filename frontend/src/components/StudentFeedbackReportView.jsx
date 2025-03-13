@@ -105,25 +105,25 @@ const StudentFeedbackReportView = ({ feedbackData }) => {
         <div className="alert alert-info mb-4">
           <div className="row g-3">
             <div className="col-md-6">
-              <strong>Name:</strong> {feedbackData.student_id?.name}
+              <strong>Name:</strong> {feedbackData.student_id?.name || 'NA'}
             </div>
             <div className="col-md-3">
-              <strong>Roll No:</strong> {feedbackData.student_id?.rollNo}
+              <strong>Roll No:</strong> {feedbackData.student_id?.rollNo || 'NA'}
             </div>
             <div className="col-md-3">
-              <strong>University Roll Number:</strong> {feedbackData.student_id?.universityRollNo}
+              <strong>University Roll Number:</strong> {feedbackData.student_id?.universityRollNo || 'NA'}
             </div>
             <div className="col-md-3">
-              <strong>Branch:</strong> {feedbackData.branch}
+              <strong>Branch:</strong> {feedbackData.branch || 'NA'}
             </div>
             <div className="col-md-3">
-              <strong>Year:</strong> {feedbackData.year}
+              <strong>Year:</strong> {feedbackData.year || 'NA'}
             </div>
             <div className="col-md-3">
-              <strong>Division:</strong> {feedbackData.division}
+              <strong>Division:</strong> {feedbackData.division || 'NA'}
             </div>
             <div className="col-md-3">
-              <strong>Batch:</strong> {feedbackData.batch_id?.name || feedbackData.batch || 'N/A'}
+              <strong>Batch:</strong> {feedbackData.batch || 'NA'}
             </div>
           </div>
         </div>
@@ -153,11 +153,11 @@ const StudentFeedbackReportView = ({ feedbackData }) => {
                   <CTableDataCell>{question.question_text}</CTableDataCell>
                   {feedbackData.feedback.map((fb, fbIndex) => {
                     const rating = fb.ratings.find(
-                      (r) => r.question === question.question_text,
+                      (r) => r.question_text === question.question_text,
                     )?.rating
                     return (
                       <CTableDataCell key={fbIndex} className="text-center">
-                        {rating || 'N/A'}
+                        {rating || '0'}
                       </CTableDataCell>
                     )
                   })}

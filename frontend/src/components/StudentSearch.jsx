@@ -120,6 +120,7 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
         },
       })
 
+      console.log('Attendance response:', response.data)
       setProgressState((prev) => ({
         ...prev,
         attendanceData: response.data,
@@ -132,6 +133,7 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
     }
   }
 
+
   const handleExamCategorySearch = async () => {
     try {
       if (!progressState.examCategory) {
@@ -142,11 +144,20 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
       setProgressState((prev) => ({
         ...prev,
         loadingMarks: true,
-        hasSearched: true, // Set this to true when search is clicked
+        hasSearched: true,
       }))
 
       const headers = getAuthHeaders()
       if (!headers) return
+
+      // Explicitly log what we're sending to debug
+      console.log('Fetching marks with params:', {
+        examcategory: progressState.examCategory,
+        branch: student.branch_id._id,
+        year: student.year_id._id,
+        division: student.division_id._id,
+        student_id: student._id,
+      })
 
       const response = await axios.get('/api/marks/subject', {
         ...headers,
@@ -159,11 +170,35 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
         },
       })
 
-      setProgressState((prev) => ({
-        ...prev,
-        marksData: response.data,
-        loadingMarks: false,
-      }))
+      console.log('Full marks response:', response)
+
+      // Check if we actually got valid marks data or just placeholders
+      if (response.data && response.data.length > 0) {
+        const isEmptyPlaceholderData = response.data.length === 1 &&
+          response.data[0].subject_name === 'Unknown Subject' &&
+          (!response.data[0].theory.marks || response.data[0].theory.marks === '') &&
+          (!response.data[0].practical.marks || response.data[0].practical.marks === '') &&
+          (!response.data[0].assignment.marks || response.data[0].assignment.marks === '')
+
+        if (isEmptyPlaceholderData) {
+          toast.info('No marks data found for this exam category')
+        }
+
+        setProgressState((prev) => ({
+          ...prev,
+          marksData: response.data,
+          loadingMarks: false,
+          hasAnyMarksData: !isEmptyPlaceholderData
+        }))
+      } else {
+        toast.info('No marks data found for this exam category')
+        setProgressState((prev) => ({
+          ...prev,
+          marksData: [],
+          loadingMarks: false,
+          hasAnyMarksData: false
+        }))
+      }
     } catch (error) {
       console.error('Error fetching marks:', error)
       toast.error('Failed to fetch marks data')
@@ -215,20 +250,25 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
       data.push(['Marks Report'])
       data.push([
         examCategories.find((cat) => cat._id === progressState.examCategory)?.category ||
-          'Selected Exam',
+        'Selected Exam',
       ])
-      data.push(['Subject', 'Theory', 'Practical', 'Assignment', 'Total'])
 
-      const marksRows = progressState.marksData.map((mark) => [
-        mark.subject_name,
-        mark.theory?.isAbsent ? 'Absent' : mark.theory?.marks || '',
-        mark.practical?.isAbsent ? 'Absent' : mark.practical?.marks || '',
-        mark.assignment?.isAbsent ? 'Absent' : mark.assignment?.marks || '',
-        mark.theory?.isAbsent && mark.practical?.isAbsent && mark.assignment?.isAbsent
-          ? '0'
-          : mark.total_marks || '0',
-      ])
-      data.push(...marksRows)
+      if (progressState.marksData.length === 0) {
+        data.push(['No marks data found for this exam category'])
+      } else {
+        data.push(['Subject', 'Theory', 'Practical', 'Assignment', 'Total'])
+
+        const marksRows = progressState.marksData.map((mark) => [
+          mark.subject_name,
+          mark.theory?.isAbsent ? 'Absent' : mark.theory?.marks || '',
+          mark.practical?.isAbsent ? 'Absent' : mark.practical?.marks || '',
+          mark.assignment?.isAbsent ? 'Absent' : mark.assignment?.marks || '',
+          mark.theory?.isAbsent && mark.practical?.isAbsent && mark.assignment?.isAbsent
+            ? 'Absent'
+            : mark.total_marks || '0',
+        ])
+        data.push(...marksRows)
+      }
     }
 
     return data
@@ -350,38 +390,40 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
             </div>
           </div>
 
-          {progressState.attendanceData && (
-            <div className="attendance-results mb-4">
-              <h6 className="border-bottom pb-2 fw-bold">
-                Attendance Report ({formatDate(progressState.dateRange.startDate)} -{' '}
-                {formatDate(progressState.dateRange.endDate)})
-              </h6>
-              <div className="table-responsive">
-                <table className="table table-bordered">
-                  <thead>
-                    <tr>
-                      <th>Subject</th>
-                      <th>Total Classes</th>
-                      <th>Present</th>
-                      <th>Percentage</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {Object.entries(progressState.attendanceData.students[0].subjects).map(
-                      ([subject, data], index) => (
-                        <tr key={`attendance-${index}-${subject}`}>
-                          <td>{subject}</td>
-                          <td>{data.total}</td>
-                          <td>{data.present}</td>
-                          <td>{data.percentage}%</td>
-                        </tr>
-                      ),
-                    )}
-                  </tbody>
-                </table>
+          {progressState.attendanceData &&
+            progressState.attendanceData.students &&
+            progressState.attendanceData.students[0] && (
+              <div className="attendance-results mb-4">
+                <h6 className="border-bottom pb-2 fw-bold">
+                  Attendance Report ({formatDate(progressState.dateRange.startDate)} -{' '}
+                  {formatDate(progressState.dateRange.endDate)})
+                </h6>
+                <div className="table-responsive">
+                  <table className="table table-bordered">
+                    <thead>
+                      <tr>
+                        <th>Subject</th>
+                        <th>Total Classes</th>
+                        <th>Present</th>
+                        <th>Percentage</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.entries(progressState.attendanceData.students[0].subjects || {}).map(
+                        ([subject, data], index) => (
+                          <tr key={`attendance-${index}-${subject}`}>
+                            <td>{subject}</td>
+                            <td>{data.total}</td>
+                            <td>{data.present}</td>
+                            <td>{data.percentage ? `${data.percentage}%` : '0%'}</td>
+                          </tr>
+                        ),
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
           {progressState.marksData && progressState.hasSearched && (
             <div className="marks-results">
@@ -391,38 +433,44 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
                   'Selected Exam'}
                 )
               </h6>
-              <div className="table-responsive">
-                <table className="table table-bordered">
-                  <thead>
-                    <tr>
-                      <th>Subject</th>
-                      <th>Theory</th>
-                      <th>Practical</th>
-                      <th>Assignment</th>
-                      <th>Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {progressState.marksData.map((mark, index) => (
-                      <tr key={`marks-${index}-${mark.subject_id}`}>
-                        <td>{mark.subject_name}</td>
-                        <td>{mark.theory?.isAbsent ? 'Absent' : mark.theory?.marks || ''}</td>
-                        <td>{mark.practical?.isAbsent ? 'Absent' : mark.practical?.marks || ''}</td>
-                        <td>
-                          {mark.assignment?.isAbsent ? 'Absent' : mark.assignment?.marks || ''}
-                        </td>
-                        <td className="fw-bold">
-                          {mark.theory?.isAbsent &&
-                          mark.practical?.isAbsent &&
-                          mark.assignment?.isAbsent
-                            ? '0'
-                            : mark.total_marks}
-                        </td>
+              {progressState.marksData.length === 0 ? (
+                <div className="alert alert-info">
+                  No marks data found for this exam category.
+                </div>
+              ) : (
+                <div className="table-responsive">
+                  <table className="table table-bordered">
+                    <thead>
+                      <tr>
+                        <th>Subject</th>
+                        <th>Theory</th>
+                        <th>Practical</th>
+                        <th>Assignment</th>
+                        <th>Total</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {progressState.marksData.map((mark, index) => (
+                        <tr key={`marks-${index}-${mark.subject_id}`}>
+                          <td>{mark.subject_name}</td>
+                          <td>{mark.theory?.isAbsent ? 'Absent' : mark.theory?.marks || ''}</td>
+                          <td>{mark.practical?.isAbsent ? 'Absent' : mark.practical?.marks || ''}</td>
+                          <td>
+                            {mark.assignment?.isAbsent ? 'Absent' : mark.assignment?.marks || ''}
+                          </td>
+                          <td className="fw-bold">
+                            {mark.theory?.isAbsent &&
+                              mark.practical?.isAbsent &&
+                              mark.assignment?.isAbsent
+                              ? 'Absent'
+                              : mark.total_marks || '0'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -1377,11 +1425,10 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
               </CInputGroup>
               {isPasswordTouched && editData.password && editData.password !== '********' && (
                 <div
-                  className={`text-${
-                    editData.password.length >= 6 && editData.password.length <= 12
-                      ? 'success'
-                      : 'danger'
-                  } small mt-1`}
+                  className={`text-${editData.password.length >= 6 && editData.password.length <= 12
+                    ? 'success'
+                    : 'danger'
+                    } small mt-1`}
                 >
                   {editData.password.length >= 6 && editData.password.length <= 12
                     ? 'Password meets requirements'
@@ -1627,13 +1674,11 @@ const StudentSearch = ({
 
         const queryParams = new URLSearchParams()
 
-        // If student_id is selected, ignore other filters
         if (filters.student_id) {
           queryParams.append('student_id', filters.student_id)
           queryParams.append('page', '1')
           queryParams.append('limit', '1')
         } else {
-          // Handle other filters only if no student_id is selected
           Object.entries(filters).forEach(([key, value]) => {
             if (value && key !== 'student_id' && key !== 'fullName') {
               queryParams.append(key, value)
@@ -1650,10 +1695,8 @@ const StudentSearch = ({
         if (response.data) {
           const { students, currentPage, totalPages, total } = response.data
 
-          // Update the students list
           setStudents(students || [])
 
-          // Update pagination state
           setPagination((prev) => ({
             ...prev,
             currentPage: parseInt(currentPage) || 1,
@@ -1705,7 +1748,6 @@ const StudentSearch = ({
             axios.get('/api/designations', headers),
           ])
 
-        // Using the correct API endpoint for student registration search
         const studentsRes = await axios.get('/api/student-registration/search', {
           ...headers,
           params: {
@@ -1897,7 +1939,7 @@ const StudentSearch = ({
       student.division_id?.name || '',
       student.subjects?.main?.map((s) => s.subject_name).join(', ') || '',
       student.subjects?.elective?.map((s) => s.subject_name).join(', ') || '',
-      '', // Password field should be empty in export
+      '',
       (student.documentsComplete || '').toLowerCase(),
       student.remarks || '',
     ])

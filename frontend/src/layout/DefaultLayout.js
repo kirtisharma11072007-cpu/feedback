@@ -1,16 +1,21 @@
 import React from 'react'
 import { AppContent, AppSidebar, AppFooter, AppHeader } from '../components/index'
+import { useLocation } from 'react-router-dom'
 
 const DefaultLayout = () => {
+  const location = useLocation()
+  // Check if we're on the feedback page
+  const isFeedbackPage = location.pathname === '/feedback'
+
   return (
     <div>
-      <AppSidebar />
-      <div className="wrapper d-flex flex-column min-vh-100">
-        <AppHeader />
-        <div className="body flex-grow-1">
+      {!isFeedbackPage && <AppSidebar />}
+      <div className="wrapper d-flex flex-column min-vh-100 bg-light">
+        {!isFeedbackPage && <AppHeader />}
+        <div className="body flex-grow-1 px-3">
           <AppContent />
         </div>
-        <AppFooter />
+        {!isFeedbackPage && <AppFooter />}
       </div>
     </div>
   )

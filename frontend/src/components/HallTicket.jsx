@@ -13,7 +13,8 @@ import {
 } from '@coreui/react'
 import axios from '../utils'
 import { toast } from 'react-toastify'
-import ExportButtons from './ExportButtons'
+import html2canvas from 'html2canvas'
+import jspdf from 'jspdf'
 
 const HallTicket = () => {
   const [loading, setLoading] = useState(true)
@@ -39,18 +40,12 @@ const HallTicket = () => {
 
   const fetchInitialData = async () => {
     try {
-      console.log('Fetching initial data...')
       const [branchRes, yearRes, examRes, institutionRes] = await Promise.all([
         axios.get('/api/branches'),
         axios.get('/api/years'),
         axios.get('/api/examcategory'),
         axios.get('/api/institution'),
       ])
-
-      console.log('Branch data:', branchRes.data)
-      console.log('Year data:', yearRes.data)
-      console.log('Exam category data:', examRes.data)
-      console.log('Institution data:', institutionRes.data)
 
       setOptions({
         branches: branchRes.data,
@@ -60,7 +55,6 @@ const HallTicket = () => {
       setInstitution(institutionRes.data)
       setLoading(false)
     } catch (error) {
-      console.error('Error in fetchInitialData:', error)
       setError('Error fetching initial data: ' + error.message)
       setLoading(false)
     }
@@ -68,7 +62,6 @@ const HallTicket = () => {
 
   const handleInputChange = async (e) => {
     const { name, value } = e.target
-    console.log('Input changed:', { name, value })
 
     setSearchParams((prev) => ({
       ...prev,
@@ -82,12 +75,9 @@ const HallTicket = () => {
     setError(null)
 
     try {
-      console.log('Searching with params:', searchParams)
       const response = await axios.get('/api/exam-timetable/hall-ticket/data', {
         params: searchParams,
       })
-
-      console.log('Hall ticket data:', response.data)
 
       const filteredStudents = response.data.students
         .filter((student) => student.rollNumber)
@@ -97,11 +87,79 @@ const HallTicket = () => {
       setStudentData(filteredStudents)
       setShowHallTicket(true)
     } catch (error) {
-      console.error('Error in handleSearch:', error)
       setError('Error fetching hall ticket data: ' + error.message)
       toast.error('Error fetching hall ticket data')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const exportHallTicketsToPDF = async () => {
+    try {
+      toast.info('Generating PDF...')
+      const container = document.getElementById('hallTicketContainer')
+      if (!container) {
+        toast.error('Hall ticket container not found')
+        return
+      }
+
+      const pdf = new jspdf('p', 'mm', 'a4')
+      const hallTickets = container.querySelectorAll('.hall-ticket')
+      const pageHeight = pdf.internal.pageSize.getHeight()
+      const pageWidth = pdf.internal.pageSize.getWidth()
+
+      let yPosition = 5
+      const maxTicketsPerPage = 2
+
+      for (let i = 0; i < hallTickets.length; i++) {
+        const ticket = hallTickets[i]
+        const canvas = await html2canvas(ticket, {
+          scale: 5,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: 'white',
+          logging: false,
+        })
+
+        const imgWidth = pageWidth - 20
+        let imgHeight = (canvas.height * imgWidth) / canvas.width
+
+        const aspectRatio = canvas.width / canvas.height
+        imgHeight = Math.min((pageHeight - 10) / maxTicketsPerPage, imgWidth / aspectRatio)
+
+        const imgData = canvas.toDataURL('image/jpeg', 1.0)
+
+        if (i % maxTicketsPerPage === 0 && i !== 0) {
+          pdf.addPage()
+          yPosition = 5 // Reset to the top of the new page
+        }
+
+        pdf.addImage(imgData, 'JPEG', 10, yPosition, imgWidth, imgHeight)
+
+        yPosition += imgHeight + 5 // Add small margin between tickets
+      }
+
+      const lastPageHeight = pdf.internal.pages[pdf.internal.pages.length - 1]?.height || 0
+      if (yPosition < lastPageHeight - 5) {
+        pdf.deletePage(pdf.internal.pages.length)
+      }
+
+      const selectedExam = options.examCategories.find(
+        (exam) => exam._id === searchParams.examCategory,
+      )
+      const selectedBranch = options.branches.find(
+        (branch) => branch._id === searchParams.branch_id,
+      )
+      const selectedYear = options.years.find((year) => year._id === searchParams.year_id)
+      const filename =
+        `hall_tickets_${selectedExam?.code || 'exam'}_${selectedBranch?.name || 'branch'}_${selectedYear?.name || 'year'}`
+          .replace(/[^a-z0-9]/gi, '_')
+          .toLowerCase()
+
+      pdf.save(`${filename}.pdf`)
+      toast.success('Hall tickets exported successfully')
+    } catch (error) {
+      toast.error('Failed to export hall tickets: ' + error.message)
     }
   }
 
@@ -198,20 +256,19 @@ const HallTicket = () => {
   const renderHallTicket = () => {
     if (!showHallTicket || !studentData.length) return null
 
-    const selectedExam = options.examCategories.find((e) => e._id === searchParams.examCategory)
-    const selectedBranch = options.branches.find((b) => b._id === searchParams.branch_id)
-    const selectedYear = options.years.find((y) => y._id === searchParams.year_id)
+    const selectedExam = options.examCategories.find(
+      (exam) => exam._id === searchParams.examCategory,
+    )
+    const selectedBranch = options.branches.find((branch) => branch._id === searchParams.branch_id)
+    const selectedYear = options.years.find((year) => year._id === searchParams.year_id)
 
     return (
       <div>
         <div className="text-end mb-3">
-          <ExportButtons
-            elementId="hallTicketContainer"
-            filename={`hall_tickets_${selectedExam?.code}_${selectedBranch?.name}_${selectedYear?.name}`}
-            reportTitle="HALL TICKETS"
-            institution={institution}
-            isHallTicket={true}
-          />
+          <CButton color="primary" onClick={exportHallTicketsToPDF}>
+            <i className="fas fa-file-pdf me-2"></i>
+            Export to PDF
+          </CButton>
         </div>
 
         <div id="hallTicketContainer">
@@ -274,15 +331,15 @@ const HallTicket = () => {
                   <table className="table table-bordered table-sm">
                     <thead>
                       <tr className="text-center">
-                        <th style={{ width: '20%' }}>Subject</th>
-                        <th style={{ width: '6%' }}>Date</th>
-                        <th style={{ width: '2%' }}>Day</th>
-                        <th style={{ width: '8%' }}>Time</th>
-                        <th style={{ width: '15%' }}>Invigilator&apos;s Sign</th>
+                        <th style={{ width: '45%' }}>Subject</th>
+                        <th style={{ width: '10%' }}>Date</th>
+                        <th style={{ width: '10%' }}>Day</th>
+                        <th style={{ width: '15%' }}>Time</th>
+                        <th style={{ width: '20%' }}>Invigilator&apos;s Sign</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {examTimetable.map((exam) => (
+                      {student.timetable.map((exam) => (
                         <tr key={exam._id}>
                           <td className="small">
                             {exam.subject?.name} ({exam.subject?.subject_code})
@@ -337,16 +394,14 @@ const HallTicket = () => {
     <div className="p-4">
       <style>
         {`
-          /* Hall ticket specific styling */
           .hall-ticket {
             break-inside: avoid;
             page-break-inside: avoid;
-            margin-bottom: 16mm; /* Add consistent margin between tickets on screen */
+            margin-bottom: 5mm;
             padding: 0;
             box-sizing: border-box;
           }
 
-          /* Last hall-ticket should not have a bottom margin */
           .hall-ticket:last-child {
             margin-bottom: 0;
           }
@@ -380,7 +435,6 @@ const HallTicket = () => {
             font-size: 1rem;
           }
 
-          /* Style for institution logo */
           .hall-ticket .institution-logo {
             height: 90px;
             object-fit: contain;
@@ -421,11 +475,10 @@ const HallTicket = () => {
               margin-bottom: 0 !important;
               margin-top: 0 !important;
               padding: 0 !important;
-              height: 48% !important; /* Each ticket takes up roughly half a page */
+              height:  50%!important;
               box-sizing: border-box;
             }
 
-            /* Ensure exactly two hall tickets per page by forcing page breaks */
             .hall-ticket:nth-child(2n) {
               page-break-after: always !important;
             }
@@ -433,7 +486,7 @@ const HallTicket = () => {
             #hallTicketContainer {
               display: flex;
               flex-direction: column;
-              gap: 5mm; /* Small gap between tickets when printing */
+              gap: 5mm;
             }
 
             .hall-ticket-content {

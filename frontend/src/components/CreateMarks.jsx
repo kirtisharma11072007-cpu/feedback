@@ -51,7 +51,7 @@ const CreateMarks = () => {
   const [marksData, setMarksData] = useState({})
   const [loadingStudents, setLoadingStudents] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage] = useState(5)
+  const [itemsPerPage] = useState(10)
   const [totalPages, setTotalPages] = useState(1)
   const [studentsCurrentPage, setStudentsCurrentPage] = useState(1)
   const [studentsPerPage] = useState(10)
@@ -236,38 +236,50 @@ const CreateMarks = () => {
   }, [navigate])
 
   const fetchSubjects = async () => {
-    if (!selectedBranch || !selectedYear || !selectedDivision || !selectedExam) {
-      toast.error('Please select all required fields')
+    console.log('fetchSubjects - Starting with params:', {
+      selectedExam,
+      selectedBranch,
+      selectedYear,
+      selectedDivision,
+    })
+
+    if (!selectedBranch || !selectedYear || !selectedExam) {
+      console.log('fetchSubjects - Missing required fields')
       return
     }
 
     setIsSubmitting(true)
     try {
-      const queryParams = {
-        branch_id: selectedBranch,
-        year_id: selectedYear,
-        division_id: selectedDivision,
-        exam_category: selectedExam,
+      const params = {
+        examcategory: selectedExam,
+        branch: selectedBranch,
+        year: selectedYear,
       }
+
+      const isSupplementary = examCategories
+        .find((cat) => cat._id === selectedExam)
+        ?.category?.toLowerCase()
+        .includes('supplementary')
+
+      if (!isSupplementary && selectedDivision) {
+        params.division = selectedDivision
+      }
+
+      console.log('fetchSubjects - Making API call with params:', params)
 
       const response = await axios.get('/api/marks/subjects', {
-        params: queryParams,
+        params,
+        headers: getAuthHeaders().headers,
       })
 
-      const subjectsWithFaculty = response.data.sort((a, b) =>
-        (a.subject_code || '').localeCompare(b.subject_code || ''),
-      )
+      console.log('fetchSubjects - API Response:', response.data)
 
-      setSubjectsList(subjectsWithFaculty)
-      setTotalPages(Math.ceil(subjectsWithFaculty.length / itemsPerPage))
-      setCurrentPage(1)
+      setSubjectsList(response.data)
       setShowResults(true)
-
-      if (subjectsWithFaculty.length === 0) {
-        toast.info('No subjects found for the selected criteria')
-      }
+      setTotalPages(Math.ceil(response.data.length / itemsPerPage))
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to fetch subjects')
+      console.error('fetchSubjects - Error:', error)
+      setError(error.response?.data?.message || 'Error fetching subjects')
     } finally {
       setIsSubmitting(false)
     }
@@ -275,6 +287,21 @@ const CreateMarks = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault()
+    const isSupplementary = examCategories
+      .find((cat) => cat._id === selectedExam)
+      ?.category.toLowerCase()
+      .includes('supplementary')
+
+    if (!selectedBranch || !selectedYear || !selectedExam) {
+      toast.error('Please select Branch, Year, and Exam Category')
+      return
+    }
+
+    if (!isSupplementary && !selectedDivision) {
+      toast.error('Please select Division')
+      return
+    }
+
     fetchSubjects()
   }
 
@@ -282,16 +309,43 @@ const CreateMarks = () => {
     setSelectedSubject(subject)
     setLoadingStudents(true)
     try {
-      const response = await axios.get('/api/attendance/students', {
-        params: {
-          branch_id: selectedBranch,
-          year_id: selectedYear,
-          division_id: selectedDivision,
-          subject_id: subject._id,
-          category: subject.category,
-        },
-      })
-      const sortedStudents = response.data.sort((a, b) => a.rollNumber - b.rollNumber)
+      const isSupplementary = examCategories
+        .find((exam) => exam._id === selectedExam)
+        ?.category.toLowerCase()
+        .includes('supplementary')
+
+      let studentsData
+      if (isSupplementary) {
+        const response = await axios.get('/api/marks/supplementary', {
+          params: {
+            examcategory: selectedExam,
+            branch: selectedBranch,
+            year: selectedYear,
+          },
+        })
+
+        studentsData = response.data
+          .filter((mark) => mark.subject._id === subject._id)
+          .map((mark) => ({
+            _id: mark.student_id._id,
+            firstName: mark.student_id.firstName,
+            surName: mark.student_id.surName,
+            rollNumber: mark.student_id.rollNumber,
+          }))
+      } else {
+        const response = await axios.get('/api/attendance/students', {
+          params: {
+            branch_id: selectedBranch,
+            year_id: selectedYear,
+            division_id: selectedDivision,
+            subject_id: subject._id,
+            category: subject.category,
+          },
+        })
+        studentsData = response.data
+      }
+
+      const sortedStudents = studentsData.sort((a, b) => a.rollNumber - b.rollNumber)
 
       const initialMarksData = {}
       sortedStudents.forEach((student) => {
@@ -313,20 +367,29 @@ const CreateMarks = () => {
   }
 
   const handleEditClick = async (subject) => {
+    console.log('handleEditClick - Starting with subject:', subject)
     setSelectedSubject(subject)
     setLoadingStudents(true)
+
     try {
-      const [studentsResponse, marksResponse] = await Promise.all([
-        axios.get('/api/attendance/students', {
+      const isSupplementary = examCategories
+        .find((exam) => exam._id === selectedExam)
+        ?.category.toLowerCase()
+        .includes('supplementary')
+
+      let response
+      if (isSupplementary) {
+        response = await axios.get('/api/marks/supplementary', {
           params: {
-            branch_id: selectedBranch,
-            year_id: selectedYear,
-            division_id: selectedDivision,
-            subject_id: subject._id,
-            category: subject.category,
+            examcategory: selectedExam,
+            branch: selectedBranch,
+            year: selectedYear,
           },
-        }),
-        axios.get('/api/marks/subject', {
+        })
+        // Filter marks for the selected subject
+        response.data = response.data.filter((mark) => mark.subject._id === subject._id)
+      } else {
+        response = await axios.get('/api/marks/subject/display', {
           params: {
             examcategory: selectedExam,
             branch: selectedBranch,
@@ -334,61 +397,80 @@ const CreateMarks = () => {
             division: selectedDivision,
             subject: subject._id,
           },
-        }),
-      ])
+        })
+      }
 
-      const sortedStudents = studentsResponse.data.sort((a, b) => a.rollNumber - b.rollNumber)
-      const initialMarksData = {}
-      const originalData = {}
+      console.log('handleEditClick - API Response:', response.data)
 
-      sortedStudents.forEach((student) => {
-        const existingMark = marksResponse.data.find((mark) => mark.student_id._id === student._id)
-        const markData = existingMark
-          ? {
-              theory: existingMark.theory,
-              practical: existingMark.practical,
-              assignment: existingMark.assignment,
-            }
-          : {
-              theory: { marks: '', isAbsent: false },
-              practical: { marks: '', isAbsent: false },
-              assignment: { marks: '', isAbsent: false },
-            }
+      const studentsData = response.data
+      setStudents(studentsData)
 
-        initialMarksData[student._id] = markData
-        originalData[student._id] = JSON.parse(JSON.stringify(markData)) // Deep copy
+      // Create marks data object
+      const marksObj = {}
+      studentsData.forEach((student) => {
+        const studentId = isSupplementary ? student.student_id._id : student.student_id?._id
+        marksObj[studentId] = {
+          theory: {
+            marks: student.theory?.marks,
+            isAbsent: student.theory?.isAbsent || false,
+          },
+          practical: {
+            marks: student.practical?.marks,
+            isAbsent: student.practical?.isAbsent || false,
+          },
+          assignment: {
+            marks: student.assignment?.marks,
+            isAbsent: student.assignment?.isAbsent || false,
+          },
+        }
       })
 
-      setStudents(sortedStudents)
-      setMarksData(initialMarksData)
-      setOriginalMarksData(originalData)
-      setChangedFields({}) // Reset changed fields
+      console.log('handleEditClick - Processed marks data:', marksObj)
+
+      setMarksData(marksObj)
+      setOriginalMarksData(JSON.parse(JSON.stringify(marksObj)))
       setShowCreateForm(true)
-      setViewMode(false)
     } catch (error) {
-      toast.error('Error fetching data')
+      console.error('handleEditClick - Error:', error)
+      toast.error(error.response?.data?.message || 'Error fetching marks')
     } finally {
       setLoadingStudents(false)
     }
   }
 
-  // Update handleViewClick to store original data
   const handleViewClick = async (subject) => {
+    console.log('handleViewClick - Starting with subject:', subject)
     setSelectedSubject(subject)
     setLoadingStudents(true)
     setViewMode(true)
+
     try {
-      const [studentsResponse, marksResponse] = await Promise.all([
-        axios.get('/api/attendance/students', {
+      const isSupplementary = examCategories
+        .find((exam) => exam._id === selectedExam)
+        ?.category.toLowerCase()
+        .includes('supplementary')
+
+      let response
+      if (isSupplementary) {
+        response = await axios.get('/api/marks/supplementary', {
           params: {
-            branch_id: selectedBranch,
-            year_id: selectedYear,
-            division_id: selectedDivision,
-            subject_id: subject._id,
-            category: subject.category,
+            examcategory: selectedExam,
+            branch: selectedBranch,
+            year: selectedYear,
           },
-        }),
-        axios.get('/api/marks/subject', {
+        })
+        response.data = response.data.filter((mark) => mark.subject._id === subject._id)
+
+        response.data = response.data.map((mark) => ({
+          student_id: mark.student_id,
+          theory: mark.theory,
+          practical: mark.practical,
+          assignment: mark.assignment,
+          total_marks: mark.total_marks,
+          result: mark.result,
+        }))
+      } else {
+        response = await axios.get('/api/marks/subject/display', {
           params: {
             examcategory: selectedExam,
             branch: selectedBranch,
@@ -396,49 +478,57 @@ const CreateMarks = () => {
             division: selectedDivision,
             subject: subject._id,
           },
-        }),
-      ])
+        })
+      }
 
-      const sortedStudents = studentsResponse.data.sort((a, b) => a.rollNumber - b.rollNumber)
-      const initialMarksData = {}
-      const originalData = {}
+      console.log('handleViewClick - API Response:', response.data)
 
-      sortedStudents.forEach((student) => {
-        const existingMark = marksResponse.data.find((mark) => mark.student_id._id === student._id)
-        const markData = existingMark
-          ? {
-              theory: existingMark.theory,
-              practical: existingMark.practical,
-              assignment: existingMark.assignment,
-            }
-          : {
-              theory: { marks: '', isAbsent: false },
-              practical: { marks: '', isAbsent: false },
-              assignment: { marks: '', isAbsent: false },
-            }
+      const studentsData = response.data
+      setStudents(studentsData)
 
-        initialMarksData[student._id] = markData
-        originalData[student._id] = JSON.parse(JSON.stringify(markData)) // Deep copy
+      const marksObj = {}
+      studentsData.forEach((student) => {
+        const studentId = isSupplementary
+          ? student.student_id._id
+          : student.student_id?._id || student.student_id
+        if (!studentId) {
+          console.warn('Missing student ID:', student)
+          return
+        }
+
+        marksObj[studentId] = {
+          theory: {
+            marks: student.theory?.marks ?? '', // Use nullish coalescing
+            isAbsent: Boolean(student.theory?.isAbsent),
+          },
+          practical: {
+            marks: student.practical?.marks ?? '', // Use nullish coalescing
+            isAbsent: Boolean(student.practical?.isAbsent),
+          },
+          assignment: {
+            marks: student.assignment?.marks ?? '', // Use nullish coalescing
+            isAbsent: Boolean(student.assignment?.isAbsent),
+          },
+        }
       })
 
-      setStudents(sortedStudents)
-      setMarksData(initialMarksData)
-      setOriginalMarksData(originalData)
-      setChangedFields({}) // Reset changed fields
+      console.log('handleViewClick - Processed marks data:', marksObj)
+
+      setMarksData(marksObj)
+      setOriginalMarksData(JSON.parse(JSON.stringify(marksObj)))
       setShowCreateForm(true)
     } catch (error) {
-      toast.error('Error fetching marks data')
+      console.error('handleViewClick - Error:', error)
+      toast.error(error.response?.data?.message || 'Error fetching marks')
     } finally {
       setLoadingStudents(false)
     }
   }
 
-  // Add isFieldChanged helper function
   const isFieldChanged = (studentId, type) => {
     return changedFields[studentId]?.[type] || false
   }
 
-  // Update handleMarkChange to track changes
   const fetchMaxMarks = async (examCategoryId, subjectId) => {
     try {
       console.log(
@@ -454,39 +544,90 @@ const CreateMarks = () => {
   }
 
   const handleMarkChange = async (studentId, type, field, value) => {
-    if (value < 0) {
+    console.log('handleMarkChange called:', { studentId, type, field, value })
+
+    if (field === 'marks' && value < 0) {
       toast.error('Marks cannot be less than 0')
       return
     }
 
-    const maxMarks = await fetchMaxMarks(selectedExam, selectedSubject._id)
-    if (maxMarks && value > maxMarks[`max${type.charAt(0).toUpperCase() + type.slice(1)}`]) {
-      toast.error(
-        `Marks cannot exceed ${maxMarks[`max${type.charAt(0).toUpperCase() + type.slice(1)}`]}`,
-      )
-      value = maxMarks[`max${type.charAt(0).toUpperCase() + type.slice(1)}`]
+    let finalValue = value
+    if (field === 'marks') {
+      try {
+        const maxMarks = await fetchMaxMarks(selectedExam, selectedSubject._id)
+        if (maxMarks) {
+          const maxAllowed = maxMarks[`max${type.charAt(0).toUpperCase() + type.slice(1)}`]
+          if (value > maxAllowed) {
+            toast.error(
+              `${type.charAt(0).toUpperCase() + type.slice(1)} marks cannot exceed ${maxAllowed}`,
+            )
+            finalValue = maxAllowed.toString()
+          }
+        }
+      } catch (error) {
+        console.error('Error validating marks:', error)
+      }
     }
 
-    setMarksData((prev) => ({
-      ...prev,
-      [studentId]: {
-        ...prev[studentId],
-        [type]: {
-          ...prev[studentId][type],
-          [field]: value,
-        },
-      },
-    }))
+    // If it's the isAbsent field being toggled
+    if (field === 'isAbsent') {
+      console.log('Handling isAbsent toggle:', { currentState: marksData[studentId]?.[type] })
 
+      setMarksData((prev) => {
+        const prevData = prev[studentId]?.[type] || {}
+        console.log('Previous data:', prevData)
+
+        const newState = {
+          ...prev,
+          [studentId]: {
+            ...prev[studentId],
+            [type]: {
+              marks: value ? '0' : prevData.marks || '0',
+              isAbsent: value,
+            },
+          },
+        }
+
+        console.log('New state:', newState[studentId][type])
+        return newState
+      })
+    } else {
+      // Handle marks update
+      console.log('Handling marks update:', { currentValue: finalValue })
+
+      setMarksData((prev) => {
+        const newState = {
+          ...prev,
+          [studentId]: {
+            ...prev[studentId],
+            [type]: {
+              marks: finalValue,
+              isAbsent: false, // Also unset isAbsent when marks are being entered
+            },
+          },
+        }
+
+        console.log('New marks state:', newState[studentId][type])
+        return newState
+      })
+    }
+
+    // Track changes by comparing with original data
     const originalValue = originalMarksData[studentId]?.[type]?.[field]
-    const isChanged = JSON.stringify(originalValue) !== JSON.stringify(value)
-    setChangedFields((prev) => ({
-      ...prev,
-      [studentId]: {
-        ...prev[studentId],
-        [type]: isChanged,
-      },
-    }))
+    const isChanged = JSON.stringify(originalValue) !== JSON.stringify(finalValue)
+    console.log('Change tracking:', { originalValue, finalValue, isChanged })
+
+    setChangedFields((prev) => {
+      const newChangedFields = {
+        ...prev,
+        [studentId]: {
+          ...prev[studentId],
+          [type]: isChanged,
+        },
+      }
+      console.log('Updated changed fields:', newChangedFields)
+      return newChangedFields
+    })
   }
 
   const calculateTotal = (studentId) => {
@@ -494,9 +635,15 @@ const CreateMarks = () => {
     if (!student) return 0
 
     let total = 0
-    if (!student.theory.isAbsent) total += Number(student.theory.marks || 0)
-    if (!student.practical.isAbsent) total += Number(student.practical.marks || 0)
-    if (!student.assignment.isAbsent) total += Number(student.assignment.marks || 0)
+    if (!student.theory.isAbsent) {
+      total += Number(student.theory.marks || 0)
+    }
+    if (!student.practical.isAbsent) {
+      total += Number(student.practical.marks || 0)
+    }
+    if (!student.assignment.isAbsent) {
+      total += Number(student.assignment.marks || 0)
+    }
 
     return total
   }
@@ -509,8 +656,6 @@ const CreateMarks = () => {
   const handleStudentPageChange = (pageNumber) => {
     setStudentsCurrentPage(pageNumber)
   }
-
-  // In CreateMarks.jsx, update handleSaveMarks:
 
   const checkPassingCriteria = async (studentId) => {
     const student = marksData[studentId]
@@ -534,8 +679,8 @@ const CreateMarks = () => {
 
     try {
       const changedStudents = students.filter((student) => {
-        const studentChanges = changedFields[student._id]
-        return studentChanges && Object.values(studentChanges).some(Boolean)
+        const studentId = student._id || student.student_id?._id
+        return changedFields[studentId] && Object.values(changedFields[studentId]).some(Boolean)
       })
 
       if (changedStudents.length === 0) {
@@ -545,32 +690,16 @@ const CreateMarks = () => {
 
       const studentsData = await Promise.all(
         changedStudents.map(async (student) => {
-          const changes = changedFields[student._id]
-          const dataToUpdate = {
-            student_id: student._id,
-            changedFields: changes,
-          }
+          const studentId = student._id || student.student_id?._id
+          const studentMarks = marksData[studentId]
 
-          if (changes?.theory) {
-            dataToUpdate.theory = marksData[student._id].theory
+          return {
+            student_id: studentId,
+            theory: studentMarks.theory,
+            practical: studentMarks.practical,
+            assignment: studentMarks.assignment,
+            changedFields: changedFields[studentId],
           }
-          if (changes?.practical) {
-            dataToUpdate.practical = marksData[student._id].practical
-          }
-          if (changes?.assignment) {
-            dataToUpdate.assignment = marksData[student._id].assignment
-          }
-
-          const isPassing = await checkPassingCriteria(student._id)
-          dataToUpdate.result = isPassing ? 'Pass' : 'Fail'
-          dataToUpdate.total_marks = calculateTotal(student._id)
-          dataToUpdate.status = 'Draft'
-
-          console.log(
-            `Student ID: ${student._id}, Total Marks: ${dataToUpdate.total_marks}, Result: ${dataToUpdate.result}`,
-          )
-
-          return dataToUpdate
         }),
       )
 
@@ -580,25 +709,25 @@ const CreateMarks = () => {
         year: selectedYear,
         division: selectedDivision,
         subject: selectedSubject._id,
-        subject_code: selectedSubject.subject_code, // Ensure subject_code is included
+        subject_code: selectedSubject.subject_code,
         faculty_ids: selectedSubject.facultyIds,
         students: studentsData,
       }
 
-      console.log('Payload:', payload) // Add log for payload
+      console.log('Saving with payload:', payload)
 
       if (selectedSubject.hasMarks) {
-        await axios.put('/api/marks', payload) // Use PUT for updates
+        await axios.put('/api/marks', payload)
         toast.success('Marks updated successfully')
       } else {
-        await axios.post('/api/marks', payload) // Use POST for new marks
+        await axios.post('/api/marks', payload)
         toast.success('Marks created successfully')
       }
 
       setShowCreateForm(false)
       fetchSubjects()
     } catch (error) {
-      console.error('Error saving marks:', error) // Add log for error
+      console.error('Error saving marks:', error)
       toast.error(error.response?.data?.message || 'Error saving marks')
     }
   }
@@ -660,7 +789,6 @@ const CreateMarks = () => {
     const wb = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(wb, ws, 'Marks')
 
-    // Auto-size columns
     const max_width = header.map((_, i) =>
       Math.max(
         ...[header[i], ...data.map((row) => String(row[i]))].map((str) => (str ? str.length : 0)),
@@ -668,7 +796,6 @@ const CreateMarks = () => {
     )
     ws['!cols'] = max_width.map((w) => ({ wch: w + 2 }))
 
-    // Save the file
     XLSX.writeFile(wb, `marks_${selectedSubject?.subject_code || 'export'}.xlsx`)
   }
 
@@ -799,7 +926,6 @@ const CreateMarks = () => {
             {viewMode ? 'View' : selectedSubject.hasMarks ? 'Edit' : 'Enter'} Marks
           </h5>
           <div className="d-flex gap-2">
-            {/* Only show export and import options in create mode */}
             {!viewMode && !selectedSubject.hasMarks && (
               <CButton color="success" onClick={exportToExcel}>
                 Export to Excel
@@ -895,54 +1021,92 @@ const CreateMarks = () => {
                 </CTableHead>
                 <CTableBody>
                   {currentStudents.map((student) => (
-                    <CTableRow key={student._id}>
-                      <CTableDataCell>{student.rollNumber}</CTableDataCell>
+                    <CTableRow key={student._id || student.student_id?._id}>
                       <CTableDataCell>
-                        {student.firstName} {student.surName}
+                        {student.rollNumber || student.student_id?.rollNumber}
                       </CTableDataCell>
+                      <CTableDataCell>
+                        {student.firstName || student.student_id?.firstName}{' '}
+                        {student.surName || student.student_id?.surName}
+                      </CTableDataCell>
+
+                      {/* Theory Marks Cell */}
                       <CTableDataCell>
                         <div
                           className={`d-flex align-items-center gap-2 ${
-                            isFieldChanged(student._id, 'theory') ? 'changed-field' : ''
+                            isFieldChanged(student._id || student.student_id?._id, 'theory')
+                              ? 'changed-field'
+                              : ''
                           }`}
                         >
                           <CFormInput
                             type="number"
-                            value={marksData[student._id]?.theory.marks || ''}
+                            value={marksData[student._id || student.student_id?._id]?.theory?.marks}
                             onChange={(e) =>
-                              handleMarkChange(student._id, 'theory', 'marks', e.target.value)
+                              handleMarkChange(
+                                student._id || student.student_id?._id,
+                                'theory',
+                                'marks',
+                                e.target.value,
+                              )
                             }
-                            disabled={viewMode || marksData[student._id]?.theory.isAbsent}
+                            disabled={
+                              viewMode ||
+                              marksData[student._id || student.student_id?._id]?.theory?.isAbsent
+                            }
                           />
                           <CFormCheck
-                            checked={marksData[student._id]?.theory.isAbsent || false}
+                            checked={
+                              marksData[student._id || student.student_id?._id]?.theory?.isAbsent
+                            }
                             onChange={(e) =>
-                              handleMarkChange(student._id, 'theory', 'isAbsent', e.target.checked)
+                              handleMarkChange(
+                                student._id || student.student_id?._id,
+                                'theory',
+                                'isAbsent',
+                                e.target.checked,
+                              )
                             }
                             label="AB"
                             disabled={viewMode}
                           />
                         </div>
                       </CTableDataCell>
+
+                      {/* Practical Marks Cell */}
                       <CTableDataCell>
                         <div
                           className={`d-flex align-items-center gap-2 ${
-                            isFieldChanged(student._id, 'practical') ? 'changed-field' : ''
+                            isFieldChanged(student._id || student.student_id?._id, 'practical')
+                              ? 'changed-field'
+                              : ''
                           }`}
                         >
                           <CFormInput
                             type="number"
-                            value={marksData[student._id]?.practical.marks || ''}
-                            onChange={(e) =>
-                              handleMarkChange(student._id, 'practical', 'marks', e.target.value)
+                            value={
+                              marksData[student._id || student.student_id?._id]?.practical?.marks
                             }
-                            disabled={viewMode || marksData[student._id]?.practical.isAbsent}
-                          />
-                          <CFormCheck
-                            checked={marksData[student._id]?.practical.isAbsent || false}
                             onChange={(e) =>
                               handleMarkChange(
-                                student._id,
+                                student._id || student.student_id?._id,
+                                'practical',
+                                'marks',
+                                e.target.value,
+                              )
+                            }
+                            disabled={
+                              viewMode ||
+                              marksData[student._id || student.student_id?._id]?.practical?.isAbsent
+                            }
+                          />
+                          <CFormCheck
+                            checked={
+                              marksData[student._id || student.student_id?._id]?.practical?.isAbsent
+                            }
+                            onChange={(e) =>
+                              handleMarkChange(
+                                student._id || student.student_id?._id,
                                 'practical',
                                 'isAbsent',
                                 e.target.checked,
@@ -953,25 +1117,42 @@ const CreateMarks = () => {
                           />
                         </div>
                       </CTableDataCell>
+
                       <CTableDataCell>
                         <div
                           className={`d-flex align-items-center gap-2 ${
-                            isFieldChanged(student._id, 'assignment') ? 'changed-field' : ''
+                            isFieldChanged(student._id || student.student_id?._id, 'assignment')
+                              ? 'changed-field'
+                              : ''
                           }`}
                         >
                           <CFormInput
                             type="number"
-                            value={marksData[student._id]?.assignment.marks || ''}
-                            onChange={(e) =>
-                              handleMarkChange(student._id, 'assignment', 'marks', e.target.value)
+                            value={
+                              marksData[student._id || student.student_id?._id]?.assignment?.marks
                             }
-                            disabled={viewMode || marksData[student._id]?.assignment.isAbsent}
-                          />
-                          <CFormCheck
-                            checked={marksData[student._id]?.assignment.isAbsent || false}
                             onChange={(e) =>
                               handleMarkChange(
-                                student._id,
+                                student._id || student.student_id?._id,
+                                'assignment',
+                                'marks',
+                                e.target.value,
+                              )
+                            }
+                            disabled={
+                              viewMode ||
+                              marksData[student._id || student.student_id?._id]?.assignment
+                                ?.isAbsent
+                            }
+                          />
+                          <CFormCheck
+                            checked={
+                              marksData[student._id || student.student_id?._id]?.assignment
+                                ?.isAbsent
+                            }
+                            onChange={(e) =>
+                              handleMarkChange(
+                                student._id || student.student_id?._id,
                                 'assignment',
                                 'isAbsent',
                                 e.target.checked,
@@ -982,8 +1163,10 @@ const CreateMarks = () => {
                           />
                         </div>
                       </CTableDataCell>
+
+                      {/* Total Marks Cell */}
                       <CTableDataCell className="text-center">
-                        <strong>{calculateTotal(student._id)}</strong>
+                        <strong>{calculateTotal(student._id || student.student_id?._id)}</strong>
                       </CTableDataCell>
                     </CTableRow>
                   ))}
@@ -1072,30 +1255,40 @@ const CreateMarks = () => {
     )
   }
 
-  const renderSubjectActions = (subject) => (
-    <div className="d-flex gap-2">
-      {!subject.hasMarks ? (
-        subject.facultyNames === 'Not Assigned' ? (
-          <CButton color="danger" size="sm" disabled title="Faculty not assigned">
-            Faculty Not Assigned
-          </CButton>
-        ) : (
+  const renderSubjectActions = (subject) => {
+    const isSupplementary = examCategories
+      .find((cat) => cat._id === selectedExam)
+      ?.category?.toLowerCase()
+      .includes('supplementary')
+
+    return (
+      <div className="d-flex gap-2">
+        {isSupplementary ? (
+          <>
+            <CButton color="success" size="sm" onClick={() => handleEditClick(subject)}>
+              Edit
+            </CButton>
+            <CButton color="info" size="sm" onClick={() => handleViewClick(subject)}>
+              View
+            </CButton>
+          </>
+        ) : !subject.hasMarks ? (
           <CButton color="primary" size="sm" onClick={() => handleCreateClick(subject)}>
             Create
           </CButton>
-        )
-      ) : (
-        <>
-          <CButton color="success" size="sm" onClick={() => handleEditClick(subject)}>
-            Edit
-          </CButton>
-          <CButton color="info" size="sm" onClick={() => handleViewClick(subject)}>
-            View
-          </CButton>
-        </>
-      )}
-    </div>
-  )
+        ) : (
+          <>
+            <CButton color="success" size="sm" onClick={() => handleEditClick(subject)}>
+              Edit
+            </CButton>
+            <CButton color="info" size="sm" onClick={() => handleViewClick(subject)}>
+              View
+            </CButton>
+          </>
+        )}
+      </div>
+    )
+  }
 
   if (loading) {
     return (
@@ -1277,7 +1470,6 @@ const CreateMarks = () => {
               errorCount++
               continue
             }
-
             const student = students.find((s) => s.rollNumber.toString() === rollNumber)
             if (!student) {
               errors.push(`Invalid Roll Number ${rollNumber} at row ${rowNum}`)
@@ -1422,6 +1614,100 @@ const CreateMarks = () => {
           </CButton>
         </div>
       </CCardHeader>
+
+      <div
+        className={`form-collapse ${showImport ? 'show' : ''}`}
+        style={{
+          maxHeight: showImport ? '5000px' : '0',
+          overflow: 'hidden',
+          transition: 'max-height 0.5s ease-in-out',
+        }}
+      >
+        <CCardBody className="p-4">
+          <div
+            {...getRootProps()}
+            className={`
+              import-box
+              d-flex flex-column align-items-center justify-content-center
+              border-2 border-dashed rounded-3 p-5
+              ${isDragActive ? 'active' : ''}
+              ${selectedFile ? 'has-file' : ''}
+            `}
+            style={{
+              minHeight: '300px',
+              cursor: 'pointer',
+              transition: 'all 0.3s ease',
+              background: isDragActive ? 'rgba(50, 31, 219, 0.05)' : 'rgba(0, 0, 0, 0.02)',
+              borderColor: selectedFile ? '#2eb85c' : isDragActive ? '#321fdb' : '#999',
+            }}
+          >
+            <input {...getInputProps()} />
+            <div className="text-center">
+              <CIcon
+                icon={cilCloudUpload}
+                size="3xl"
+                className={`mb-3 ${
+                  selectedFile ? 'text-success' : isDragActive ? 'text-primary' : 'text-secondary'
+                }`}
+                style={{
+                  width: '64px',
+                  height: '64px',
+                  transition: 'all 0.3s ease',
+                }}
+              />
+
+              {selectedFile ? (
+                <>
+                  <h3 className="text-success mb-3">Ready to Import</h3>
+                  <div className="file-info p-3 rounded">
+                    <p className="mb-1">
+                      <strong>File:</strong> {selectedFile.name}
+                    </p>
+                    <p className="mb-0 text-muted">
+                      {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h3 className={isDragActive ? 'text-primary mb-3' : 'mb-3'}>
+                    {isDragActive ? 'Drop your file here' : 'Upload Excel File'}
+                  </h3>
+                  <p className="text-muted mb-2">
+                    Drag & drop your Excel file here or click to browse
+                  </p>
+                  <p className="text-muted small">Supported formats: .xlsx, .xls</p>
+                </>
+              )}
+            </div>
+          </div>
+
+          {selectedFile && (
+            <div className="d-flex justify-content-center mt-4">
+              <CButton
+                color="primary"
+                size="lg"
+                onClick={handleImportSubmit}
+                disabled={isImporting}
+                className="px-5 py-2"
+                style={{ minWidth: '200px' }}
+              >
+                {isImporting ? (
+                  <>
+                    <CSpinner size="sm" className="me-2" />
+                    Importing...
+                  </>
+                ) : (
+                  <>
+                    <CIcon icon={cilCloudUpload} className="me-2" />
+                    Import Marks
+                  </>
+                )}
+              </CButton>
+            </div>
+          )}
+        </CCardBody>
+      </div>
     </CCard>
   )
 
@@ -1488,6 +1774,13 @@ const CreateMarks = () => {
                       onChange={(e) => setSelectedDivision(e.target.value)}
                       required
                       label="Select Division"
+                      disabled={
+                        selectedExam &&
+                        examCategories
+                          .find((exam) => exam._id === selectedExam)
+                          ?.category.toLowerCase()
+                          .includes('supplementary')
+                      }
                     >
                       <option value="">Choose division...</option>
                       {divisions.map((division) => (
@@ -1563,7 +1856,8 @@ const CreateMarks = () => {
                 {subjectsList.length > itemsPerPage && (
                   <div className="d-flex justify-content-between align-items-center mt-4">
                     <div>
-                      Showing {(currentPage - 1) * itemsPerPage + 1} to{' '}
+                      {'Showing '}
+                      {(currentPage - 1) * itemsPerPage + 1} to{' '}
                       {Math.min(currentPage * itemsPerPage, subjectsList.length)} of{' '}
                       {subjectsList.length} subjects
                     </div>

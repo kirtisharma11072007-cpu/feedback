@@ -79,58 +79,42 @@ const SubjectSelection = () => {
   }
 
   const handleSubmit = async () => {
-    if (selectedSubjects.main.length === 0 && selectedSubjects.elective.length === 0) {
-      setErrorMessage('Please select at least one subject.')
+    if (selectedSubjects.main.length === 0) {
+      setErrorMessage('Please select at least one main subject.')
       return
     }
 
     try {
       const studentData = {
         name: studentDetails.name,
-        rollNo: studentDetails.rollNo,
-        universityRollNo: studentDetails.universityRollNo || '',
-        subjects: {
-          main: selectedSubjects.main.map((subject) => ({
-            subject_id: subject.subject_id,
-            subject_name: subject.subject_name,
-          })),
-          elective: selectedSubjects.elective.map((subject) => ({
-            subject_id: subject.subject_id,
-            subject_name: subject.subject_name,
-          })),
-        },
-        batch_id: studentDetails.batch,
+        rollNumber: studentDetails.rollNo,
+        universityRollNumber: studentDetails.universityRollNo,
         branch_id: studentDetails.branch,
-        division_id: studentDetails.division,
         year_id: studentDetails.year,
+        division_id: studentDetails.division,
+        batch_id: studentDetails.batch,
+        subjects: selectedSubjects,
       }
 
-      let response
-      if (studentDetails._id) {
-        // Update existing student
-        response = await axios.put(`/api/registers/students/${studentDetails._id}/subjects`, {
-          subjects: studentData.subjects,
-        })
-      } else {
-        // Create new student
-        response = await axios.post('/api/registers/students', studentData)
-      }
+      const response = await axios.post('/api/anonymous-student', studentData, {
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      })
 
-      if (response.status === 200 || response.status === 201) {
+      if (response.data && response.data._id) {
         setStudentDetails((prev) => ({
           ...prev,
-          _id: response.data._id || prev._id,
-          subjects: {
-            main: selectedSubjects.main,
-            elective: selectedSubjects.elective,
-          },
+          _id: response.data._id,
+          subjects: selectedSubjects,
         }))
-        toast.success('Subject selection saved successfully!')
         navigate('/feedback')
+      } else {
+        throw new Error('Invalid response from server')
       }
     } catch (error) {
-      console.error('Error saving student data:', error)
-      const errorMsg = error.response?.data?.message || 'Error saving student data. Please try again.'
+      console.error('Submission error:', error)
+      const errorMsg = 'Unable to save student data. Please try again.'
       setErrorMessage(errorMsg)
       toast.error(errorMsg)
     }

@@ -54,7 +54,7 @@ const FacultyFeedbackView = () => {
       }
       return {
         headers: {
-           Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
       }
@@ -168,6 +168,7 @@ const FacultyFeedbackView = () => {
     try {
       setLoading(true)
       const headers = getAuthHeaders()
+      console.log('Fetching feedback with params:', filterData)
 
       const response = await axios.get('/api/feedbacks/justified', {
         ...headers,
@@ -181,8 +182,14 @@ const FacultyFeedbackView = () => {
         },
       })
 
+      console.log('Feedback response:', response.data)
+
+      if (!response.data || !response.data.students || !response.data.questionRatings) {
+        throw new Error('Invalid feedback data format')
+      }
+
       const names = {
-        faculty: options.facultyList.find((f) => f._id === filterData.facultyName)?.name,
+        faculty: options.facultyList.find((f) => f._id === filterData.facultyName)?.fullName,
         branch: options.branches.find((b) => b._id === filterData.branch)?.name,
         subject: options.subjects.find((s) => s._id === filterData.subject)?.name,
         division: options.divisions.find((d) => d._id === filterData.division)?.name,
@@ -201,7 +208,7 @@ const FacultyFeedbackView = () => {
       setShowResults(true)
     } catch (error) {
       console.error('Error fetching feedback:', error)
-      if (error.response?.status === 401 || error.message.includes('token')) {
+      if (error.response?.status === 401) {
         toast.error('Please login to continue')
         navigate('/login')
       } else {

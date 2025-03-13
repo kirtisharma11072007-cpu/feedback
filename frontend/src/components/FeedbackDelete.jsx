@@ -43,7 +43,7 @@ const FeedbackDelete = () => {
     }
     return {
       headers: {
-         Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${token}`,
       },
     }
   }
@@ -136,23 +136,26 @@ const FeedbackDelete = () => {
 
   const handleDelete = async (group) => {
     try {
-      await Promise.all(
-        group.feedbacks.map((id) =>
-          axios.delete(`/api/feedbacks/${id}`, getAuthHeaders())
-        ),
+      setLoading(true)
+      const response = await axios.post(
+        '/api/feedbacks/delete',
+        { feedbackIds: group.feedbacks },
+        getAuthHeaders(),
       )
 
-      await fetchData()
-
-      toast.success('Feedback records disabled successfully')
-      setDeleteModal({ show: false, group: null })
-    } catch (error) {
-      console.error('Error disabling feedbacks:', error)
-      if (error.response?.status === 401) {
-        toast.error('Please login to continue')
+      if (response.data.modifiedCount > 0) {
+        // Refresh the data instead of filtering
+        await handleSearch()
+        toast.success(`Successfully deleted ${response.data.modifiedCount} feedback records`)
+        setDeleteModal({ show: false, group: null })
       } else {
-        toast.error('Failed to disable feedback records')
+        toast.warning('No records were deleted')
       }
+    } catch (error) {
+      console.error('Error deleting feedbacks:', error)
+      toast.error(error.response?.data?.message || 'Failed to delete feedback records')
+    } finally {
+      setLoading(false)
     }
   }
 

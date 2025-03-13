@@ -38,6 +38,11 @@ const StudentInfractions = React.lazy(() => import('./components/StudentInfracti
 const StudentInfractionsList = React.lazy(() => import('./components/StudentInfractionsList'))
 const ExamTimeTable = React.lazy(() => import('./components/ExamTimeTable'))
 const HallTicket = React.lazy(() => import('./components/HallTicket'))
+const SupplemenaryExam = React.lazy(() => import('./components/Supplementary'))
+// Feedback
+const FeedbackFormWrapper = React.lazy(() => import('./components/FeedbackFormWrapper'))
+const ThankYou = React.lazy(() => import('./components/ThankYou'))
+
 // Base
 const Accordion = React.lazy(() => import('./views/base/accordion/Accordion'))
 const Breadcrumbs = React.lazy(() => import('./views/base/breadcrumbs/Breadcrumbs'))
@@ -88,6 +93,13 @@ const Widgets = React.lazy(() => import('./views/widgets/Widgets'))
 const routes = [
   { path: '/', exact: true, name: 'Home' },
   { path: '/dashboard', name: 'Dashboard', element: Dashboard },
+  {
+    path: '/feedback',
+    name: 'Feedback',
+    element: FeedbackFormWrapper,
+    exact: true,
+  },
+  { path: '/thank-you', name: 'Thank You', element: ThankYou },
   { path: '/theme', name: 'Theme', element: Colors, exact: true },
   { path: '/theme/colors', name: 'Colors', element: Colors },
   { path: '/allocation', name: 'Allocation', element: CreateAllocation },
@@ -131,6 +143,7 @@ const routes = [
   { path: '/infraction-list', name: 'Student Infractions List', element: StudentInfractionsList },
   { path: '/exam-time-table', name: 'Exam Time Table', element: ExamTimeTable },
   { path: '/hall-ticket', name: 'Hall Ticket', element: HallTicket },
+  { path: '/supplementary', name: 'Supplementary Exam', element: SupplemenaryExam },
   { path: '/base/accordion', name: 'Accordion', element: Accordion },
   { path: '/base/breadcrumbs', name: 'Breadcrumbs', element: Breadcrumbs },
   { path: '/base/cards', name: 'Cards', element: Cards },

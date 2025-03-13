@@ -1,22 +1,27 @@
 import React, { createContext, useContext, useState, useEffect } from 'react'
 import PropTypes from 'prop-types'
-import axios from '../utils' // Import axios instance
+import axios from '../utils'
 
 export const StudentContext = createContext()
 
 export const StudentProvider = ({ children }) => {
   const [studentDetails, setStudentDetails] = useState({
+    _id: '',
     name: '',
     rollNo: '',
     universityRollNo: '',
     branch: '',
-    branchName: '', // Add branchName
+    branchName: '',
     batch: '',
-    batchName: '', // Add batchName
+    batchName: '',
     year: '',
-    yearName: '', // Add yearName
+    yearName: '',
     division: '',
-    divisionName: '', // Add divisionName
+    divisionName: '',
+    branch_id: null,
+    year_id: null,
+    division_id: null,
+    batch_id: null,
     subjects: {
       main: [],
       elective: [],
@@ -31,33 +36,36 @@ export const StudentProvider = ({ children }) => {
   })
 
   useEffect(() => {
-    const storedUserData = localStorage.getItem('user')
+    const storedUserData = localStorage.getItem('studentDetails')
     if (storedUserData) {
       try {
-        const storedUser = JSON.parse(storedUserData)
-        setUser(storedUser)
-        setIsAuthenticated(true)
+        const storedDetails = JSON.parse(storedUserData)
+        setStudentDetails(storedDetails)
       } catch (error) {
-        console.error('Error parsing user data from localStorage:', error)
-        localStorage.removeItem('user') // Clear invalid data
-        setIsAuthenticated(false)
+        console.error('Error parsing student data from localStorage:', error)
+        localStorage.removeItem('studentDetails')
       }
     }
   }, [])
 
   const resetStudentDetails = () => {
     setStudentDetails({
+      _id: '',
       name: '',
       rollNo: '',
       universityRollNo: '',
       branch: '',
-      branchName: '', // Reset branchName
+      branchName: '',
       batch: '',
-      batchName: '', // Reset batchName
+      batchName: '',
       year: '',
-      yearName: '', // Reset yearName
+      yearName: '',
       division: '',
-      divisionName: '', // Reset divisionName
+      divisionName: '',
+      branch_id: null,
+      year_id: null,
+      division_id: null,
+      batch_id: null,
       subjects: {
         main: [],
         elective: [],
@@ -81,32 +89,19 @@ export const StudentProvider = ({ children }) => {
     setAuthState({ token: null, email: null })
     localStorage.removeItem('token')
     localStorage.removeItem('user')
+    localStorage.removeItem('studentDetails')
     setIsAuthenticated(false)
+    resetStudentDetails()
   }
 
   const clearAll = () => {
-    setStudentDetails({
-      name: '',
-      rollNo: '',
-      universityRollNo: '',
-      branch: '',
-      branchName: '',
-      batch: '',
-      batchName: '',
-      year: '',
-      yearName: '',
-      division: '',
-      divisionName: '',
-      subjects: {
-        main: [],
-        elective: [],
-      },
-    })
+    resetStudentDetails()
     setIsAuthenticated(false)
     setUser(null)
     setAuthState({ token: null, email: null })
     localStorage.removeItem('token')
     localStorage.removeItem('user')
+    localStorage.removeItem('studentDetails')
   }
 
   return (
@@ -120,7 +115,7 @@ export const StudentProvider = ({ children }) => {
         authState,
         login,
         logout,
-        clearAll, // Add the new clearAll function
+        clearAll,
       }}
     >
       {children}

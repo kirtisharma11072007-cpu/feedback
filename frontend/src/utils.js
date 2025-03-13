@@ -10,11 +10,27 @@ const instance = axios.create({
   },
 })
 
-const publicRoutes = ['/api/login', '/api/institution', '/api/notifications/public/login']
+const publicRoutes = [
+  '/api/login',
+  '/api/institution',
+  '/api/notifications/public/login',
+  '/api/branches',
+  '/api/years',
+  '/api/divisions',
+  '/api/batches',
+  '/api/subjects',
+  '/api/allocations/anonymous',
+  '/api/anonymous-student',
+  '/api/questions',
+  '/api/allocations',
+  '/api/feedbacks',
+  '/api/feedback',
+  '/api/auth/me',
+  '/api/feedbacks/public/submit',
+]
 
 instance.interceptors.request.use(
   (config) => {
-    // Don't add token for public routes
     if (publicRoutes.some((route) => config.url.includes(route))) {
       return config
     }
@@ -35,7 +51,10 @@ instance.interceptors.request.use(
 instance.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    if (
+      error.response?.status === 401 &&
+      !publicRoutes.some((route) => error.config.url.includes(route))
+    ) {
       localStorage.removeItem('token')
       localStorage.removeItem('user')
       localStorage.removeItem('userRole')

@@ -51,6 +51,7 @@ const AttendenceReport = () => {
   const [userRole, setUserRole] = useState(null)
   const [studentDetails, setStudentDetails] = useState(null)
   const [facultyDetails, setFacultyDetails] = useState(null)
+  const [attendanceCriteria, setAttendanceCriteria] = useState('') // Added state for criteria
 
   const getAuthHeaders = () => ({
     headers: {
@@ -62,7 +63,6 @@ const AttendenceReport = () => {
   const prepareExcelData = () => {
     if (!reportData) return []
 
-    // Flatten subjects from A and B parts
     const partASubjects = reportData.subjects.A || []
     const partBSubjects = reportData.subjects.B || []
 
@@ -77,36 +77,115 @@ const AttendenceReport = () => {
         `Period: ${formatDateForDisplay(new Date(formData.startDate))} to ${formatDateForDisplay(new Date(formData.endDate))}`,
       ],
       [`Details: ${details}`],
-      [
-        'Roll No',
-        'Full Name',
-        ...partASubjects.map((s) => s.subject_code),
-        ...partBSubjects.map((s) => s.subject_code),
-      ],
-      ['', '', ...partASubjects.map((s) => s.name), ...partBSubjects.map((s) => s.name)],
-      [
-        'Total Classes →',
-        '',
-        ...partASubjects.map((s) => reportData.totalClasses[s._id] || 0),
-        ...partBSubjects.map((s) => reportData.totalClasses[s._id] || 0),
-      ],
+      [''],
     ]
 
-    // Student data
-    const studentRows = reportData.students.map((student) => [
-      student.rollNumber,
-      student.fullName,
-      ...partASubjects.map((subject) => {
-        const attendance = student.subjects[subject.name]
-        return attendance ? `${attendance.present} (${attendance.percentage}%)` : '-'
-      }),
-      ...partBSubjects.map((subject) => {
-        const attendance = student.subjects[subject.name]
-        return attendance ? `${attendance.present} (${attendance.percentage}%)` : '-'
-      }),
-    ])
+    const headerRow1 = ['Roll No', 'Full Name']
+    if (partASubjects.length > 0) {
+      headerRow1.push('Part A')
+      headerRow1.push(...Array(partASubjects.length * 3 - 1).fill(''))
+    }
+    if (partBSubjects.length > 0) {
+      headerRow1.push('Part B')
+      headerRow1.push(...Array(partBSubjects.length * 3 - 1).fill(''))
+    }
+    headerRow1.push('Overall %')
+    const headerRow2 = ['', '']
+    partASubjects.forEach((subject) => {
+      headerRow2.push(`${subject.name}\n${subject.subject_code}`)
+      headerRow2.push('', '')
+    })
+    partBSubjects.forEach((subject) => {
+      headerRow2.push(`${subject.name}\n${subject.subject_code}`)
+      headerRow2.push('', '')
+    })
+    headerRow2.push('')
 
-    return [...headers, ...studentRows]
+    const headerRow3 = ['', '']
+    const addTPTColumns = () => ['T', 'P', 'Tot']
+    partASubjects.forEach(() => {
+      headerRow3.push(...addTPTColumns())
+    })
+    partBSubjects.forEach(() => {
+      headerRow3.push(...addTPTColumns())
+    })
+    headerRow3.push('')
+
+    const totalRow = ['Total Classes →', '']
+    partASubjects.forEach((subject) => {
+      const classData = reportData.totalClasses[subject._id] || {
+        theory: 0,
+        practical: 0,
+        total: 0,
+      }
+      totalRow.push(classData.theory || 0, classData.practical || 0, classData.total || 0)
+    })
+    partBSubjects.forEach((subject) => {
+      const classData = reportData.totalClasses[subject._id] || {
+        theory: 0,
+        practical: 0,
+        total: 0,
+      }
+      totalRow.push(classData.theory || 0, classData.practical || 0, classData.total || 0)
+    })
+    totalRow.push('-')
+
+    const studentRows = reportData.students.map((student) => {
+      const row = [student.rollNumber, student.fullName]
+
+      partASubjects.forEach((subject) => {
+        const attendance = student.subjects[subject.name]
+        if (!attendance) {
+          row.push('-', '-', '-')
+        } else {
+          row.push(
+            attendance.theory.present,
+            attendance.practical.present,
+            `${attendance.total.present} (${attendance.total.percentage}%)`,
+          )
+        }
+      })
+
+      partBSubjects.forEach((subject) => {
+        const attendance = student.subjects[subject.name]
+        if (!attendance) {
+          row.push('-', '-', '-')
+        } else {
+          row.push(
+            attendance.theory.present,
+            attendance.practical.present,
+            `${attendance.total.present} (${attendance.total.percentage}%)`,
+          )
+        }
+      })
+
+      let totalPercentageSum = 0
+      let subjectCount = 0
+
+      partASubjects.forEach((subject) => {
+        const attendance = student.subjects[subject.name]
+        if (attendance && attendance.total.total > 0) {
+          totalPercentageSum += attendance.total.percentage
+          subjectCount++
+        }
+      })
+
+      partBSubjects.forEach((subject) => {
+        const attendance = student.subjects[subject.name]
+        if (attendance && attendance.total.total > 0) {
+          totalPercentageSum += attendance.total.percentage
+          subjectCount++
+        }
+      })
+
+      const calculatedOverallPercentage =
+        subjectCount > 0 ? Math.round(totalPercentageSum / subjectCount) : 0
+
+      row.push(`${calculatedOverallPercentage}%`)
+      return row
+    })
+
+    return [...headers, headerRow1, headerRow2, headerRow3, totalRow, ...studentRows]
   }
 
   useEffect(() => {
@@ -120,7 +199,6 @@ const AttendenceReport = () => {
           divisions: [],
         }
 
-        // If faculty user, fetch only their allocations
         if (userRole === 'faculty' && facultyDetails?._id) {
           try {
             const allocationsRes = await axios.get(
@@ -151,7 +229,6 @@ const AttendenceReport = () => {
                 divisions: Array.from(uniqueDivisions.values()),
               }
 
-              // Set default values if options are available
               if (finalOptions.branches.length > 0) {
                 setFormData((prev) => ({
                   ...prev,
@@ -166,7 +243,6 @@ const AttendenceReport = () => {
             toast.error('Error loading faculty allocations')
           }
         } else {
-          // For non-faculty users, fetch all options
           const [branchRes, yearRes, divisionRes, institutionRes] = await Promise.all([
             axios.get('/api/branches', headers),
             axios.get('/api/years', headers),
@@ -223,8 +299,6 @@ const AttendenceReport = () => {
         }
         // For faculty, pre-fill the form fields but allow changes
         else if (role === 'faculty') {
-          // You might want to load the faculty's default branch/year/division
-          // but still allow them to change it to view other classes they teach
           setFacultyDetails(user)
         }
       } catch (error) {
@@ -236,7 +310,6 @@ const AttendenceReport = () => {
     fetchUserDetails()
   }, [])
 
-  // Add a function to get the page title based on role
   const getPageTitle = () => {
     switch (userRole) {
       case 'student':
@@ -271,7 +344,6 @@ const AttendenceReport = () => {
         division_id: formData.division,
       }
 
-      // Add student_id if user is a student
       if (userRole === 'student' && studentDetails?._id) {
         params.student_id = studentDetails._id
       }
@@ -290,12 +362,10 @@ const AttendenceReport = () => {
   }
 
   const renderSubjectHeader = (subject) => {
-    const totalClasses = reportData.totalClasses[subject._id] || 0
     return (
-      <th key={subject._id} className="text-center">
-        <div>{subject.subject_code}</div>
+      <th key={subject._id} colSpan="3" className="text-center">
         <div>{subject.name}</div>
-        <div>({totalClasses})</div>
+        <div>{subject.subject_code}</div>
       </th>
     )
   }
@@ -325,7 +395,7 @@ const AttendenceReport = () => {
             required
           />
         </CCol>
-        <CCol md={4}>
+        <CCol md={3}>
           <CFormLabel>Branch</CFormLabel>
           <CFormSelect
             name="branch"
@@ -342,7 +412,7 @@ const AttendenceReport = () => {
             ))}
           </CFormSelect>
         </CCol>
-        <CCol md={4}>
+        <CCol md={3}>
           <CFormLabel>Year</CFormLabel>
           <CFormSelect
             name="year"
@@ -359,7 +429,7 @@ const AttendenceReport = () => {
             ))}
           </CFormSelect>
         </CCol>
-        <CCol md={4}>
+        <CCol md={3}>
           <CFormLabel>Division</CFormLabel>
           <CFormSelect
             name="division"
@@ -376,6 +446,18 @@ const AttendenceReport = () => {
             ))}
           </CFormSelect>
         </CCol>
+        <CCol md={3}>
+          <CFormLabel>Attendance Criteria (%)</CFormLabel>
+          <input
+            type="number"
+            className="form-control"
+            min="0"
+            max="100"
+            value={attendanceCriteria}
+            onChange={(e) => setAttendanceCriteria(e.target.value)}
+            placeholder="Optional"
+          />
+        </CCol>
         <CCol xs={12}>
           <CButton type="submit" color="primary">
             Generate Report
@@ -384,6 +466,21 @@ const AttendenceReport = () => {
       </CRow>
     </CForm>
   )
+
+  // Helper function to check if attendance meets criteria
+  const meetsAttendanceCriteria = (percentage) => {
+    if (!attendanceCriteria) return true
+    return percentage >= Number(attendanceCriteria)
+  }
+
+  // Update the table cell rendering to include conditional styling
+  const renderAttendanceCell = (percentage, isTotal = false) => {
+    const style = {
+      color: meetsAttendanceCriteria(percentage) ? 'inherit' : 'red',
+      fontWeight: isTotal ? 'bold' : 'normal',
+    }
+    return <span style={style}>{percentage}%</span>
+  }
 
   if (loading) {
     return (
@@ -438,57 +535,205 @@ const AttendenceReport = () => {
                 <table className="table table-bordered">
                   <thead>
                     <tr>
-                      <th rowSpan="2">Roll No</th>
-                      <th rowSpan="2">Full Name</th>
+                      <th rowSpan="3" className="align-middle text-center">
+                        Roll No
+                      </th>
+                      <th rowSpan="3" className="align-middle text-center">
+                        Full Name
+                      </th>
                       {reportData.subjects.A?.length > 0 && (
-                        <th colSpan={reportData.subjects.A.length} className="text-center ">
+                        <th
+                          colSpan={reportData.subjects.A.length * 3}
+                          className="text-center fw-bold bg-light"
+                        >
                           Part A
                         </th>
                       )}
                       {reportData.subjects.B?.length > 0 && (
-                        <th colSpan={reportData.subjects.B.length} className="text-center">
+                        <th
+                          colSpan={reportData.subjects.B.length * 3}
+                          className="text-center fw-bold bg-light"
+                        >
                           Part B
                         </th>
                       )}
+                      <th rowSpan="3" className="text-center align-middle fw-bold bg-light">
+                        Overall %
+                      </th>
                     </tr>
                     <tr>
                       {reportData.subjects.A?.map(renderSubjectHeader)}
                       {reportData.subjects.B?.map(renderSubjectHeader)}
                     </tr>
+                    <tr>
+                      {reportData.subjects.A?.flatMap((subject) => {
+                        return [
+                          <th key={`theory-${subject._id}`} className="text-center small">
+                            T
+                          </th>,
+                          <th key={`practical-${subject._id}`} className="text-center small">
+                            P
+                          </th>,
+                          <th key={`total-${subject._id}`} className="text-center small">
+                            Tot
+                          </th>,
+                        ]
+                      })}
+                      {reportData.subjects.B?.flatMap((subject) => {
+                        return [
+                          <th key={`theory-${subject._id}`} className="text-center small">
+                            T
+                          </th>,
+                          <th key={`practical-${subject._id}`} className="text-center small">
+                            P
+                          </th>,
+                          <th key={`total-${subject._id}`} className="text-center small">
+                            Tot
+                          </th>,
+                        ]
+                      })}
+                    </tr>
+                    <tr>
+                      <th colSpan="2" className="text-center">
+                        Total Classes →
+                      </th>
+                      {reportData.subjects.A?.flatMap((subject) => {
+                        const classData = reportData.totalClasses[subject._id]
+                        return [
+                          <td key={`theory-total-${subject._id}`} className="text-center small">
+                            {classData?.theory || 0}
+                          </td>,
+                          <td key={`practical-total-${subject._id}`} className="text-center small">
+                            {classData?.practical || 0}
+                          </td>,
+                          <td key={`total-total-${subject._id}`} className="text-center small">
+                            {classData?.total || 0}
+                          </td>,
+                        ]
+                      })}
+                      {reportData.subjects.B?.flatMap((subject) => {
+                        const classData = reportData.totalClasses[subject._id]
+                        return [
+                          <td key={`theory-total-${subject._id}`} className="text-center small">
+                            {classData?.theory || 0}
+                          </td>,
+                          <td key={`practical-total-${subject._id}`} className="text-center small">
+                            {classData?.practical || 0}
+                          </td>,
+                          <td key={`total-total-${subject._id}`} className="text-center small">
+                            {classData?.total || 0}
+                          </td>,
+                        ]
+                      })}
+                      <td className="text-center fw-bold">-</td>
+                    </tr>
                   </thead>
                   <tbody>
-                    {reportData.students.map((student) => (
-                      <tr key={student.rollNumber}>
-                        <td>{student.rollNumber}</td>
-                        <td>{student.fullName}</td>
-                        {reportData.subjects.A?.map((subject) => {
-                          const attendance = student.subjects[subject.name]
-                          return (
-                            <td
-                              key={`${student.rollNumber}-${subject._id}`}
-                              className="text-center"
-                            >
-                              {attendance
-                                ? `${attendance.present}(${attendance.percentage}%)`
-                                : '-'}
-                            </td>
-                          )
-                        })}
-                        {reportData.subjects.B?.map((subject) => {
-                          const attendance = student.subjects[subject.name]
-                          return (
-                            <td
-                              key={`${student.rollNumber}-${subject._id}`}
-                              className="text-center"
-                            >
-                              {attendance
-                                ? `${attendance.present}(${attendance.percentage}%)`
-                                : '-'}
-                            </td>
-                          )
-                        })}
-                      </tr>
-                    ))}
+                    {reportData.students.map((student) => {
+                      // Calculate overall percentage for verification
+                      let totalPercentageSum = 0
+                      let subjectCount = 0
+
+                      // Calculate from Part A subjects
+                      reportData.subjects.A?.forEach((subject) => {
+                        const attendance = student.subjects[subject.name]
+                        if (attendance && attendance.total.total > 0) {
+                          totalPercentageSum += attendance.total.percentage
+                          subjectCount++
+                        }
+                      })
+
+                      // Calculate from Part B subjects
+                      reportData.subjects.B?.forEach((subject) => {
+                        const attendance = student.subjects[subject.name]
+                        if (attendance && attendance.total.total > 0) {
+                          totalPercentageSum += attendance.total.percentage
+                          subjectCount++
+                        }
+                      })
+
+                      // Calculate overall percentage
+                      const calculatedOverallPercentage =
+                        subjectCount > 0 ? Math.round(totalPercentageSum / subjectCount) : 0
+
+                      return (
+                        <tr key={student.rollNumber}>
+                          <td>{student.rollNumber}</td>
+                          <td>{student.fullName}</td>
+                          {reportData.subjects.A?.map((subject) => {
+                            const attendance = student.subjects[subject.name]
+                            const classData = reportData.totalClasses[subject._id]
+                            return attendance ? (
+                              <>
+                                <td
+                                  key={`theory-${student.rollNumber}-${subject._id}`}
+                                  className="text-center"
+                                >
+                                  {classData?.theory > 0 ? attendance.theory.present : '-'}
+                                </td>
+                                <td
+                                  key={`practical-${student.rollNumber}-${subject._id}`}
+                                  className="text-center"
+                                >
+                                  {classData?.practical > 0 ? attendance.practical.present : '-'}
+                                </td>
+                                <td
+                                  key={`total-${student.rollNumber}-${subject._id}`}
+                                  className="text-center"
+                                >
+                                  {classData?.total > 0
+                                    ? `${attendance.total.present} (${attendance.total.percentage}%)`
+                                    : '-'}
+                                </td>
+                              </>
+                            ) : (
+                              <>
+                                <td className="text-center">-</td>
+                                <td className="text-center">-</td>
+                                <td className="text-center">-</td>
+                              </>
+                            )
+                          })}
+                          {reportData.subjects.B?.map((subject) => {
+                            const attendance = student.subjects[subject.name]
+                            const classData = reportData.totalClasses[subject._id]
+                            return attendance ? (
+                              <>
+                                <td
+                                  key={`theory-${student.rollNumber}-${subject._id}`}
+                                  className="text-center"
+                                >
+                                  {classData?.theory > 0 ? attendance.theory.present : '-'}
+                                </td>
+                                <td
+                                  key={`practical-${student.rollNumber}-${subject._id}`}
+                                  className="text-center"
+                                >
+                                  {classData?.practical > 0 ? attendance.practical.present : '-'}
+                                </td>
+                                <td
+                                  key={`total-${student.rollNumber}-${subject._id}`}
+                                  className="text-center"
+                                >
+                                  {classData?.total > 0
+                                    ? `${attendance.total.present} (${attendance.total.percentage}%)`
+                                    : '-'}
+                                </td>
+                              </>
+                            ) : (
+                              <>
+                                <td className="text-center">-</td>
+                                <td className="text-center">-</td>
+                                <td className="text-center">-</td>
+                              </>
+                            )
+                          })}
+                          <td className="text-center fw-bold bg-light">
+                            {calculatedOverallPercentage}%
+                          </td>
+                        </tr>
+                      )
+                    })}
                   </tbody>
                 </table>
               </div>

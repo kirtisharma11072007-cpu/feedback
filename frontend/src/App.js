@@ -16,10 +16,10 @@ const DefaultLayout = React.lazy(() => import('./layout/DefaultLayout'))
 
 // Pages
 const Login = React.lazy(() => import('./components/Login'))
-const FeedbackForm = React.lazy(() => import('./components/FeedbackForm'))
+const FeedbackFormWrapper = React.lazy(() => import('./components/FeedbackFormWrapper'))
 const StudentForm = React.lazy(() => import('./components/StudentDetails'))
 const SubjectSelection = React.lazy(() => import('./components/SubjectSelection'))
-const ThankYouPage = React.lazy(() => import('./components/Thankyou'))
+const ThankYouPage = React.lazy(() => import('./components/ThankYou'))
 
 const loading = (
   <div className="pt-3 text-center">
@@ -80,8 +80,15 @@ const App = () => {
             />
             <Route path="/student-form" element={<StudentForm />} />
             <Route path="/subject-selection" element={<SubjectSelection />} />
-            <Route path="/feedback" element={<FeedbackForm />} />
             <Route path="/thank-you" element={<ThankYouPage />} />
+            <Route
+              path="/feedback"
+              element={
+                <Suspense fallback={loading}>
+                  <FeedbackFormWrapper />
+                </Suspense>
+              }
+            />
             <Route
               path="/*"
               element={

@@ -16,12 +16,28 @@ import { toast } from 'react-toastify'
 import ExportButtons from './ExportButtons'
 import ErrorBoundary from './ErrorBoundary'
 
-const formatMarks = (marks) => {
-  console.log('Formatting Marks:', marks)
-  if (typeof marks === 'object') {
-    return marks.total !== undefined ? marks.total : '-'
+const formatMarks = (marks, criteria = null) => {
+  if (!marks || typeof marks !== 'object') {
+    return { theory: '-', practical: '-', assignment: '-', total: '-' }
   }
-  return marks
+
+  const result = {
+    theory: marks.theory !== undefined ? marks.theory : '-',
+    practical: marks.practical !== undefined ? marks.practical : '-',
+    assignment: marks.assignment !== undefined ? marks.assignment : '-',
+    total: marks.total !== undefined ? marks.total : '-',
+  }
+
+  if (criteria) {
+    result.theoryFailed = marks.theory !== '-' && Number(marks.theory) < criteria.minTheory
+    result.practicalFailed =
+      marks.practical !== '-' && Number(marks.practical) < criteria.minPractical
+    result.assignmentFailed =
+      marks.assignment !== '-' && Number(marks.assignment) < criteria.minAssignment
+    result.totalFailed = marks.total !== '-' && Number(marks.total) < criteria.minSubjectPass
+  }
+
+  return result
 }
 
 const ConsolidatedMarksReport = () => {
@@ -51,7 +67,7 @@ const ConsolidatedMarksReport = () => {
     }
     return {
       headers: {
-         Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
     }
@@ -62,15 +78,15 @@ const ConsolidatedMarksReport = () => {
     return ((totalMarks / maxMarks) * 100).toFixed(2)
   }
 
+  const isPassingPercentage = (percentage) => {
+    return parseFloat(percentage) >= 35
+  }
+
   const prepareExcelData = () => {
     if (!reportData?.students?.length || !reportData?.subjects) {
       console.warn('No data available for Excel export')
       return []
     }
-
-    const subjects = []
-    if (reportData.subjects.A) subjects.push(...reportData.subjects.A)
-    if (reportData.subjects.B) subjects.push(...reportData.subjects.B)
 
     const branch = options.branches.find((b) => b._id === formData.branch)?.name || ''
     const year = options.years.find((y) => y._id === formData.year)?.name || ''
@@ -79,42 +95,147 @@ const ConsolidatedMarksReport = () => {
       options.examCategories.find((e) => e._id === formData.examCategory)?.category || ''
     const details = `${branch} • ${year} • Division ${division} • ${examCategory}`
 
-    const headers = [
+    const baseColumns = 7
+    const partAColumns = (reportData.subjects.A?.length || 0) * 4
+    const partBColumns = (reportData.subjects.B?.length || 0) * 4
+    const totalColumns = baseColumns + partAColumns + partBColumns + 4
+
+    const headerRows = [
       [
         {
           v: `Details: ${details}`,
           s: { alignment: { horizontal: 'center' }, font: { bold: true } },
-          mergeAcross: subjects.length + 4,
+          mergeAcross: totalColumns - 1,
         },
       ],
-      ['', '', ...subjects.map((s) => s.subject_code)],
-      ['', '', ...subjects.map((s) => s.name)],
+      Array(totalColumns).fill(''),
       [
-        'Roll No',
-        'Full Name',
-        ...subjects.map(() => 'Total'),
-        'Total Marks',
-        'Percentage',
-        'Class Obtained',
+        {
+          v: 'Roll No',
+          s: { font: { bold: true } },
+          mergeDown: 1,
+        },
+        {
+          v: 'University Roll No',
+          s: { font: { bold: true } },
+          mergeDown: 1,
+        },
+        {
+          v: 'University Additional Number',
+          s: { font: { bold: true } },
+          mergeDown: 1,
+        },
+        {
+          v: 'Full Name',
+          s: { font: { bold: true } },
+          mergeDown: 1,
+        },
+        {
+          v: "Father's Name",
+          s: { font: { bold: true } },
+          mergeDown: 1,
+        },
+        {
+          v: "Mother's Name",
+          s: { font: { bold: true } },
+          mergeDown: 1,
+        },
+        {
+          v: 'Student Mobile Number',
+          s: { font: { bold: true } },
+          mergeDown: 1,
+        },
+        ...(reportData.subjects.A?.flatMap((subject) => [
+          { v: `${subject.name}-${subject.subject_code} (T)`, s: { font: { bold: true } } },
+          { v: `${subject.name}-${subject.subject_code} (P)`, s: { font: { bold: true } } },
+          { v: `${subject.name}-${subject.subject_code} (A)`, s: { font: { bold: true } } },
+          { v: `${subject.name}-${subject.subject_code} (Tot)`, s: { font: { bold: true } } },
+        ]) || []),
+        ...(reportData.subjects.A?.length
+          ? [{ v: 'Part A Total', s: { font: { bold: true } } }]
+          : []),
+        ...(reportData.subjects.B?.flatMap((subject) => [
+          { v: `${subject.name}-${subject.subject_code} (T)`, s: { font: { bold: true } } },
+          { v: `${subject.name}-${subject.subject_code} (P)`, s: { font: { bold: true } } },
+          { v: `${subject.name}-${subject.subject_code} (A)`, s: { font: { bold: true } } },
+          { v: `${subject.name}-${subject.subject_code} (Tot)`, s: { font: { bold: true } } },
+        ]) || []),
+        ...(reportData.subjects.B?.length
+          ? [{ v: 'Part B Total', s: { font: { bold: true } } }]
+          : []),
+        { v: 'Grand Total', s: { font: { bold: true } } },
+        { v: 'Percentage', s: { font: { bold: true } } },
+        { v: 'Result', s: { font: { bold: true } } },
       ],
     ]
 
     const studentRows = reportData.students
       .sort((a, b) => Number(a.rollNumber) - Number(b.rollNumber))
-      .map((student) => [
-        student.rollNumber,
-        student.studentName,
-        ...subjects.map((subject) => {
-          const marks = student.marks[subject.subject_code]
-          console.log('Marks for subject:', subject.subject_code, marks)
-          return formatMarks(marks)
-        }),
-        student.totalMarks,
-        calculatePercentage(student.totalMarks, subjects.length * 100),
-        student.result,
-      ])
+      .map((student) => {
+        const partA = reportData.subjects.A?.length || 0
+        const partB = reportData.subjects.B?.length || 0
+        const totalSubjects = partA + partB
+        const studentPercent = calculatePercentage(student.totalMarks, totalSubjects * 100)
+        const displayClass = student.result === 'FAIL' ? 'FAIL' : student.class
+        console.log('Student data received:', reportData.students)
+        return [
+          student.rollNumber || '-',
+          student.universityRollNumber || '-',
+          student.universityAdditionalNumber || '-',
+          student.studentName,
+          student.fatherName || '-',
+          student.motherName || '-',
+          student.mobileNumber || '-',
+          ...(reportData.subjects.A?.flatMap((subject) => {
+            const subjectCriteria = reportData.examCriteria[subject.subject_code]
+            const marksObj = formatMarks(student.marks[subject.subject_code], subjectCriteria)
+            return [
+              marksObj.theoryFailed
+                ? { v: marksObj.theory, s: { font: { color: { rgb: 'FF0000' }, bold: true } } }
+                : marksObj.theory,
+              marksObj.practicalFailed
+                ? { v: marksObj.practical, s: { font: { color: { rgb: 'FF0000' }, bold: true } } }
+                : marksObj.practical,
+              marksObj.assignmentFailed
+                ? { v: marksObj.assignment, s: { font: { color: { rgb: 'FF0000' }, bold: true } } }
+                : marksObj.assignment,
+              marksObj.totalFailed
+                ? { v: marksObj.total, s: { font: { color: { rgb: 'FF0000' }, bold: true } } }
+                : marksObj.total,
+            ]
+          }) || []),
+          ...(reportData.subjects.A?.length ? [student.partATotal || 0] : []),
+          ...(reportData.subjects.B?.flatMap((subject) => {
+            const subjectCriteria = reportData.examCriteria[subject.subject_code]
+            const marksObj = formatMarks(student.marks[subject.subject_code], subjectCriteria)
+            return [
+              marksObj.theoryFailed
+                ? { v: marksObj.theory, s: { font: { color: { rgb: 'FF0000' }, bold: true } } }
+                : marksObj.theory,
+              marksObj.practicalFailed
+                ? { v: marksObj.practical, s: { font: { color: { rgb: 'FF0000' }, bold: true } } }
+                : marksObj.practical,
+              marksObj.assignmentFailed
+                ? { v: marksObj.assignment, s: { font: { color: { rgb: 'FF0000' }, bold: true } } }
+                : marksObj.assignment,
+              marksObj.totalFailed
+                ? { v: marksObj.total, s: { font: { color: { rgb: 'FF0000' }, bold: true } } }
+                : marksObj.total,
+            ]
+          }) || []),
+          ...(reportData.subjects.B?.length ? [student.partBTotal || 0] : []),
+          student.totalMarks,
+          studentPercent,
+          {
+            v: displayClass,
+            s: {
+              font: { color: { rgb: displayClass === 'FAIL' ? 'FF0000' : '006100' }, bold: true },
+            },
+          },
+        ]
+      })
 
-    return [...headers, ...studentRows]
+    return [...headerRows, ...studentRows]
   }
 
   useEffect(() => {
@@ -189,7 +310,6 @@ const ConsolidatedMarksReport = () => {
         }
       } catch (error) {
         console.error('Error fetching user role:', error)
-        // Set a default role if auth fails
         setUserRole('admin')
       }
     }
@@ -202,7 +322,7 @@ const ConsolidatedMarksReport = () => {
       ...prev,
       [name]: value.trim(),
     }))
-    setError(null) // Clear any previous errors
+    setError(null)
   }
 
   const handleSubmit = async (e) => {
@@ -211,17 +331,23 @@ const ConsolidatedMarksReport = () => {
       setLoading(true)
       setError(null)
 
-      const missingFields = Object.entries(formData)
-        .filter(([_, value]) => !value)
-        .map(([key, _]) => key)
+      const selectedCategory = options.examCategories.find(
+        (cat) => cat._id === formData.examCategory,
+      )
+      const isSupplementary = selectedCategory?.category.toLowerCase().includes('supplementary')
 
+      const requiredFields = ['branch', 'year', 'examCategory']
+      if (!isSupplementary) {
+        requiredFields.push('division')
+      }
+
+      const missingFields = requiredFields.filter((field) => !formData[field])
       if (missingFields.length > 0) {
         throw new Error(`Missing required fields: ${missingFields.join(', ')}`)
       }
 
       const params = {
         ...formData,
-        // Add student_id only for student role
         ...(userRole === 'student' &&
           studentDetails?._id && {
             student_id: studentDetails._id,
@@ -237,8 +363,86 @@ const ConsolidatedMarksReport = () => {
         toast.info('No marks data found for the selected criteria')
       }
 
-      console.log('Report Data:', response.data)
-      setReportData(response.data)
+      const examCriteria = {}
+
+      const allSubjects = []
+      if (response.data.subjects.A) allSubjects.push(...response.data.subjects.A)
+      if (response.data.subjects.B) allSubjects.push(...response.data.subjects.B)
+
+      try {
+        console.log('Fetching criteria for exam category:', formData.examCategory)
+        const criteriaResponse = await axios.get(
+          `/api/exam-minmax/examcategory/${formData.examCategory}`,
+          getAuthHeaders(),
+        )
+
+        const criteriaData = criteriaResponse.data || []
+        console.log('Criteria data received:', criteriaData)
+
+        if (criteriaData.length === 0) {
+          console.warn('No exam criteria found for this exam category')
+          toast.warning(
+            'No criteria found for this exam category. Failing marks will not be highlighted.',
+          )
+        } else {
+          criteriaData.forEach((criterion) => {
+            if (criterion.subject && criterion.subject.subject_code) {
+              examCriteria[criterion.subject.subject_code] = {
+                minTheory: criterion.minTheory,
+                maxTheory: criterion.maxTheory,
+                minPractical: criterion.minPractical,
+                maxPractical: criterion.maxPractical,
+                minAssignment: criterion.minAssignment,
+                maxAssignment: criterion.maxAssignment,
+                minSubjectPass: criterion.minSubjectPass,
+                maxSubject: criterion.maxSubject,
+              }
+            }
+          })
+          console.log('Subject criteria mapping created:', examCriteria)
+        }
+      } catch (error) {
+        console.error('Failed to fetch criteria:', error)
+        toast.warning('Unable to load exam criteria. Failing marks will not be highlighted.')
+      }
+
+      const studentsWithPartTotals = response.data.students.map((student) => {
+        let partATotal = 0
+        let partBTotal = 0
+
+        if (response.data.subjects.A) {
+          response.data.subjects.A.forEach((subject) => {
+            const mark = student.marks[subject.subject_code]
+            if (mark && mark.total && mark.total !== '-') {
+              partATotal += parseFloat(mark.total) || 0
+            }
+          })
+        }
+
+        if (response.data.subjects.B) {
+          response.data.subjects.B.forEach((subject) => {
+            const mark = student.marks[subject.subject_code]
+            if (mark && mark.total && mark.total !== '-') {
+              partBTotal += parseFloat(mark.total) || 0
+            }
+          })
+        }
+
+        return {
+          ...student,
+          partATotal,
+          partBTotal,
+        }
+      })
+
+      const enhancedData = {
+        ...response.data,
+        students: studentsWithPartTotals,
+        examCriteria,
+      }
+
+      console.log('Enhanced Report Data:', enhancedData)
+      setReportData(enhancedData)
     } catch (error) {
       const errorMessage = error.response?.data?.message || error.message
       console.error('Report generation error:', error)
@@ -333,7 +537,14 @@ const ConsolidatedMarksReport = () => {
                   value={formData.division}
                   onChange={handleInputChange}
                   required
-                  disabled={userRole === 'student'}
+                  disabled={
+                    userRole === 'student' ||
+                    (formData.examCategory &&
+                      options.examCategories
+                        .find((cat) => cat._id === formData.examCategory)
+                        ?.category.toLowerCase()
+                        .includes('supplementary'))
+                  }
                 >
                   <option value="">Select Division</option>
                   {options.divisions.map((division) => (
@@ -398,26 +609,86 @@ const ConsolidatedMarksReport = () => {
                       <th
                         rowSpan="3"
                         className="align-middle text-center"
+                        style={{ width: '150px' }}
+                      >
+                        University Roll No
+                      </th>
+                      <th
+                        rowSpan="3"
+                        className="align-middle text-center"
+                        style={{ width: '200px' }}
+                      >
+                        University Additional Number
+                      </th>
+
+                      <th
+                        rowSpan="3"
+                        className="align-middle text-center"
                         style={{ width: '200px' }}
                       >
                         Full Name
                       </th>
-                      {reportData.subjects.A?.length > 0 && (
-                        <th colSpan={reportData.subjects.A.length} className="text-center  fw-bold">
-                          Part A
-                        </th>
-                      )}
-                      {reportData.subjects.B?.length > 0 && (
-                        <th colSpan={reportData.subjects.B.length} className="text-center  fw-bold">
-                          Part B
-                        </th>
-                      )}
                       <th
                         rowSpan="3"
                         className="align-middle text-center"
+                        style={{ width: '200px' }}
+                      >
+                        Father&apos;s Name
+                      </th>
+                      <th
+                        rowSpan="3"
+                        className="align-middle text-center"
+                        style={{ width: '200px' }}
+                      >
+                        Mother&apos;s Name
+                      </th>
+                      <th
+                        rowSpan="3"
+                        className="align-middle text-center"
+                        style={{ width: '200px' }}
+                      >
+                        Student Mobile Number
+                      </th>
+                      {reportData.subjects.A?.length > 0 && (
+                        <>
+                          <th
+                            colSpan={reportData.subjects.A.length * 4}
+                            className="text-center fw-bold bg-light"
+                          >
+                            Part A
+                          </th>
+                          <th
+                            rowSpan="3"
+                            className="align-middle text-center bg-light"
+                            style={{ width: '80px' }}
+                          >
+                            Part A Total
+                          </th>
+                        </>
+                      )}
+                      {reportData.subjects.B?.length > 0 && (
+                        <>
+                          <th
+                            colSpan={reportData.subjects.B.length * 4}
+                            className="text-center fw-bold bg-light"
+                          >
+                            Part B
+                          </th>
+                          <th
+                            rowSpan="3"
+                            className="align-middle text-center bg-light"
+                            style={{ width: '80px' }}
+                          >
+                            Part B Total
+                          </th>
+                        </>
+                      )}
+                      <th
+                        rowSpan="3"
+                        className="align-middle text-center bg-light"
                         style={{ width: '100px' }}
                       >
-                        Total Marks
+                        Grand Total
                       </th>
                       <th
                         rowSpan="3"
@@ -436,75 +707,162 @@ const ConsolidatedMarksReport = () => {
                     </tr>
                     <tr>
                       {reportData.subjects.A?.map((subject) => (
-                        <th key={`code-${subject._id}`} className="text-center fw-bold">
-                          {subject.subject_code}
+                        <th key={`code-${subject._id}`} className="text-center fw-bold" colSpan="4">
+                          {`${subject.name}-${subject.subject_code}`}
                         </th>
                       ))}
                       {reportData.subjects.B?.map((subject) => (
-                        <th key={`code-${subject._id}`} className="text-center fw-bold">
-                          {subject.subject_code}
+                        <th key={`code-${subject._id}`} className="text-center fw-bold" colSpan="4">
+                          {`${subject.name}-${subject.subject_code}`}
                         </th>
                       ))}
                     </tr>
                     <tr>
-                      {/* Subject Names */}
-                      {reportData.subjects.A?.map((subject) => (
-                        <th key={`name-${subject._id}`} className="text-center small">
-                          {subject.name}
-                        </th>
-                      ))}
-                      {reportData.subjects.B?.map((subject) => (
-                        <th key={`name-${subject._id}`} className="text-center small">
-                          {subject.name}
-                        </th>
-                      ))}
+                      {reportData.subjects.A?.flatMap((subject) => [
+                        <th key={`theory-${subject._id}`} className="text-center small">
+                          T
+                        </th>,
+                        <th key={`practical-${subject._id}`} className="text-center small">
+                          P
+                        </th>,
+                        <th key={`assignment-${subject._id}`} className="text-center small">
+                          A
+                        </th>,
+                        <th key={`total-${subject._id}`} className="text-center small">
+                          Tot
+                        </th>,
+                      ])}
+                      {reportData.subjects.B?.flatMap((subject) => [
+                        <th key={`theory-${subject._id}`} className="text-center small">
+                          T
+                        </th>,
+                        <th key={`practical-${subject._id}`} className="text-center small">
+                          P
+                        </th>,
+                        <th key={`assignment-${subject._id}`} className="text-center small">
+                          A
+                        </th>,
+                        <th key={`total-${subject._id}`} className="text-center small">
+                          Tot
+                        </th>,
+                      ])}
                     </tr>
                   </thead>
                   <tbody>
                     {reportData.students
                       .sort((a, b) => Number(a.rollNumber) - Number(b.rollNumber))
-                      .map((student) => (
-                        <tr key={student.rollNumber}>
-                          <td className="text-center">{student.rollNumber}</td>
-                          <td>{student.studentName}</td>
-                          {reportData.subjects.A?.map((subject) => (
-                            <td
-                              key={`marks-${student.rollNumber}-${subject._id}`}
-                              className="text-center fw-bold"
-                            >
-                              {console.log('Student Marks:', student.marks)}
-                              {formatMarks(student.marks[subject.subject_code])}
+                      .map((student) => {
+                        const studentPercent = calculatePercentage(
+                          student.totalMarks,
+                          (reportData.subjects.A.length + reportData.subjects.B.length) * 100,
+                        )
+                        const displayClass = student.class || 'FAIL'
+
+                        return (
+                          <tr key={student.rollNumber}>
+                            <td className="text-center">{student.rollNumber || '-'}</td>
+                            <td className="text-center">{student.universityRollNumber || '-'}</td>
+                            <td className="text-center">
+                              {student.universityAdditionalNumber || '-'}
                             </td>
-                          ))}
-                          {reportData.subjects.B?.map((subject) => (
+                            <td>{student.studentName}</td>
+                            <td>{student.fatherName || '-'}</td>
+                            <td>{student.motherName || '-'}</td>
+                            <td className="text-center">{student.mobileNumber || '-'}</td>
+                            {/* Part A Subjects */}
+                            {reportData.subjects.A?.flatMap((subject) => {
+                              const subjectCriteria = reportData.examCriteria[subject.subject_code]
+                              const marksObj = formatMarks(
+                                student.marks[subject.subject_code],
+                                subjectCriteria,
+                              )
+                              return [
+                                <td
+                                  key={`theory-${student.rollNumber}-${subject._id}`}
+                                  className={`text-center ${marksObj.theoryFailed ? 'text-danger fw-bold' : ''}`}
+                                >
+                                  {marksObj.theory}
+                                </td>,
+                                <td
+                                  key={`practical-${student.rollNumber}-${subject._id}`}
+                                  className={`text-center ${marksObj.practicalFailed ? 'text-danger fw-bold' : ''}`}
+                                >
+                                  {marksObj.practical}
+                                </td>,
+                                <td
+                                  key={`assignment-${student.rollNumber}-${subject._id}`}
+                                  className={`text-center ${marksObj.assignmentFailed ? 'text-danger fw-bold' : ''}`}
+                                >
+                                  {marksObj.assignment}
+                                </td>,
+                                <td
+                                  key={`total-${student.rollNumber}-${subject._id}`}
+                                  className={`text-center fw-bold ${marksObj.totalFailed ? 'text-danger' : ''}`}
+                                >
+                                  {marksObj.total}
+                                </td>,
+                              ]
+                            })}
+                            {/* Part A Total */}
+                            <td className="text-center fw-bold bg-light">{student.partATotal}</td>
+
+                            {reportData.subjects.B?.flatMap((subject) => {
+                              const subjectCriteria = reportData.examCriteria[subject.subject_code]
+                              const marksObj = formatMarks(
+                                student.marks[subject.subject_code],
+                                subjectCriteria,
+                              )
+                              return [
+                                <td
+                                  key={`theory-${student.rollNumber}-${subject._id}`}
+                                  className={`text-center ${marksObj.theoryFailed ? 'text-danger fw-bold' : ''}`}
+                                >
+                                  {marksObj.theory}
+                                </td>,
+                                <td
+                                  key={`practical-${student.rollNumber}-${subject._id}`}
+                                  className={`text-center ${marksObj.practicalFailed ? 'text-danger fw-bold' : ''}`}
+                                >
+                                  {marksObj.practical}
+                                </td>,
+                                <td
+                                  key={`assignment-${student.rollNumber}-${subject._id}`}
+                                  className={`text-center ${marksObj.assignmentFailed ? 'text-danger fw-bold' : ''}`}
+                                >
+                                  {marksObj.assignment}
+                                </td>,
+                                <td
+                                  key={`total-${student.rollNumber}-${subject._id}`}
+                                  className={`text-center fw-bold ${marksObj.totalFailed ? 'text-danger' : ''}`}
+                                >
+                                  {marksObj.total}
+                                </td>,
+                              ]
+                            })}
+                            <td className="text-center fw-bold bg-light">{student.partBTotal}</td>
+
+                            <td className="text-center fw-bold bg-light">{student.totalMarks}</td>
+                            <td className="text-center fw-bold">{studentPercent}%</td>
                             <td
-                              key={`marks-${student.rollNumber}-${subject._id}`}
-                              className="text-center fw-bold"
+                              className={`text-center fw-bold ${
+                                !isPassingPercentage(studentPercent) || student.result === 'FAIL'
+                                  ? 'text-danger'
+                                  : 'text-success'
+                              }`}
                             >
-                              {formatMarks(student.marks[subject.subject_code])}
+                              <span
+                                className={
+                                  displayClass === 'FAIL' || student.result === 'FAIL'
+                                    ? 'text-danger'
+                                    : 'text-success'
+                                }
+                              >
+                                {displayClass}
+                              </span>
                             </td>
-                          ))}
-                          <td className="text-center fw-bold">{student.totalMarks}</td>
-                          <td className="text-center fw-bold">
-                            {calculatePercentage(
-                              student.totalMarks,
-                              (reportData.subjects.A.length + reportData.subjects.B.length) * 100,
-                            )}
-                            %
-                          </td>
-                          <td
-                            className={`text-center fw-bold ${
-                              student.result === 'Pass' ? 'text-success' : 'text-danger'
-                            }`}
-                          >
-                            <span
-                              className={student.class === 'FAIL' ? 'text-danger' : 'text-success'}
-                            >
-                              {student.class}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
+                          </tr>
+                        )
+                      })}
                   </tbody>
                 </table>
               </div>

@@ -49,7 +49,7 @@ const MarksStatement = () => {
   const [studentDetails, setStudentDetails] = useState({})
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(0)
-  const [pageSize] = useState(1) // Show one student per page
+  const [pageSize] = useState(1)
 
   const getAuthHeaders = () => {
     const token = localStorage.getItem('token')
@@ -58,7 +58,7 @@ const MarksStatement = () => {
     }
     return {
       headers: {
-         Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
     }
@@ -113,7 +113,7 @@ const MarksStatement = () => {
   }
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setCurrentPage(1) // Reset to first page on new search
+    setCurrentPage(1)
     try {
       await fetchMarksData(1)
     } catch (error) {
@@ -234,28 +234,31 @@ const MarksStatement = () => {
 
   const calculateTotalForSubject = (marks) => {
     if (!marks) return '0'
-    if (marks.theory === 'AB' || marks.practical === 'AB' || marks.assignment === 'AB') return 'AB'
+    if (marks.theory === 'AB' && marks.practical === 'AB' && marks.assignment === 'AB') return 'AB'
 
-    const theory = isNaN(parseInt(marks.theory)) ? 0 : parseInt(marks.theory)
-    const practical = isNaN(parseInt(marks.practical)) ? 0 : parseInt(marks.practical)
-    const assignment = isNaN(parseInt(marks.assignment)) ? 0 : parseInt(marks.assignment)
+    const theory =
+      marks.theory === 'AB' ? 0 : isNaN(parseInt(marks.theory)) ? 0 : parseInt(marks.theory)
+    const practical =
+      marks.practical === 'AB'
+        ? 0
+        : isNaN(parseInt(marks.practical))
+          ? 0
+          : parseInt(marks.practical)
+    const assignment =
+      marks.assignment === 'AB'
+        ? 0
+        : isNaN(parseInt(marks.assignment))
+          ? 0
+          : parseInt(marks.assignment)
 
     return (theory + practical + assignment).toString()
-  }
-
-  const calculateClassObtained = (percentage) => {
-    if (percentage >= 85) return 'DISTINCTION'
-    if (percentage >= 60) return 'FIRST CLASS'
-    if (percentage >= 50) return 'SECOND CLASS'
-    if (percentage >= 35) return 'PASS'
-    return 'FAIL'
   }
 
   const renderStudentMarksTable = (student, subjects) => {
     if (!student || !subjects) {
       return null
     }
-    console.log('Rendering marks table for student:', student, subjects, 300)
+    console.log('Rendering marks table for student:', student, subjects)
     console.log('Student:', student)
     const totalMaxMarks = (subjects.A.length + subjects.B.length) * 100
     const studentTotalMarks = student.totalMarks || 0
@@ -263,7 +266,9 @@ const MarksStatement = () => {
     console.log('Total Max Marks:', totalMaxMarks, 'Student Total Marks:', studentTotalMarks)
     const percentage =
       totalMaxMarks > 0 ? ((studentTotalMarks / totalMaxMarks) * 100).toFixed(2) : '0.00'
-    const classObtained = calculateClassObtained(percentage)
+
+    const isPassingPercentage = parseFloat(percentage) >= 35
+    const classObtained = student.class || 'FAIL'
 
     return (
       <>
@@ -272,17 +277,17 @@ const MarksStatement = () => {
             <CTableRow className="text-center">
               <CTableHeaderCell>Subject Code</CTableHeaderCell>
               <CTableHeaderCell>Subject Name</CTableHeaderCell>
-              <CTableHeaderCell>Theory (70)</CTableHeaderCell>
-              <CTableHeaderCell>Practical (20)</CTableHeaderCell>
-              <CTableHeaderCell>Assignment (10)</CTableHeaderCell>
-              <CTableHeaderCell>Total (100)</CTableHeaderCell>
+              <CTableHeaderCell>Theory</CTableHeaderCell>
+              <CTableHeaderCell>Practical</CTableHeaderCell>
+              <CTableHeaderCell>Assignment</CTableHeaderCell>
+              <CTableHeaderCell>Total</CTableHeaderCell>
               <CTableHeaderCell>In Words</CTableHeaderCell>
             </CTableRow>
           </CTableHead>
 
           <CTableBody>
             <CTableRow className="">
-              <CTableHeaderCell colSpan={1} className="fw-bold">
+              <CTableHeaderCell colSpan={7} className="fw-bold">
                 Part A - Language
               </CTableHeaderCell>
             </CTableRow>
@@ -293,9 +298,10 @@ const MarksStatement = () => {
 
               return (
                 <CTableRow key={subject._id} className="text-center">
-                  <CTableDataCell className="text-start fw-bold">{subject.name}</CTableDataCell>
-                  <CTableDataCell>{formData.examPeriod}</CTableDataCell>
-                  <CTableDataCell>100</CTableDataCell>
+                  <CTableDataCell className="text-start fw-bold">
+                    {subject.subject_code}
+                  </CTableDataCell>
+                  <CTableDataCell className="text-start">{subject.name}</CTableDataCell>
                   <CTableDataCell>
                     {subjectMarks.theory === 'AB' ? 'AB' : subjectMarks.theory || '-'}
                   </CTableDataCell>
@@ -312,7 +318,7 @@ const MarksStatement = () => {
             })}
 
             <CTableRow className="">
-              <CTableHeaderCell colSpan={1} className="fw-bold">
+              <CTableHeaderCell colSpan={7} className="fw-bold">
                 Part B - Optionals
               </CTableHeaderCell>
             </CTableRow>
@@ -322,9 +328,10 @@ const MarksStatement = () => {
               const total = calculateTotalForSubject(subjectMarks)
               return (
                 <CTableRow key={subject._id} className="text-center">
-                  <CTableDataCell className="text-start fw-bold">{subject.name}</CTableDataCell>
-                  <CTableDataCell>{formData.examPeriod}</CTableDataCell>
-                  <CTableDataCell>100</CTableDataCell>
+                  <CTableDataCell className="text-start fw-bold">
+                    {subject.subject_code}
+                  </CTableDataCell>
+                  <CTableDataCell className="text-start">{subject.name}</CTableDataCell>
                   <CTableDataCell>
                     {subjectMarks.theory === 'AB' ? 'AB' : subjectMarks.theory || '-'}
                   </CTableDataCell>
@@ -341,7 +348,7 @@ const MarksStatement = () => {
             })}
 
             <CTableRow className="">
-              <CTableDataCell colSpan={1} className="text-start fw-bold   ">
+              <CTableDataCell colSpan={1} className="text-start fw-bold">
                 Enrollment No. {student.universityRollNumber}
               </CTableDataCell>
               <CTableDataCell colSpan={1} className="text-start fw-bold">
@@ -350,7 +357,7 @@ const MarksStatement = () => {
               <CTableDataCell colSpan={1} className="text-start fw-bold">
                 {totalMaxMarks}
               </CTableDataCell>
-              <CTableDataCell colSpan={3} className="text-start"></CTableDataCell>
+              <CTableDataCell colSpan={2} className="text-start"></CTableDataCell>
               <CTableDataCell colSpan={1} className="text-start fw-bold">
                 {studentTotalMarks}
               </CTableDataCell>
@@ -361,33 +368,27 @@ const MarksStatement = () => {
 
             <CTableRow className="">
               <CTableDataCell colSpan={5} className="text-start fw-bold">
-                Marks in Words
+                Total Marks in Words: {convertToWords(studentTotalMarks)}
               </CTableDataCell>
-              <CTableDataCell colSpan={2} className="text-start fw-bold">
-                Class Obtained
+              <CTableDataCell colSpan={1} className="text-start fw-bold">
+                Class Obtained:
               </CTableDataCell>
               <CTableDataCell
-                colSpan={4}
+                colSpan={1}
                 className={`text-start fw-bold ${
-                  student.class === 'FAIL' ? 'text-danger' : 'text-success'
+                  classObtained === 'FAIL' ? 'text-danger' : 'text-success'
                 }`}
               >
-                {student.class}
+                {classObtained}
               </CTableDataCell>
             </CTableRow>
 
             <CTableRow className="">
-              <CTableDataCell colSpan={1} className="text-start fw-bold">
-                College Code No:
-              </CTableDataCell>
               <CTableDataCell colSpan={2} className="text-start fw-bold">
-                {institution?.college_code || 'N/A'}
+                College Code No: {institution?.college_code || 'N/A'}
               </CTableDataCell>
-              <CTableDataCell colSpan={1} className="text-start fw-bold">
-                College Address:
-              </CTableDataCell>
-              <CTableDataCell colSpan={4} className="text-start fw-bold">
-                {institution?.college_address || 'N/A'}
+              <CTableDataCell colSpan={5} className="text-start fw-bold">
+                College Address: {institution?.college_address || 'N/A'}
               </CTableDataCell>
             </CTableRow>
           </CTableBody>
@@ -408,15 +409,6 @@ const MarksStatement = () => {
   }
 
   const renderStudentDetails = (student) => {
-    const studentDetails = {
-      universityRollNumber: student.universityRollNumber || 'Not Available',
-      fatherName: student.fatherName || 'Not Available',
-      motherName: student.motherName || 'Not Available',
-      studentName: student.studentName || 'Not Available',
-      rollNumber: student.rollNumber,
-      marks: student.marks || {},
-    }
-
     return (
       <div className="student-details p-4 mb-4">
         <CRow>
@@ -458,19 +450,19 @@ const MarksStatement = () => {
               <span className="detail-label" style={{ width: '150px' }}>
                 Candidate&apos;s Name:
               </span>
-              <span className="detail-value fw-bold">{studentDetails.studentName}</span>
+              <span className="detail-value fw-bold">{student.studentName}</span>
             </div>
             <div className="detail-row mb-3" style={{ display: 'flex' }}>
               <span className="detail-label" style={{ width: '150px' }}>
-                Mother&apos;s Name:
+                Mother&lsquo;s Name:
               </span>
-              <span className="detail-value fw-bold">{studentDetails.motherName}</span>
+              <span className="detail-value fw-bold">{student.motherName}</span>
             </div>
             <div className="detail-row mb-3" style={{ display: 'flex' }}>
               <span className="detail-label" style={{ width: '150px' }}>
                 Father&apos;s Name:
               </span>
-              <span className="detail-value  fw-bold">{studentDetails.fatherName}</span>
+              <span className="detail-value fw-bold">{student.fatherName}</span>
             </div>
           </CCol>
           <CCol md={6}>
@@ -478,19 +470,19 @@ const MarksStatement = () => {
               <span className="detail-label" style={{ width: '150px' }}>
                 SATS Number:
               </span>
-              <span className="detail-value fw-bold">{studentDetails.universityRollNumber}</span>
+              <span className="detail-value fw-bold">{student.universityRollNumber}</span>
             </div>
             <div className="detail-row mb-3" style={{ display: 'flex' }}>
               <span className="detail-label" style={{ width: '150px' }}>
                 Exam Year/Month:
               </span>
-              <span className="detail-value  fw-bold">{formData.examPeriod}</span>
+              <span className="detail-value fw-bold">{formData.examPeriod}</span>
             </div>
             <div className="detail-row mb-3" style={{ display: 'flex' }}>
               <span className="detail-label" style={{ width: '150px' }}>
                 Roll Number:
               </span>
-              <span className="detail-value  fw-bold">{studentDetails.rollNumber}</span>
+              <span className="detail-value fw-bold">{student.rollNumber}</span>
             </div>
           </CCol>
         </CRow>
@@ -584,8 +576,17 @@ const MarksStatement = () => {
         headers: getAuthHeaders().headers,
       })
 
+      // Create a hidden container with specific width for PDF generation
+      const hiddenContainer = document.createElement('div')
+      hiddenContainer.style.position = 'absolute'
+      hiddenContainer.style.left = '-9999px'
+      hiddenContainer.style.top = '-9999px'
+      hiddenContainer.style.width = '794px' // A4 width in pixels at 96 DPI
+      document.body.appendChild(hiddenContainer)
+
       const processedStudents = new Set()
 
+      // Process students one by one
       for (let i = 0; i < allStudentsResponse.data.students.length; i++) {
         const student = allStudentsResponse.data.students[i]
 
@@ -594,7 +595,17 @@ const MarksStatement = () => {
         }
         processedStudents.add(student.rollNumber)
 
-        const studentsWithDetails = allStudentsResponse.data.students.map((student) => ({
+        // Create a student record with fixed width and proper styling
+        const studentRecord = document.createElement('div')
+        studentRecord.className = 'student-record-pdf'
+        studentRecord.style.width = '794px' // A4 width in pixels
+        studentRecord.style.padding = '20px'
+        studentRecord.style.backgroundColor = '#ffffff'
+        studentRecord.style.color = '#000000'
+        studentRecord.style.fontFamily = 'Arial, sans-serif'
+
+        // Format student data with enhanced styling
+        const studentWithDetails = {
           ...student,
           universityRollNumber: student.universityRollNumber || 'Not Available',
           fatherName: student.fatherName || 'Not Available',
@@ -602,52 +613,118 @@ const MarksStatement = () => {
           studentName: student.studentName || 'Not Available',
           rollNumber: student.rollNumber,
           marks: student.marks || {},
-        }))
+        }
 
-        setMarksData({
-          ...allStudentsResponse.data,
-          students: studentsWithDetails,
-        })
-        await new Promise((resolve) => setTimeout(resolve, 1))
+        // Enhanced header styling
+        studentRecord.innerHTML = `
+          <div class="student-details" style="margin-bottom: 20px;">
+            <div style="text-align: center; margin-bottom: 20px;">
+              <img
+                src="${institution?.logo_path || '/assets/custom/logo.jpg'}"
+                style="width: 100px; height: 100px; object-fit: contain; margin: 0 auto;"
+              />
+              <h3 style="margin: 10px 0; font-size: 18px; font-weight: bold;">
+                ${institution?.marks_statement?.society_name || institution?.society_name || ''}
+              </h3>
+              <h2 style="margin: 10px 0; font-size: 22px; font-weight: bold;">
+                ${institution?.marks_statement?.college_name || institution?.college_name || ''}
+              </h2>
+              <p style="margin: 10px 0; font-size: 14px; font-weight: bold;">
+                ${institution?.marks_statement?.full_address || institution?.college_address || ''}
+              </p>
+              <div style="margin: 20px 0;">
+                <h3 style="font-weight: bold; font-size: 20px;">CERTIFICATE</h3>
+              </div>
+              <p style="margin: 15px 0; font-size: 14px; text-align: justify;">
+                This is to certify that the candidate mentioned below has passed the Annual
+                Examination with the following details:
+              </p>
+            </div>
 
-        const studentRecord = document.querySelector('.student-record')
-        if (!studentRecord) continue
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+              <div>
+                <div style="margin-bottom: 10px;">
+                  <span style="font-weight: bold; width: 150px; display: inline-block;">Candidate's Name:</span>
+                  <span>${studentWithDetails.studentName}</span>
+                </div>
+                <div style="margin-bottom: 10px;">
+                  <span style="font-weight: bold; width: 150px; display: inline-block;">Mother's Name:</span>
+                  <span>${studentWithDetails.motherName}</span>
+                </div>
+                <div style="margin-bottom: 10px;">
+                  <span style="font-weight: bold; width: 150px; display: inline-block;">Father's Name:</span>
+                  <span>${studentWithDetails.fatherName}</span>
+                </div>
+              </div>
+              <div>
+                <div style="margin-bottom: 10px;">
+                  <span style="font-weight: bold; width: 150px; display: inline-block;">SATS Number:</span>
+                  <span>${studentWithDetails.universityRollNumber}</span>
+                </div>
+                <div style="margin-bottom: 10px;">
+                  <span style="font-weight: bold; width: 150px; display: inline-block;">Exam Period:</span>
+                  <span>${formData.examPeriod}</span>
+                </div>
+                <div style="margin-bottom: 10px;">
+                  <span style="font-weight: bold; width: 150px; display: inline-block;">Roll Number:</span>
+                  <span>${studentWithDetails.rollNumber}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `
 
+        // Create table with enhanced styling
+        const tableContainer = document.createElement('div')
+        tableContainer.style.marginTop = '20px'
+        const tableHtml = renderMarksTableHTML(
+          studentWithDetails,
+          allStudentsResponse.data.subjects,
+          true, // Pass true to indicate PDF mode
+        )
+        tableContainer.innerHTML = tableHtml
+
+        // Enhanced signature section
+        const signatureSection = document.createElement('div')
+        signatureSection.style.textAlign = 'right'
+        signatureSection.style.marginTop = '40px'
+        signatureSection.style.marginRight = '20px'
+        signatureSection.style.paddingTop = '20px'
+        signatureSection.innerHTML = `
+          <div style="text-align: center; min-width: 200px; display: inline-block;">
+            <div style="margin-top: 10px; font-weight: bold;">Signature of Principal</div>
+            <div style="font-weight: bold;">(With Seal)</div>
+          </div>
+        `
+
+        // Append all parts
+        studentRecord.appendChild(tableContainer)
+        studentRecord.appendChild(signatureSection)
+
+        // Add to hidden container
+        hiddenContainer.innerHTML = ''
+        hiddenContainer.appendChild(studentRecord)
+
+        // Wait for rendering
+        await new Promise((resolve) => setTimeout(resolve, 200))
+
+        // Generate PDF page
         if (i > 0) {
           pdf.addPage()
         }
 
+        // Capture with high quality settings
         const canvas = await html2canvas(studentRecord, {
-          scale: 4,
+          scale: 2,
           useCORS: true,
-          backgroundColor: '#ffffff', // Ensure background is white for dark themes
+          backgroundColor: '#ffffff',
           logging: false,
           allowTaint: true,
-          onclone: (clonedDoc) => {
-            const element = clonedDoc.querySelector('.student-record')
-            if (element) {
-              element.style.border = '2px solid black'
-              element.style.padding = '10px'
-              element.querySelectorAll('.institution-header').forEach((header) => {
-                header.style.borderBottom = 'none'
-                header.style.marginBottom = '0'
-                header.style.paddingBottom = '0'
-              })
-
-              element.querySelectorAll('table').forEach((table) => {
-                table.style.borderCollapse = 'collapse'
-                table.style.width = '100%'
-                table.querySelectorAll('th, td').forEach((cell) => {
-                  cell.style.border = '1px solid black'
-                  cell.style.padding = '8px'
-                })
-              })
-
-              element.querySelectorAll('hr').forEach((hr) => hr.remove())
-            }
-          },
+          letterRendering: true,
+          imageTimeout: 0,
         })
 
+        // Calculate dimensions to fit A4 page
         const imgData = canvas.toDataURL('image/jpeg', 1.0)
         const pdfWidth = pdf.internal.pageSize.getWidth()
         const pdfHeight = pdf.internal.pageSize.getHeight()
@@ -655,11 +732,13 @@ const MarksStatement = () => {
         const imgHeight = canvas.height
         const ratio = Math.min(pdfWidth / imgWidth, pdfHeight / imgHeight)
         const imgX = (pdfWidth - imgWidth * ratio) / 2
-        const imgY = (pdfHeight - imgHeight * ratio) / 2
+        const imgY = 10 // Fixed top margin
 
         pdf.addImage(imgData, 'JPEG', imgX, imgY, imgWidth * ratio, imgHeight * ratio, '', 'FAST')
       }
-      await fetchMarksData(currentPage)
+
+      // Cleanup
+      document.body.removeChild(hiddenContainer)
 
       pdf.save(`marks_statement_${formData.examPeriod}.pdf`)
       toast.dismiss()
@@ -669,6 +748,146 @@ const MarksStatement = () => {
       toast.dismiss()
       toast.error('Failed to generate PDF')
     }
+  }
+
+  const renderMarksTableHTML = (student, subjects, isPDF = false) => {
+    if (!student || !subjects) {
+      return ''
+    }
+
+    const totalMaxMarks = (subjects.A.length + subjects.B.length) * 100
+    const studentTotalMarks = student.totalMarks || 0
+    const percentage =
+      totalMaxMarks > 0 ? ((studentTotalMarks / totalMaxMarks) * 100).toFixed(2) : '0.00'
+    const classObtained = student.class || 'FAIL'
+
+    // Enhanced table styling for PDF
+    const tableStyle = isPDF
+      ? `
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+        font-size: 12px;
+        `
+      : ''
+
+    const cellStyle = isPDF
+      ? `
+        border: 1px solid #000;
+        padding: 6px;
+        text-align: left;
+        font-size: 12px;
+        `
+      : ''
+
+    const headerCellStyle = isPDF
+      ? `
+        ${cellStyle}
+        background-color: #f5f5f5;
+        font-weight: bold;
+        `
+      : ''
+
+    // Build HTML table with enhanced styling
+    let tableHtml = `
+      <table style="${tableStyle}">
+        <thead>
+          <tr>
+            <th style="${headerCellStyle}">Subject Code</th>
+            <th style="${headerCellStyle}">Subject Name</th>
+            <th style="${headerCellStyle}">Theory</th>
+            <th style="${headerCellStyle}">Practical</th>
+            <th style="${headerCellStyle}">Assignment</th>
+            <th style="${headerCellStyle}">Total</th>
+            <th style="${headerCellStyle}">In Words</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td colspan="7" style="${headerCellStyle}">Part A - Language</td>
+          </tr>
+    `
+
+    // Add Part A subjects
+    subjects.A.forEach((subject) => {
+      const subjectMarks = student.marks?.[subject.subject_code] || {}
+      const total = calculateTotalForSubject(subjectMarks)
+
+      tableHtml += `
+        <tr>
+          <td style="${cellStyle}">${subject.subject_code}</td>
+          <td style="${cellStyle}">${subject.name}</td>
+          <td style="${cellStyle}">${subjectMarks.theory === 'AB' ? 'AB' : subjectMarks.theory || '-'}</td>
+          <td style="${cellStyle}">${subjectMarks.practical === 'AB' ? 'AB' : subjectMarks.practical || '-'}</td>
+          <td style="${cellStyle}">${subjectMarks.assignment === 'AB' ? 'AB' : subjectMarks.assignment || '-'}</td>
+          <td style="${cellStyle}">${total}</td>
+          <td style="${cellStyle}">${convertToWords(total === 'AB' ? 0 : total)}</td>
+        </tr>
+      `
+    })
+
+    // Add Part B header
+    tableHtml += `
+      <tr>
+        <td colspan="7" style="${headerCellStyle}">Part B - Optionals</td>
+      </tr>
+    `
+
+    // Add Part B subjects
+    subjects.B.forEach((subject) => {
+      const subjectMarks = student.marks?.[subject.subject_code] || {}
+      const total = calculateTotalForSubject(subjectMarks)
+
+      tableHtml += `
+        <tr>
+          <td style="${cellStyle}">${subject.subject_code}</td>
+          <td style="${cellStyle}">${subject.name}</td>
+          <td style="${cellStyle}">${subjectMarks.theory === 'AB' ? 'AB' : subjectMarks.theory || '-'}</td>
+          <td style="${cellStyle}">${subjectMarks.practical === 'AB' ? 'AB' : subjectMarks.practical || '-'}</td>
+          <td style="${cellStyle}">${subjectMarks.assignment === 'AB' ? 'AB' : subjectMarks.assignment || '-'}</td>
+          <td style="${cellStyle}">${total}</td>
+          <td style="${cellStyle}">${convertToWords(total === 'AB' ? 0 : total)}</td>
+        </tr>
+      `
+    })
+
+    // Add summary rows
+    tableHtml += `
+      <tr>
+        <td colspan="2" style="${cellStyle}">Enrollment No. ${student.universityRollNumber}</td>
+        <td style="${cellStyle}">Total Marks:</td>
+        <td style="${cellStyle}">${totalMaxMarks}</td>
+        <td style="${cellStyle}">Obtained:</td>
+        <td style="${cellStyle}">${studentTotalMarks}</td>
+        <td style="${cellStyle}">Percentage: ${percentage}%</td>
+      </tr>
+      <tr>
+        <td colspan="5" style="${cellStyle}">Total Marks in Words: ${convertToWords(studentTotalMarks)}</td>
+        <td style="${cellStyle}">Class:</td>
+        <td style="${cellStyle} color: ${classObtained === 'FAIL' ? '#ff0000' : '#008000'};">
+          ${classObtained}
+        </td>
+      </tr>
+      <tr>
+        <td colspan="3" style="${cellStyle}">College Code No: ${institution?.college_code || 'N/A'}</td>
+        <td colspan="4" style="${cellStyle}">College Address: ${institution?.college_address || 'N/A'}</td>
+      </tr>
+    </tbody>
+    </table>
+
+    <div style="margin-top: 20px; display: flex; justify-content: space-between;">
+      <div>
+        <span style="font-weight: bold;">Student Type: </span>
+        <span>${student.studentType || 'FRESHER'}</span>
+      </div>
+      <div>
+        <span style="font-weight: bold;">Medium: </span>
+        <span>${student.medium || 'ENGLISH'}</span>
+      </div>
+    </div>
+    `
+
+    return tableHtml
   }
 
   const renderGeneratePDFButton = () => {
