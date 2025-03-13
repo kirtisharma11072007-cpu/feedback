@@ -11,13 +11,14 @@ import {
 const router = express.Router();
 
 
-// Admin only routes
+// Public GET routes
+router.get('/', getBranches);
+router.get('/:id', getBranchById);
+
+// Admin only routes - keep authentication
 router.post('/', [authenticate, adminOnly], createBranch);
 router.put('/:id', [authenticate, adminOnly], updateBranch);
 router.delete('/:id', [authenticate, adminOnly], deleteBranch);
 
-// All authenticated users
-router.get('/', authenticate, getBranches);
-router.get('/:id', authenticate, getBranchById);
 
 export default router;

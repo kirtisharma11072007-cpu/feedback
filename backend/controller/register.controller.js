@@ -15,44 +15,192 @@ import { updateDocumentMetadata, initializeMetadata } from "./metadata.controlle
 import ExamMarks from '../models/ExamMarks.model.js';
 import ConductedClass from '../models/ConductedClass.model.js';
 
-export const createRegister = async (req, res) => {
-  try {
-    const { name, rollNo, universityRollNo, batch_id, branch_id, division_id, year_id, subjects } = req.body;
+const generateRandomString = (length) => {
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  let result = '';
+  for (let i = 0; i < length; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+};
 
-    const studentDesignation = await Designation.findOne({ name: 'Student' });
-    if (!studentDesignation) {
-      return res.status(400).json({ message: 'Student designation not found' });
+export const assignDefaultSubjects = async (req, res) => {
+  try {
+    const { studentId } = req.params;
+
+    // Check if student exists
+    const student = await Registers.findById(studentId);
+    if (!student) {
+      return res.status(404).json({ message: 'Student not found' });
     }
 
-    const registerData = {
+    // Check if student already has subject enrollments
+    const existingEnrollments = await SubjectEnrollment.find({
+      student_id: studentId,
+      is_deleted: false
+    });
+
+    if (existingEnrollments.length > 0) {
+      return res.status(400).json({
+        message: 'Student already has subject enrollments',
+        count: existingEnrollments.length
+      });
+    }
+
+    // Find main subjects for this student's branch/year
+    const mainSubjects = await Subject.find({
+      type: 'main',
+      is_deleted: false
+    }).limit(5); // Assign a reasonable number of main subjects
+
+    if (mainSubjects.length === 0) {
+      return res.status(404).json({ message: 'No main subjects found in the system' });
+    }
+
+    // Create enrollments
+    const enrollments = mainSubjects.map(subject => ({
+      student_id: studentId,
+      subject_id: subject._id,
+      subject_name: subject.name,
+      subject_type: 'main',
+      compulsion: 'required',
+      category: 'theory',
+      branch_id: student.branch_id,
+      year_id: student.year_id,
+      division_id: student.division_id,
+      batch_id: student.batch_id,
+      metadata: initializeMetadata(req),
+      is_disabled: false,
+      is_deleted: false
+    }));
+
+    const createdEnrollments = await SubjectEnrollment.insertMany(enrollments);
+
+    res.json({
+      message: 'Default subjects assigned successfully',
+      enrollments: createdEnrollments.length,
+      subjects: mainSubjects.map(s => s.name)
+    });
+
+  } catch (error) {
+    console.error('Error assigning default subjects:', error);
+    res.status(500).json({
+      message: 'Error assigning default subjects',
+      error: error.message
+    });
+  }
+};
+
+export const createRegister = async (req, res) => {
+  try {
+    const guestDesignation = await Designation.findOne({
+      name: { $regex: new RegExp('^guest$', 'i') },
+      is_deleted: false
+    });
+
+    if (!guestDesignation) {
+      console.log('Available designations:', await Designation.find({}).lean());
+      return res.status(400).json({ message: 'Guest designation not found' });
+    }
+
+    const {
       name,
-      rollNo,
-      universityRollNo,
-      subjects,
-      batch_id,
+      rollNumber,
+      universityRollNumber,
       branch_id,
-      division_id,
       year_id,
-      designation_id: studentDesignation._id,
-      role: 'student',
-      metadata: {
-        created: {
-          date: new Date(),
-          ip: req.ip,
-          browser_name: req.headers['user-agent']
-        }
-      },
+      division_id,
+      batch_id,
+      subjects
+    } = req.body;
+
+
+    // Create student with only required fields
+    const randomString = generateRandomString(8);
+    const anonymousEmail = `${name.toLowerCase().replace(/\s+/g, '')}_${randomString}@kanbro.in`;
+    const randomPassword = generateRandomString(12);
+
+    // Create metadata for anonymous student
+    const anonymousMetadata = {
+      created_at: new Date(),
+      created_by: 'anonymous',
+      updated_at: new Date(),
+      updated_by: 'anonymous',
+      is_anonymous: true
+    };
+
+    // Create student with only required fields
+    const studentData = {
+      fullName: name,
+      rollNumber,
+      universityRollNumber,
+      email: anonymousEmail,
+      password: randomPassword,
+      designation_id: guestDesignation._id,
+      branch_id,
+      year_id,
+      division_id,
+      batch_id,
+      subject_ids: [...(subjects.main || []), ...(subjects.elective || [])].map(s => s.subject_id),
+      metadata: anonymousMetadata,
       is_disabled: false,
       is_deleted: false
     };
 
-    const register = new Register(registerData);
-    await register.save();
+    const newStudent = await Registers.create(studentData);
 
-    res.status(201).json(register);
+    // Create subject enrollments with anonymous metadata
+    if (subjects) {
+      const enrollmentPromises = [];
+      
+      if (subjects.main) {
+        enrollmentPromises.push(...subjects.main.map(subject => ({
+          student_id: newStudent._id,
+          subject_id: subject.subject_id,
+          subject_name: subject.subject_name,
+          subject_type: 'main',
+          compulsion: 'required',
+          category: 'theory',
+          branch_id,
+          year_id,
+          division_id,
+          batch_id,
+          metadata: anonymousMetadata,
+          is_disabled: false,
+          is_deleted: false
+        })));
+      }
+
+      if (subjects.elective) {
+        enrollmentPromises.push(...subjects.elective.map(subject => ({
+          student_id: newStudent._id,
+          subject_id: subject.subject_id,
+          subject_name: subject.subject_name,
+          subject_type: 'elective',
+          compulsion: 'optional',
+          category: 'practical',
+          branch_id,
+          year_id,
+          division_id,
+          batch_id,
+          metadata: anonymousMetadata,
+          is_disabled: false,
+          is_deleted: false
+        })));
+      }
+
+      if (enrollmentPromises.length > 0) {
+        await SubjectEnrollment.insertMany(enrollmentPromises);
+      }
+    }
+
+    res.status(201).json(newStudent);
   } catch (error) {
-    console.error('Error in createRegister:', error);
-    res.status(500).json({ message: error.message });
+    console.error('Error creating anonymous student:', error);
+    res.status(500).json({
+      message: 'Error creating anonymous student',
+      error: error.message
+    });
   }
 };
 
@@ -159,10 +307,41 @@ export const getCurrentUser = async (req, res) => {
   try {
     const user = await Registers.findById(req.admin.adminId)
       .populate('designation_id', 'name')
+      .populate('branch_id', 'name')
+      .populate('year_id', 'name')
+      .populate('division_id', 'name')
+      .populate('batch_id', 'name')
       .select('-password');
 
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
+    }
+
+    // For students, fetch their subject enrollments
+    if (req.admin.role === 'student') {
+      const enrollments = await SubjectEnrollment.find({
+        student_id: user._id,
+        is_deleted: false
+      }).populate('subject_id', 'name type');
+
+      const mainSubjects = enrollments
+        .filter(e => e.subject_type === 'main')
+        .map(e => ({
+          subject_id: e.subject_id._id,
+          subject_name: e.subject_id.name
+        }));
+
+      const electiveSubjects = enrollments
+        .filter(e => e.subject_type === 'elective')
+        .map(e => ({
+          subject_id: e.subject_id._id,
+          subject_name: e.subject_id.name
+        }));
+
+      user.subjects = {
+        main: mainSubjects,
+        elective: electiveSubjects
+      };
     }
 
     res.json({
@@ -189,7 +368,6 @@ export const changePassword = async (req, res) => {
     const { oldPassword, newPassword } = req.body;
     const userId = req.admin.adminId;
 
-    // Input validation
     if (!oldPassword || !newPassword) {
       console.log('Missing password data:', { oldPassword: !!oldPassword, newPassword: !!newPassword });
       return res.status(400).json({
@@ -198,7 +376,6 @@ export const changePassword = async (req, res) => {
       });
     }
 
-    // Find user with password field included
     const user = await Registers.findById(userId).select('+password');
     console.log('User found:', {
       found: !!user,
@@ -214,7 +391,6 @@ export const changePassword = async (req, res) => {
       });
     }
 
-    // Verify old password
     const isOldPasswordValid = await bcrypt.compare(oldPassword, user.password);
     console.log('Password verification:', {
       isValid: isOldPasswordValid,
@@ -229,7 +405,6 @@ export const changePassword = async (req, res) => {
       });
     }
 
-    // Check if new password is same as old
     const isSamePassword = await bcrypt.compare(newPassword, user.password);
     if (isSamePassword) {
       console.log('New password same as old password:', userId);
@@ -334,7 +509,7 @@ export const createFaculty = async (req, res) => {
 export const getAllFaculty = async (req, res) => {
   try {
     const facultyDesignation = await Designation.findOne({
-      name: "Faculty",
+      name: { $regex: new RegExp("faculty", "i") },
       is_deleted: false
     });
 
@@ -344,10 +519,17 @@ export const getAllFaculty = async (req, res) => {
 
     const faculty = await Registers.find({
       designation_id: facultyDesignation._id,
-      is_deleted: false
+      is_deleted: false,
+      is_disabled: false
     })
       .populate('designation_id', 'name')
-      .select('-password');
+      .populate('subject_ids', 'name subject_code')
+      .select('fullName name subject_ids')
+      .lean();
+
+    // Add debug logging
+    console.log('Faculty found:', faculty.length);
+    console.log('Sample faculty data:', faculty[0]);
 
     res.json(faculty);
   } catch (error) {
@@ -475,24 +657,36 @@ export const getFacultyByDesignation = async (req, res) => {
 
 export const createEnrollments = async (studentId, subjects, academicDetails, req) => {
   try {
+    console.log('Starting createEnrollments with:', {
+      studentId,
+      subjects,
+      academicDetails
+    });
+
     const enrollments = [];
 
     const createEnrollmentDocs = async (subjectsList, type) => {
-      for (const subject of subjectsList) {
-        await SubjectEnrollment.updateMany(
-          {
-            student_id: studentId,
-            subject_id: subject.subject_id,
-            is_deleted: false
-          },
-          {
-            is_deleted: true,
-            deletion_date: new Date(),
-            metadata: updateDocumentMetadata(req)
-          }
-        );
+      console.log(`Processing ${type} subjects:`, subjectsList);
 
-        // Then create new enrollment
+      for (const subject of subjectsList) {
+        console.log('Creating enrollment for subject:', subject);
+
+        // Check if enrollment already exists
+        const existingEnrollment = await SubjectEnrollment.findOne({
+          student_id: studentId,
+          subject_id: subject.subject_id,
+          year_id: academicDetails.year_id,
+          is_deleted: false
+        });
+
+        if (existingEnrollment) {
+          console.log('Found existing enrollment:', existingEnrollment);
+          enrollments.push(existingEnrollment);
+          continue;
+        }
+
+        console.log('No existing enrollment found, creating new one');
+
         const enrollmentData = {
           student_id: studentId,
           subject_id: subject.subject_id,
@@ -506,86 +700,109 @@ export const createEnrollments = async (studentId, subjects, academicDetails, re
           ...academicDetails
         };
 
-        const enrollment = new SubjectEnrollment(enrollmentData);
-        enrollments.push(await enrollment.save());
+        console.log('New enrollment data:', enrollmentData);
+
+        try {
+          const newEnrollment = await SubjectEnrollment.create(enrollmentData);
+          console.log('Successfully created new enrollment:', newEnrollment._id);
+          enrollments.push(newEnrollment);
+        } catch (err) {
+          console.error('Error creating enrollment:', err);
+          throw err;
+        }
       }
     };
 
     if (subjects.main?.length > 0) {
+      console.log('Processing main subjects');
       await createEnrollmentDocs(subjects.main, 'main');
     }
 
     if (subjects.elective?.length > 0) {
+      console.log('Processing elective subjects');
       await createEnrollmentDocs(subjects.elective, 'elective');
     }
 
+    console.log('Successfully completed createEnrollments');
     return enrollments;
   } catch (error) {
-    console.error('Error creating enrollments:', error);
+    console.error('Error in createEnrollments:', error);
     throw error;
   }
 };
 
 export const updateEnrollments = async (studentId, subjects, academicDetails, req) => {
   try {
-    // First, mark all existing enrollments as inactive
-    await SubjectEnrollment.updateMany(
-      { student_id: studentId },
-      {
-        is_deleted: true,
-        is_disabled: true,
-        deletion_date: new Date(),
-        metadata: updateDocumentMetadata(req)
-      }
-    );
+    console.log('Starting updateEnrollments with:', {
+      studentId,
+      subjects,
+      academicDetails
+    });
 
-    // Then create or reactivate enrollments for current subjects
+    // Get existing enrollments for the student
+    const existingEnrollments = await SubjectEnrollment.find({
+      student_id: studentId,
+      year_id: academicDetails.year_id,
+      is_deleted: false
+    });
+
     const updateEnrollmentDocs = async (subjectsList, type) => {
-      for (const subject of subjectsList) {
-        // Find any existing enrollment
-        const existing = await SubjectEnrollment.findOne({
-          student_id: studentId,
-          subject_id: subject.subject_id
-        });
+      console.log(`Processing ${type} subjects:`, subjectsList);
 
-        if (existing) {
-          // If enrollment exists, reactivate it
-          await SubjectEnrollment.findByIdAndUpdate(existing._id, {
-            ...academicDetails,
-            subject_name: subject.subject_name,
-            is_deleted: false,
-            is_disabled: false,
-            deletion_date: null,
-            metadata: updateDocumentMetadata(req, existing.metadata)
-          });
-        } else {
-          // Create new enrollment
-          const enrollmentData = {
-            student_id: studentId,
-            subject_id: subject.subject_id,
-            subject_name: subject.subject_name,
-            subject_type: type,
-            compulsion: type === 'main' ? 'required' : 'optional',
-            category: type === 'main' ? 'theory' : 'practical',
-            metadata: initializeMetadata(req),
-            is_disabled: false,
-            is_deleted: false,
-            ...academicDetails
-          };
-          await SubjectEnrollment.create(enrollmentData);
+      for (const subject of subjectsList) {
+        console.log('Processing subject:', subject);
+
+        // Check if enrollment already exists
+        const existingEnrollment = existingEnrollments.find(e =>
+          e.subject_id.toString() === subject.subject_id
+        );
+
+        // Skip if enrollment already exists
+        if (existingEnrollment) {
+          console.log('Enrollment already exists for subject:', subject.subject_name);
+          continue;
+        }
+
+        // Create new enrollment only if it doesn't exist
+        console.log('Creating new enrollment for subject:', subject);
+        const enrollmentData = {
+          student_id: studentId,
+          subject_id: subject.subject_id,
+          subject_name: subject.subject_name,
+          subject_type: type,
+          compulsion: type === 'main' ? 'required' : 'optional',
+          category: type === 'main' ? 'theory' : 'practical',
+          metadata: initializeMetadata(req),
+          is_disabled: false,
+          is_deleted: false,
+          ...academicDetails
+        };
+
+        console.log('New enrollment data:', enrollmentData);
+
+        try {
+          const newEnrollment = await SubjectEnrollment.create(enrollmentData);
+          console.log('Successfully created new enrollment:', newEnrollment._id);
+        } catch (err) {
+          console.error('Error creating enrollment:', err);
+          throw err;
         }
       }
     };
 
+    // Process new enrollments
     if (subjects.main?.length > 0) {
+      console.log('Processing main subjects');
       await updateEnrollmentDocs(subjects.main, 'main');
     }
     if (subjects.elective?.length > 0) {
+      console.log('Processing elective subjects');
       await updateEnrollmentDocs(subjects.elective, 'elective');
     }
 
+    console.log('Successfully completed updateEnrollments');
   } catch (error) {
-    console.error('Error updating enrollments:', error);
+    console.error('Error in updateEnrollments:', error);
     throw error;
   }
 };
@@ -595,7 +812,7 @@ export const registerStudent = async (req, res) => {
     console.log('Starting student registration with password:', req.body.password);
 
     const { subject_ids } = req.body;
-    if (!subject_ids || !Array.isArray(subject_ids) || subject_ids.length === 0) {
+    if (!subject_ids || !Array.isArray(subject_ids)) {
       return res.status(400).json({
         message: 'At least one subject must be selected'
       });
@@ -735,7 +952,7 @@ export const updateStudentRegistration = async (req, res) => {
       updateData,
       { new: true }
 
-    ).select('-password');
+).select('-password');
 
     res.json(updatedStudent);
   } catch (error) {
@@ -846,7 +1063,11 @@ export const getStudentById = async (req, res) => {
 export const updateStudent = async (req, res) => {
   try {
     const { id } = req.params;
-    const student = await Registers.findById(id);
+    const student = await Registers.findById(id)
+      .populate('branch_id')
+      .populate('year_id')
+      .populate('division_id')
+      .populate('batch_id');
 
     if (!student) {
       return res.status(404).json({ message: 'Student not found' });
@@ -858,7 +1079,6 @@ export const updateStudent = async (req, res) => {
       metadata: updateDocumentMetadata(req, student.metadata)
     };
 
-    // Format smsNumbers
     if (updateData.smsNumbers) {
       if (!Array.isArray(updateData.smsNumbers)) {
         updateData.smsNumbers = [updateData.smsNumbers.toString()];
@@ -867,15 +1087,93 @@ export const updateStudent = async (req, res) => {
       }
     }
 
-    // If no smsNumbers provided but mobileNumber exists, use that
     if ((!updateData.smsNumbers || updateData.smsNumbers.length === 0) && updateData.mobileNumber) {
       updateData.smsNumbers = [updateData.mobileNumber.toString()];
     }
 
-    // Handle password update if provided
     if (updateData.password) {
       const salt = await bcrypt.genSalt(10);
       updateData.password = await bcrypt.hash(updateData.password, salt);
+    }
+
+    if (updateData.subject_ids || updateData.subjects) {
+      const subject_ids = updateData.subject_ids || [];
+      delete updateData.subject_ids;
+
+      const allStudentEnrollments = await SubjectEnrollment.find({
+        student_id: id
+      });
+
+      const activeEnrollments = allStudentEnrollments.filter(e => !e.is_deleted);
+      const deletedEnrollments = allStudentEnrollments.filter(e => e.is_deleted);
+
+      if (subject_ids.length > 0) {
+        const subjectDetails = await Subject.find({ _id: { $in: subject_ids } });
+
+        for (const subject_id of subject_ids) {
+          const subject = subjectDetails.find(s => s._id.toString() === subject_id.toString());
+          if (!subject) continue;
+
+          const existingActiveEnrollment = activeEnrollments.find(e =>
+            e.subject_id.toString() === subject_id.toString() &&
+            e.year_id.toString() === student.year_id._id.toString()
+          );
+
+          if (existingActiveEnrollment) continue;
+
+          const existingDeletedEnrollment = deletedEnrollments.find(e =>
+            e.subject_id.toString() === subject_id.toString() &&
+            e.year_id.toString() === student.year_id._id.toString()
+          );
+
+          if (existingDeletedEnrollment) {
+            await SubjectEnrollment.findByIdAndUpdate(
+              existingDeletedEnrollment._id,
+              {
+                is_deleted: false,
+                is_disabled: false,
+                metadata: updateDocumentMetadata(req, existingDeletedEnrollment.metadata)
+              }
+            );
+            console.log(`Reactivated deleted enrollment for subject_id: ${subject_id}`);
+          } else {
+            // Create a new enrollment
+            const newEnrollment = {
+              student_id: id,
+              subject_id: subject_id,
+              subject_name: subject.name,
+              subject_type: subject.type,
+              compulsion: subject.type === 'main' ? 'required' : 'optional',
+              category: subject.type === 'main' ? 'theory' : 'practical',
+              branch_id: student.branch_id._id,
+              year_id: student.year_id._id,
+              division_id: student.division_id._id,
+              batch_id: student.batch_id?._id,
+              metadata: initializeMetadata(req),
+              is_disabled: false,
+              is_deleted: false
+            };
+
+            await SubjectEnrollment.create(newEnrollment);
+            console.log(`Created new enrollment for subject_id: ${subject_id}`);
+          }
+        }
+
+        // Mark enrollments as deleted if they're not in the new subject list
+        await SubjectEnrollment.updateMany(
+          {
+            student_id: id,
+            subject_id: { $nin: subject_ids },
+            is_deleted: false
+          },
+          {
+            is_deleted: true,
+            is_disabled: true,
+            deletion_date: new Date(),
+            metadata: updateDocumentMetadata(req)
+          }
+        );
+      }
     }
 
     const updatedStudent = await Registers.findByIdAndUpdate(
@@ -1275,7 +1573,6 @@ export const handleStudentImport = async (req, res) => {
       }
     }
 
-    // Process valid records in batches
     const savedStudents = [];
     const savedEnrollments = [];
 
@@ -1419,12 +1716,12 @@ export const searchStudents = async (req, res) => {
 
     const students = await Registers
       .find(query)
-      .select(selectFields)
+      // .select(selectFields)
       .populate('branch_id', 'name')
       .populate('year_id', 'name')
       .populate('division_id', 'name')
       .populate('batch_id', 'name')
-.populate({
+      .populate({
         path: 'mentor_id',
         select: 'firstName surName fullName name designation_id',
         populate: {
@@ -1434,7 +1731,7 @@ export const searchStudents = async (req, res) => {
       })
       .populate('designation_id', 'name')
       .select('-password')
-.populate({
+      .populate({
         path: 'mentor_id',
         select: 'firstName surName fullName name designation_id',
         populate: {
@@ -1444,7 +1741,7 @@ export const searchStudents = async (req, res) => {
       })
       .populate('designation_id', 'name')
       .select('-password')
-.populate({
+      .populate({
         path: 'mentor_id',
         select: 'firstName surName fullName name designation_id',
         populate: {
@@ -1459,7 +1756,7 @@ export const searchStudents = async (req, res) => {
       .sort({ firstName: 1, surName: 1 });
 
     console.log(`Found ${students.length} students matching criteria`);
-    
+
     const enrichedStudents = await Promise.all(students.map(async (student) => {
       const enrollments = await SubjectEnrollment.find({
         student_id: student._id,
@@ -1585,14 +1882,20 @@ export const updateStudentNumbers = async (req, res) => {
       .populate('branch_id', 'name')
       .populate('year_id', 'name')
       .populate('division_id', 'name')
-      .populate('batch_id', 'name');
+      .populate('batch_id', 'name')
+      .populate({
+        path: 'mentor_id',
+        select: 'name designation_id',
+        populate: { path: 'designation_id', select: 'name' }
+      })
+      .populate('designation_id', 'name')
+      .select('-password');
 
     return res.json({
       message: 'Student numbers updated successfully',
       student: updatedStudent,
       changedFields
     });
-
   } catch (error) {
     console.error('Error updating student numbers:', error);
     res.status(500).json({
@@ -1602,6 +1905,7 @@ export const updateStudentNumbers = async (req, res) => {
   }
 };
 
+// Fix the export to make it available for import in routes file
 export const searchRegisters = async (req, res) => {
   try {
     const { query, role } = req.query;
@@ -1610,11 +1914,11 @@ export const searchRegisters = async (req, res) => {
     let filter = { is_deleted: false };
 
     if (role) {
-      const designation = await Designation.findOne({ 
+      const designation = await Designation.findOne({
         name: role.charAt(0).toUpperCase() + role.slice(1),
-        is_deleted: false 
+        is_deleted: false
       });
-      
+
       if (designation) {
         filter.designation_id = designation._id;
       }
@@ -1629,17 +1933,129 @@ export const searchRegisters = async (req, res) => {
 
     console.log('Final MongoDB filter:', filter);
 
-    const registers = await Register.find(filter)
+    const registers = await Registers.find(filter)
       .select('_id fullName')
       .limit(10);
 
     console.log(`Found ${registers.length} matching records`);
     res.json({ students: registers });
-
   } catch (error) {
     console.error('Error in searchRegisters:', error);
     res.status(500).json({
       message: 'Error searching registers',
+      error: error.message
+    });
+  }
+};
+
+export const getStudentSubjects = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Verify the student exists
+    const student = await Registers.findById(id)
+      .populate('subject_ids', 'name type');
+
+    if (!student) {
+      return res.status(404).json({ message: 'Student not found' });
+    }
+
+    // First check existing enrollments
+    const enrollments = await SubjectEnrollment.find({
+      student_id: id,
+      is_deleted: false
+    }).populate('subject_id', 'name type');
+
+    // If no enrollments found, create them from the subject_ids if available
+    if (enrollments.length === 0 && student.subject_ids && student.subject_ids.length > 0) {
+      console.log(`Creating enrollments for student ${id} from subject_ids`);
+
+      // Get academic details
+      const academicDetails = {
+        branch_id: student.branch_id,
+        year_id: student.year_id,
+        division_id: student.division_id,
+        batch_id: student.batch_id
+      };
+
+      // Create the enrollments from subject_ids
+      const enrollmentDocs = student.subject_ids.map(subject => ({
+        student_id: student._id,
+        subject_id: subject._id,
+        subject_name: subject.name || 'Unknown Subject',
+        subject_type: subject.type || 'main',
+        compulsion: subject.type === 'elective' ? 'optional' : 'required',
+        category: subject.type === 'elective' ? 'practical' : 'theory',
+        ...academicDetails,
+        metadata: initializeMetadata(req),
+        is_disabled: false,
+        is_deleted: false
+      }));
+
+      if (enrollmentDocs.length > 0) {
+        await SubjectEnrollment.insertMany(enrollmentDocs);
+        console.log(`Created ${enrollmentDocs.length} enrollments for student ${id}`);
+      }
+
+      // Re-fetch enrollments after creation
+      const newEnrollments = await SubjectEnrollment.find({
+        student_id: id,
+        is_deleted: false
+      }).populate('subject_id', 'name type');
+
+      if (newEnrollments.length > 0) {
+        enrollments.push(...newEnrollments);
+      }
+    }
+
+    // Categorize subjects from enrollments
+    const mainSubjects = enrollments
+      .filter(e => e.subject_type === 'main')
+      .map(e => ({
+        subject_id: e.subject_id._id,
+        subject_name: e.subject_id.name
+      }));
+
+    const electiveSubjects = enrollments
+      .filter(e => e.subject_type === 'elective')
+      .map(e => ({
+        subject_id: e.subject_id._id,
+        subject_name: e.subject_id.name
+      }));
+
+    // If no enrollments and no way to create them, fall back to just showing the subject_ids list
+    if (enrollments.length === 0 && student.subject_ids && student.subject_ids.length > 0) {
+      console.log(`Using subject_ids directly for student ${id}`);
+      const subjects = student.subject_ids.map(subject => ({
+        subject_id: subject._id,
+        subject_name: subject.name || 'Unknown Subject'
+      }));
+
+      // Assume all are main subjects if type not available
+      return res.json({
+        studentId: id,
+        studentName: student.fullName,
+        subjects: {
+          main: subjects,
+          elective: []
+        },
+        fromSubjectIds: true
+      });
+    }
+
+    return res.json({
+      studentId: id,
+      studentName: student.fullName,
+      subjects: {
+        main: mainSubjects,
+        elective: electiveSubjects
+      },
+      fromEnrollments: enrollments.length > 0
+    });
+  } catch (error) {
+    console.error('Error fetching student subjects:', error);
+    res.status(500).json({
+      message: 'Error fetching student subjects',
       error: error.message
     });
   }

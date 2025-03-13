@@ -186,6 +186,7 @@ export const getHallTicketData = async (req, res) => {
       });
     }
 
+    // Get students first
     const students = await Register.find({
       branch_id,
       year_id,
@@ -196,6 +197,27 @@ export const getHallTicketData = async (req, res) => {
     .select('firstName surName fullName rollNumber universityRollNumber')
     .lean();
 
+    // Get subject enrollments for all students
+    const studentIds = students.map(s => s._id);
+    const enrollments = await SubjectEnrollment.find({
+      student_id: { $in: studentIds },
+      branch_id,
+      year_id,
+      is_deleted: false
+    })
+    .select('student_id subject_id')
+    .lean();
+
+    // Create enrollment map for quick lookup
+    const studentEnrollmentMap = {};
+    enrollments.forEach(enrollment => {
+      if (!studentEnrollmentMap[enrollment.student_id]) {
+        studentEnrollmentMap[enrollment.student_id] = new Set();
+      }
+      studentEnrollmentMap[enrollment.student_id].add(enrollment.subject_id.toString());
+    });
+
+    // Get full timetable
     const timetable = await ExamTimeTable.find({
       examCategory,
       is_deleted: false
@@ -204,9 +226,22 @@ export const getHallTicketData = async (req, res) => {
     .sort({ date: 1 })
     .lean();
 
+    // Map each student's data with their enrolled subjects from timetable
+    const studentsWithSubjects = students.map(student => {
+      const enrolledSubjectIds = studentEnrollmentMap[student._id] || new Set();
+      const studentTimetable = timetable.filter(exam => 
+        enrolledSubjectIds.has(exam.subject._id.toString())
+      );
+
+      return {
+        ...student,
+        timetable: studentTimetable
+      };
+    });
+
     res.status(200).json({
-      students,
-      timetable
+      students: studentsWithSubjects,
+      timetable // Keeping full timetable for reference if needed
     });
 
   } catch (error) {

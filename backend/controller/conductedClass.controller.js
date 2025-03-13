@@ -203,8 +203,8 @@ export const updateConductedClass = async (req, res) => {
             return res.status(404).json({ message: 'Conducted class not found' });
         }
 
-        // Get all enrolled students first
-        const allEnrolledStudentIds = await SubjectEnrollment.distinct('student_id', {
+        // Get current enrollment count
+        const enrolledStudents = await SubjectEnrollment.countDocuments({
             branch_id: conductedClass.branch_id,
             year_id: conductedClass.year_id,
             division_id: conductedClass.division_id,
@@ -213,13 +213,14 @@ export const updateConductedClass = async (req, res) => {
             is_deleted: false
         });
 
-        // Update the present count
+        // Update the present count and maxStudents
         const presentCount = presentStudentIds.length;
-        const presentPercentage = (presentCount / conductedClass.maxStudents) * 100;
+        const presentPercentage = (presentCount / enrolledStudents) * 100;
 
         const updateData = {
             presentCount,
             presentPercentage,
+            maxStudents: enrolledStudents, // Update maxStudents to current enrollment
             proctorNotes,
             metadata: {
                 ...conductedClass.metadata,
@@ -229,6 +230,16 @@ export const updateConductedClass = async (req, res) => {
 
         // Update the conducted class
         await ConductedClass.findByIdAndUpdate(id, updateData);
+
+        // Get all enrolled students first
+        const allEnrolledStudentIds = await SubjectEnrollment.distinct('student_id', {
+            branch_id: conductedClass.branch_id,
+            year_id: conductedClass.year_id,
+            division_id: conductedClass.division_id,
+            subject_id: conductedClass.subject_id,
+            ...(conductedClass.batch_id ? { batch_id: conductedClass.batch_id } : {}),
+            is_deleted: false
+        });
 
         // Handle absent records
         const absentStudentIds = allEnrolledStudentIds.filter(

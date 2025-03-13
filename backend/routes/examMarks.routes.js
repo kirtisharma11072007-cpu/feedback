@@ -8,22 +8,28 @@ import {
   deleteMarks,
   getSubjectsWithFaculty,
   getMarksBySubject,
-  getConsolidatedMarks
+  getConsolidatedMarks,
+  getSupplementaryMarks,
+  registerSupplementary,
+  getSupplementarySubjectsAndStudents,
+  getSubjectMarksForDisplay
 } from '../controller/exammarks.controller.js';
 
 const router = express.Router();
-// Routes that only admin can access
+
 router.delete('/:id', [authenticate, adminOnly], deleteMarks);
 
-// Routes that both faculty and admin can access
 router.post('/', [authenticate, facultyAndAdmin], createMarks);
 router.put('/', [authenticate, facultyAndAdmin], updateMarks);
 router.get('/subjects', [authenticate, facultyAndAdmin], getSubjectsWithFaculty);
+router.get('/subject', [authenticate, facultyAndAdmin], getMarksBySubject);
+router.get('/supplementary/data',authenticate, getSupplementarySubjectsAndStudents);
 
-// Routes accessible by all authenticated users (admin, faculty, students)
 router.get('/', authenticate, getMarks);
 router.get('/consolidated', authenticate, getConsolidatedMarks);
-router.get('/subject', authenticate, getMarksBySubject);
-router.get('/:id', authenticate, getMarkById)
+router.get('/supplementary', authenticate, getSupplementaryMarks);
+router.get('/subject/display', [authenticate, facultyAndAdmin], getSubjectMarksForDisplay);
+router.post('/supplementary/register', authenticate, registerSupplementary);
+router.get('/:id', authenticate, getMarkById);
 
 export default router;

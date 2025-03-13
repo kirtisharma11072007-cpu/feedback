@@ -2,8 +2,7 @@ import mongoose from 'mongoose';
 
 const actionMetadataSchema = new mongoose.Schema({
   user_id: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Admin',
+    type: mongoose.Schema.Types.Mixed, // Changed from ObjectId to Mixed to handle 'anonymous' string
     required: true
   },
   ip: {
@@ -48,7 +47,7 @@ const metadataSchema = new mongoose.Schema({
 });
 
 actionMetadataSchema.methods.validateMetadata = function () {
-  if (!this.user_id || !this.ip || !this.browser_name) {
+  if (!this.ip || !this.browser_name) {
     throw new Error('Invalid metadata: missing required fields');
   }
 };

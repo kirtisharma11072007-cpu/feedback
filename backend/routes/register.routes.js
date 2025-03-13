@@ -26,12 +26,12 @@ import {
   updateStudentNumbers,
   searchStudents,
   getRegisters,
-  searchRegisters
+  searchRegisters,
+  assignDefaultSubjects
 } from "../controller/register.controller.js";
 
 const router = express.Router();
 
-// Multer configuration
 const storage = multer.memoryStorage();
 const upload = multer({
   storage: storage,
@@ -48,18 +48,18 @@ const upload = multer({
   }
 });
 
+router.post("/anonymous-student", createRegister);
 router.post("/login", login);
 router.post("/change-password", authenticate, changePassword);
 router.get("/auth/me", authenticate, getCurrentUser);
 
-router.post("/faculty", authenticate, adminOnly, createFaculty);
+router.post("/faculty", authenticate, createFaculty);
 router.get("/faculty", authenticate, getAllFaculty);
 router.get("/faculty/:id", authenticate, facultyAndAdmin, getFacultyById);
 router.put("/faculty/:id", authenticate, adminOnly, updateFaculty);
 router.delete("/faculty/:id", authenticate, adminOnly, deleteFaculty);
 router.get("/faculty/by-designation", authenticate, facultyAndAdmin, getFacultyByDesignation);
 
-// Existing student routes - keeping as is
 router.get("/students", authenticate, getAllStudents);
 router.get("/students/:id", authenticate, getStudentById);
 router.put("/students/:id", authenticate, validateStudentRegistration, updateStudent);
@@ -170,7 +170,142 @@ router.get('/students/:id/enrollments', authenticate, async (req, res) => {
   }
 });
 
+router.post('/students/:studentId/default-subjects', authenticate, assignDefaultSubjects);
+
 router.get('/registers', authenticate, getRegisters);
 router.get('/registers/search', authenticate, searchRegisters);
+
+router.get('/students/:id/subjects', authenticate, async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const student = await Registers.findById(id);
+    if (!student) {
+      return res.status(404).json({ message: 'Student not found' });
+    }
+
+    // First check existing enrollments
+    const enrollments = await SubjectEnrollment.find({
+      student_id: id,
+      is_deleted: false
+    }).populate('subject_id', 'name type');
+
+    // Categorize subjects from enrollments
+    const mainSubjects = enrollments
+      .filter(e => e.subject_type === 'main')
+      .map(e => ({
+        subject_id: e.subject_id._id,
+        subject_name: e.subject_id.name
+      }));
+
+    const electiveSubjects = enrollments
+      .filter(e => e.subject_type === 'elective')
+      .map(e => ({
+        subject_id: e.subject_id._id,
+        subject_name: e.subject_id.name
+      }));
+
+    return res.json({
+      studentId: id,
+      studentName: student.fullName || `${student.firstName} ${student.surName}`.trim(),
+      subjects: {
+        main: mainSubjects,
+        elective: electiveSubjects
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching student subjects:', error);
+    res.status(500).json({
+      message: 'Error fetching student subjects',
+      error: error.message
+    });
+  }
+});
+
+router.get('/student/subjects', authenticate, async (req, res) => {
+  try {
+    console.log('Getting student details for:', req.admin.adminId);
+    
+    const student = await Registers.findById(req.admin.adminId)
+      .populate('branch_id', 'name')
+      .populate('year_id', 'name') 
+      .populate('division_id', 'name')
+      .populate('batch_id', 'name');
+
+    if (!student) {
+      console.log('Student not found:', req.admin.adminId);
+      return res.status(404).json({ 
+        message: 'Student not found',
+        adminId: req.admin.adminId 
+      });
+    }
+
+    console.log('Found student:', {
+      id: student._id,
+      name: student.firstName,
+      branch: student.branch_id?.name
+    });
+
+    const enrollments = await SubjectEnrollment.find({
+      student_id: student._id,
+      is_deleted: false
+    }).populate('subject_id', 'name');
+
+    console.log('Found enrollments:', enrollments.length);
+
+    if (!student.branch_id || !student.year_id || !student.division_id) {
+      return res.status(400).json({
+        message: 'Incomplete student profile',
+        missing: {
+          branch: !student.branch_id,
+          year: !student.year_id,
+          division: !student.division_id
+        }
+      });
+    }
+
+    const mainSubjects = enrollments
+      .filter(e => e.subject_type === 'main')
+      .map(e => ({
+        subject_id: e.subject_id._id,
+        subject_name: e.subject_id.name
+      }));
+
+    const electiveSubjects = enrollments
+      .filter(e => e.subject_type === 'elective')
+      .map(e => ({
+        subject_id: e.subject_id._id,
+        subject_name: e.subject_id.name
+      }));
+
+    const response = {
+      _id: student._id,
+      name: `${student.firstName} ${student.surName}`.trim(),
+      rollNo: student.rollNumber,
+      branch: student.branch_id._id,
+      branchName: student.branch_id.name, 
+      year: student.year_id._id,
+      yearName: student.year_id.name,
+      division: student.division_id._id,
+      divisionName: student.division_id.name,
+      batch: student.batch_id?._id,
+      batchName: student.batch_id?.name,
+      subjects: {
+        main: mainSubjects,
+        elective: electiveSubjects
+      }
+    };
+
+    console.log('Sending response:', response);
+    res.json(response);
+  } catch (error) {
+    console.error('Error in /student/subjects:', error);
+    res.status(500).json({ 
+      message: 'Error fetching student details',
+      error: error.message,
+      stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
+    });
+  }
+});
 
 export default router;

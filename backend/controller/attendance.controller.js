@@ -75,8 +75,8 @@ export const getAllocationsBySearchCriteria = async (req, res) => {
         const processedAllocations = allocations.map(allocation => {
             const doc = allocation.toObject();
             if (doc.register_ids) {
-                doc.faculty_name = doc.register_ids.fullName || 
-                    `${doc.register_ids.firstName} ${doc.register_ids.surName}` || 
+                doc.faculty_name = doc.register_ids.fullName ||
+                    `${doc.register_ids.firstName} ${doc.register_ids.surName}` ||
                     doc.register_ids.email;
             }
             return doc;
@@ -131,18 +131,39 @@ export const generateSingleReport = async (req, res) => {
 
         // If user is student, only allow their own data
         if (role === 'student') {
-            return res.status(403).json({ 
-                message: 'Students can only view their own attendance report' 
+            return res.status(403).json({
+                message: 'Students can only view their own attendance report'
             });
         }
 
-        // First get enrollments to know which subjects to show
-        const enrollments = await SubjectEnrollment.find({
+        // Get all students in the class
+        const students = await Registers.find({
+            branch_id,
+            year_id,
+            division_id,
+            is_deleted: false
+        })
+        .sort({ rollNumber: 1 })
+        .select('rollNumber firstName surName fullName')
+        .lean();
+
+        // Get enrollments for all students
+        const studentEnrollments = await SubjectEnrollment.find({
             branch_id: new mongoose.Types.ObjectId(branch_id),
             year_id: new mongoose.Types.ObjectId(year_id),
             division_id: new mongoose.Types.ObjectId(division_id),
+            student_id: { $in: students.map(s => s._id) },
             is_deleted: false
         }).populate('subject_id').lean();
+
+        // Create enrollment map for quick lookup
+        const enrollmentMap = {};
+        studentEnrollments.forEach(enrollment => {
+            if (!enrollmentMap[enrollment.student_id]) {
+                enrollmentMap[enrollment.student_id] = new Set();
+            }
+            enrollmentMap[enrollment.student_id].add(enrollment.subject_id._id.toString());
+        });
 
         // For faculty, only show their allocations
         let facultyCondition = {};
@@ -151,7 +172,6 @@ export const generateSingleReport = async (req, res) => {
                 faculty_id: new mongoose.Types.ObjectId(adminId)
             };
 
-            // Filter enrollments to only show subjects taught by this faculty
             const facultySubjects = await ConductedClass.distinct('subject_id', {
                 ...facultyCondition,
                 branch_id: new mongoose.Types.ObjectId(branch_id),
@@ -161,17 +181,17 @@ export const generateSingleReport = async (req, res) => {
             });
 
             // Filter enrollments to only include faculty's subjects
-            const filteredEnrollments = enrollments.filter(enrollment => 
-                facultySubjects.some(subjectId => 
+            const filteredEnrollments = studentEnrollments.filter(enrollment =>
+                facultySubjects.some(subjectId =>
                     subjectId.toString() === enrollment.subject_id._id.toString()
                 )
             );
-            
-            enrollments.length = 0;
-            enrollments.push(...filteredEnrollments);
+
+            studentEnrollments.length = 0;
+            studentEnrollments.push(...filteredEnrollments);
         }
 
-        const enrolledSubjectIds = [...new Set(enrollments.map(e => 
+        const enrolledSubjectIds = [...new Set(studentEnrollments.map(e =>
             e.subject_id._id.toString()
         ))];
 
@@ -188,6 +208,7 @@ export const generateSingleReport = async (req, res) => {
             B: subjects.filter(s => s.part && s.part.toUpperCase() === 'B')
         };
 
+        // Update conductedClasses aggregation to separate theory and practical classes
         const conductedClasses = await ConductedClass.aggregate([
             {
                 $match: {
@@ -205,27 +226,38 @@ export const generateSingleReport = async (req, res) => {
             },
             {
                 $group: {
-                    _id: '$subject_id',
+                    _id: {
+                        subject_id: '$subject_id',
+                        category: '$category'
+                    },
                     totalClasses: { $sum: 1 }
                 }
             }
         ]);
 
-        const students = await Registers.find({
-            branch_id,
-            year_id,
-            division_id,
-            is_deleted: false
-        })
-        .sort({ rollNumber: 1 })
-        .select('rollNumber firstName surName fullName')
-        .lean();
+        const classCountsBySubject = {};
+        conductedClasses.forEach(cc => {
+            const subjectId = cc._id.subject_id.toString();
+            if (!classCountsBySubject[subjectId]) {
+                classCountsBySubject[subjectId] = {
+                    theory: 0,
+                    practical: 0,
+                    total: 0
+                };
+            }
+            if (cc._id.category === 'Theory') {
+                classCountsBySubject[subjectId].theory = cc.totalClasses;
+            } else if (cc._id.category === 'Practical') {
+                classCountsBySubject[subjectId].practical = cc.totalClasses;
+            }
+            classCountsBySubject[subjectId].total += cc.totalClasses;
+        });
 
         // Get absences
         const absences = await Absent.find({
-            date: { 
-                $gte: new Date(startDate), 
-                $lte: new Date(endDate) 
+            date: {
+                $gte: new Date(startDate),
+                $lte: new Date(endDate)
             },
             branch_id,
             year_id,
@@ -236,40 +268,73 @@ export const generateSingleReport = async (req, res) => {
 
         const attendanceData = students.map(student => {
             const subjectAttendance = {};
-            
-            subjects.forEach(subject => {
-                const totalClasses = conductedClasses.find(cc => 
-                    cc._id.toString() === subject._id.toString()
-                )?.totalClasses || 0;
+            let totalPercentageSum = 0;
+            let subjectCount = 0;
 
-                const totalAbsences = absences.filter(abs =>
+            subjects.forEach(subject => {
+                // Skip if student is not enrolled in this subject
+                if (!enrollmentMap[student._id] || !enrollmentMap[student._id].has(subject._id.toString())) {
+                    return;
+                }
+
+                const totalTheoryClasses = classCountsBySubject[subject._id.toString()]?.theory || 0;
+                const totalPracticalClasses = classCountsBySubject[subject._id.toString()]?.practical || 0;
+                const totalClasses = totalTheoryClasses + totalPracticalClasses;
+
+                const theoryAbsences = absences.filter(abs =>
                     abs.student_id.toString() === student._id.toString() &&
-                    abs.subject_id.toString() === subject._id.toString()
+                    abs.subject_id.toString() === subject._id.toString() &&
+                    abs.category === 'Theory'
                 ).length;
 
-                const present = totalClasses - totalAbsences;
+                const practicalAbsences = absences.filter(abs =>
+                    abs.student_id.toString() === student._id.toString() &&
+                    abs.subject_id.toString() === subject._id.toString() &&
+                    abs.category === 'Practical'
+                ).length;
+
+                const theoryPresent = totalTheoryClasses - theoryAbsences;
+                const practicalPresent = totalPracticalClasses - practicalAbsences;
+                const totalPresent = theoryPresent + practicalPresent;
+
                 const percentage = totalClasses === 0 ? 0 :
-                    Math.round((present / totalClasses) * 100);
+                    Math.round((totalPresent / totalClasses) * 100);
+
+                if (totalClasses > 0) {
+                    totalPercentageSum += percentage;
+                    subjectCount++;
+                }
 
                 subjectAttendance[subject.name] = {
-                    present,
-                    total: totalClasses,
-                    percentage
+                    theory: {
+                        present: theoryPresent,
+                        total: totalTheoryClasses
+                    },
+                    practical: {
+                        present: practicalPresent,
+                        total: totalPracticalClasses
+                    },
+                    total: {
+                        present: totalPresent,
+                        total: totalClasses,
+                        percentage
+                    }
                 };
             });
+
+            const overallPercentage = subjectCount > 0 ? Math.round(totalPercentageSum / subjectCount) : 0;
 
             return {
                 rollNumber: student.rollNumber,
                 fullName: student.fullName || `${student.firstName} ${student.surName}`,
-                subjects: subjectAttendance
+                subjects: subjectAttendance,
+                overallPercentage
             };
         });
 
         res.json({
             subjects: groupedSubjects,
-            totalClasses: Object.fromEntries(
-                conductedClasses.map(cc => [cc._id, cc.totalClasses])
-            ),
+            totalClasses: classCountsBySubject,
             students: attendanceData
         });
 
@@ -288,12 +353,10 @@ export const getStudentAttendanceReport = async (req, res) => {
         let { student_id } = req.query;
         const { role, adminId } = req.admin;
 
-        // Force student to only view their own data
         if (role === 'student') {
             student_id = adminId;
         }
 
-        // Verify student belongs to specified class
         const student = await Registers.findOne({
             _id: student_id,
             branch_id,
@@ -303,8 +366,8 @@ export const getStudentAttendanceReport = async (req, res) => {
         });
 
         if (!student) {
-            return res.status(404).json({ 
-                message: 'Student not found or does not belong to specified class' 
+            return res.status(404).json({
+                message: 'Student not found or does not belong to specified class'
             });
         }
 
@@ -344,7 +407,6 @@ export const getStudentAttendanceReport = async (req, res) => {
         subjects.A.sort((a, b) => a.subject_code.localeCompare(b.subject_code));
         subjects.B.sort((a, b) => a.subject_code.localeCompare(b.subject_code));
 
-        // Get total conducted classes for each subject
         const conductedClasses = await ConductedClass.aggregate([
             {
                 $match: {
@@ -363,7 +425,10 @@ export const getStudentAttendanceReport = async (req, res) => {
             },
             {
                 $group: {
-                    _id: '$subject_id',
+                    _id: {
+                        subject_id: '$subject_id',
+                        category: '$category'
+                    },
                     totalClasses: { $sum: 1 }
                 }
             }
@@ -395,35 +460,66 @@ export const getStudentAttendanceReport = async (req, res) => {
         }
 
         const studentSubjects = {};
+        let totalPercentageSum = 0;
+        let subjectCount = 0;
         Array.from(subjectMap.values()).forEach(subject => {
-            const totalClasses = conductedClasses.find(cc =>
-                cc._id.toString() === subject._id.toString()
+            const theoryClasses = conductedClasses.find(cc =>
+                cc._id.subject_id.toString() === subject._id.toString() &&
+                cc._id.category === 'Theory'
             )?.totalClasses || 0;
 
-            const totalAbsences = absences.filter(abs =>
-                abs.subject_id.toString() === subject._id.toString()
+            const practicalClasses = conductedClasses.find(cc =>
+                cc._id.subject_id.toString() === subject._id.toString() &&
+                cc._id.category === 'Practical'
+            )?.totalClasses || 0;
+
+            const totalClasses = theoryClasses + practicalClasses;
+
+            const theoryAbsences = absences.filter(abs =>
+                abs.subject_id.toString() === subject._id.toString() &&
+                abs.category === 'Theory'
             ).length;
 
-            const present = totalClasses - totalAbsences;
-            const percentage = totalClasses === 0 ? 0 :
-                Math.round((present / totalClasses) * 100);
+            const practicalAbsences = absences.filter(abs =>
+                abs.subject_id.toString() === subject._id.toString() &&
+                abs.category === 'Practical'
+            ).length;
+
+            const theoryPresent = theoryClasses - theoryAbsences;
+            const practicalPresent = practicalClasses - practicalAbsences;
+            const totalPresent = theoryPresent + practicalPresent;
+
+            const theoryPercentage = theoryClasses === 0 ? 0 :
+                Math.round((theoryPresent / theoryClasses) * 100);
+            const practicalPercentage = practicalClasses === 0 ? 0 :
+                Math.round((practicalPresent / practicalClasses) * 100);
+            const totalPercentage = totalClasses === 0 ? 0 :
+                Math.round((totalPresent / totalClasses) * 100);
+
+            if (totalClasses > 0) {
+                totalPercentageSum += totalPercentage;
+                subjectCount++;
+            }
 
             studentSubjects[subject.name] = {
-                present,
                 total: totalClasses,
-                percentage
+                present: totalPresent,
+                percentage: totalPercentage
             };
         });
+
+        const overallPercentage = subjectCount > 0 ? Math.round(totalPercentageSum / subjectCount) : 0;
 
         const response = {
             subjects,
             totalClasses: Object.fromEntries(
-                conductedClasses.map(cc => [cc._id, cc.totalClasses])
+                conductedClasses.map(cc => [cc._id.subject_id, cc.totalClasses])
             ),
             students: [{
                 rollNumber: studentDetails.rollNumber,
                 fullName: studentDetails.fullName || `${studentDetails.firstName} ${studentDetails.surName}`,
-                subjects: studentSubjects
+                subjects: studentSubjects,
+                overallPercentage
             }]
         };
 
@@ -445,17 +541,17 @@ export const getStudentProfile = async (req, res) => {
             is_deleted: false,
             is_disabled: false
         })
-        .populate('branch_id', 'name')
-        .populate('year_id', 'name')
-        .populate('division_id', 'name')
-        .populate('batch_id', 'name')
-        .populate({
-            path: 'mentor_id',
-            select: 'name designation_id',
-            populate: { path: 'designation_id', select: 'name' }
-        })
-        .populate('designation_id', 'name')
-        .select('-password');
+            .populate('branch_id', 'name')
+            .populate('year_id', 'name')
+            .populate('division_id', 'name')
+            .populate('batch_id', 'name')
+            .populate({
+                path: 'mentor_id',
+                select: 'name designation_id',
+                populate: { path: 'designation_id', select: 'name' }
+            })
+            .populate('designation_id', 'name')
+            .select('-password');
 
         if (!student) {
             return res.status(404).json({ message: 'Student not found' });
@@ -465,8 +561,8 @@ export const getStudentProfile = async (req, res) => {
             student_id: req.admin.adminId,
             is_deleted: false
         })
-        .populate('subject_id', 'name')
-        .lean();
+            .populate('subject_id', 'name')
+            .lean();
 
         const subjects = {
             main: enrollments
@@ -489,9 +585,9 @@ export const getStudentProfile = async (req, res) => {
         res.json(studentData);
     } catch (error) {
         console.error('Error fetching student profile:', error);
-        res.status(500).json({ 
+        res.status(500).json({
             message: 'Error fetching student details',
-            error: error.message 
+            error: error.message
         });
     }
 };

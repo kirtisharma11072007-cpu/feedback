@@ -4,12 +4,10 @@ import { commonOptionsSchema } from './Metadata.model.js';
 const Schema = mongoose.Schema;
 
 const registerSchema = new Schema({
-  // Common fields for all users
   name: { type: String },
   email: { type: String, required: true, unique: true },
   alternateEmails: {
     type: [String],
-    default: [],
   },
   password: { type: String },
   designation_id: { type: Schema.Types.ObjectId, ref: 'Designation', required: true },
@@ -29,14 +27,12 @@ const registerSchema = new Schema({
   category: { type: String, sparse: true },
   aadharNumber: { type: String, sparse: true },
   panNumber: { type: String, sparse: true },
-  mobileNumber: { type: String, required: true },
+  mobileNumber: { type: String },
   alternateNumbers: {
     type: [String],
-    default: [],
   },
   smsNumbers: {
     type: [String],
-    default: [],
   },
   permanentAddress: { type: String, sparse: true },
   temporaryAddress: { type: String, sparse: true },

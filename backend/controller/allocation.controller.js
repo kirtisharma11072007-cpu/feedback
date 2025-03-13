@@ -124,73 +124,38 @@ export const getAllocations = async (req, res) => {
             return res.status(401).json({ message: 'Authentication required' });
         }
 
-        const { branch_id, year_id, division_id, register_ids, day } = req.query;
+        const { branch_id, year_id, division_id, batch_id, register_ids } = req.query;
         const userRole = req.admin.role?.toLowerCase();
         const userId = req.admin.adminId;
         
         let query = { is_deleted: false };
         
-        // Apply filters based on role
-        if (userRole === 'faculty') {
-            query.register_ids = userId;
-        } else if (userRole === 'student') {
-            try {
-                const student = await Registers.findById(userId)
-                    .populate('branch_id')
-                    .populate('year_id')
-                    .populate('division_id')
-                    .populate('batch_id')
-                    .lean();
-                
-                if (!student) {
-                    return res.status(404).json({ message: 'Student not found' });
-                }
-
-                query = {
-                    ...query,
-                    branch_id: student.branch_id?._id,
-                    year_id: student.year_id?._id,
-                    division_id: student.division_id?._id,
-                };
-
-                if (student.batch_id) {
-                    query.$or = [
-                        { category: 'Theory' },
-                        { 
-                            $and: [
-                                { category: 'Practical' },
-                                { 
-                                    $or: [
-                                        { batch_id: student.batch_id._id },
-                                        { batch_id: { $exists: false } },
-                                        { batch_id: null }
-                                    ]
-                                }
-                            ]
-                        }
-                    ];
-                }
-
-                if (!query.branch_id || !query.year_id || !query.division_id) {
-                    console.warn('Student missing required academic details:', userId);
-                    return res.status(200).json([]); 
-                }
-            } catch (error) {
-                console.error('Error finding student:', error);
-                return res.status(500).json({ 
-                    message: 'Error fetching student details',
-                    error: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
-                });
+        if (userRole === 'student') {
+            if (!branch_id || !year_id || !division_id) {
+                return res.status(400).json({ message: 'Missing academic details' });
             }
+
+            query.branch_id = new mongoose.Types.ObjectId(branch_id);
+            query.year_id = new mongoose.Types.ObjectId(year_id);
+            query.division_id = new mongoose.Types.ObjectId(division_id);
+
+            if (batch_id) {
+                query.$or = [
+                    { category: 'Theory' },
+                    { 
+                        $and: [
+                            { category: 'Practical' },
+                            { batch_id: new mongoose.Types.ObjectId(batch_id) }
+                        ]
+                    }
+                ];
+            }
+        } else if (userRole === 'faculty' && register_ids) {
+            // Add faculty-specific query
+            query.register_ids = new mongoose.Types.ObjectId(register_ids);
         }
-        
-        if (userRole === 'admin') {
-            if (branch_id) query.branch_id = new mongoose.Types.ObjectId(branch_id);
-            if (year_id) query.year_id = new mongoose.Types.ObjectId(year_id);
-            if (division_id) query.division_id = new mongoose.Types.ObjectId(division_id);
-            if (register_ids) query.register_ids = new mongoose.Types.ObjectId(register_ids);
-            if (day) query.day = day;
-        }
+
+        console.log('Query:', JSON.stringify(query, null, 2));
 
         const allocations = await Allocation.find(query)
             .populate('branch_id', 'name')
@@ -201,26 +166,18 @@ export const getAllocations = async (req, res) => {
             .populate('year_id', 'name')
             .lean();
 
-        // Process faculty names consistently
-        const processedAllocations = allocations.map(allocation => {
-            const faculty = allocation.register_ids;
-            let facultyName = '-';
-            
-            if (faculty) {
-                if (faculty.fullName) {
-                    facultyName = faculty.fullName;
-                } else if (faculty.firstName || faculty.surName) {
-                    facultyName = `${faculty.firstName || ''} ${faculty.surName || ''}`.trim();
-                } else if (faculty.name) {
-                    facultyName = faculty.name;
-                }
-            }
+        console.log('Found allocations:', allocations.length);
 
-            return {
-                ...allocation,
-                register_ids: { ...faculty, displayName: facultyName }
-            };
-        });
+        const processedAllocations = allocations.map(allocation => ({
+            ...allocation,
+            register_ids: {
+                ...allocation.register_ids,
+                displayName: allocation.register_ids?.fullName || 
+                           allocation.register_ids?.name ||
+                           `${allocation.register_ids?.firstName || ''} ${allocation.register_ids?.surName || ''}`.trim() || 
+                           'Unknown Faculty'
+            }
+        }));
 
         res.status(200).json(processedAllocations);
     } catch (err) {

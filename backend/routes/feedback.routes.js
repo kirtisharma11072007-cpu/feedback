@@ -27,6 +27,7 @@ router.get('/suggestions', getSuggestionsFeedback);
 
 router.post("/", createFeedback);
 
+router.post("/delete", deleteFeedback);
 router.delete("/:id", deleteFeedback);
 
 export default router;

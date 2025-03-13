@@ -1,8 +1,8 @@
 import mongoose from "mongoose";
-
 import Feedback from "../models/Feedback.model.js";
+import Registers from "../models/Registers.model.js";
 import Question from "../models/Question.model.js";
-import { updateDocumentMetadata } from './metadata.controller.js';
+import { initializeMetadata, updateDocumentMetadata } from './metadata.controller.js';
 
 export const getFeedbacks = async (req, res) => {
     try {
@@ -15,35 +15,47 @@ export const getFeedbacks = async (req, res) => {
         };
 
         const feedbacks = await Feedback.find(query)
+            .populate({
+                path: 'student_id',
+                select: 'firstName surName rollNumber universityRollNumber fullName'
+            })
             .populate('branch_id', 'name')
             .populate('year_id', 'name')
             .populate('division_id', 'name')
-            .populate('student_id', 'name rollNo universityRollNo')
-            .populate('feedback.subject_id', 'name')
-            .populate('feedback.teacher_id', 'name')
-            .lean(); // Convert to plain JS objects
+            .populate('batch_id', 'name')
+            .populate({
+                path: 'feedback.subject_id',
+                select: 'name subject_code'
+            })
+            .populate({
+                path: 'feedback.teacher_id',
+                select: 'firstName surName displayName'
+            })
+            .lean();
 
-        // Process feedbacks to handle multiple teachers
         const processedFeedbacks = feedbacks.map(feedback => {
-            const validFeedback = feedback.feedback.map(fb => ({
-                subject_id: fb.subject_id,
-                subject_name: fb.subject_id?.name || 'Unknown Subject',
-                teacher_id: fb.teacher_id,
-                teacher_name: fb.teacher_id?.name || 'Unknown Teacher',
-                ratings: Array.isArray(fb.ratings) ? fb.ratings : [],
-                total_rating: Array.isArray(fb.ratings)
-                    ? fb.ratings.reduce((sum, r) => sum + (r?.rating || 0), 0)
-                    : 0
-            }));
-
             return {
                 _id: feedback._id,
-                student_id: feedback.student_id,
-                branch: feedback.branch_id?.name || 'Unknown Branch',
-                year: feedback.year_id?.name || 'Unknown Year',
-                division: feedback.division_id?.name || 'Unknown Division',
-                feedback: validFeedback,
-                additional_feedback: feedback.additional_feedback
+                student_id: {
+                    rollNo: feedback.student_id?.rollNumber || 'NA',
+                    name: feedback.student_id?.fullName || `${feedback.student_id?.firstName || ''} ${feedback.student_id?.surName || ''}`.trim() || 'NA',
+                    universityRollNo: feedback.student_id?.universityRollNumber || 'NA'
+                },
+                branch: feedback.branch_id?.name || 'NA',
+                year: feedback.year_id?.name || 'NA', 
+                division: feedback.division_id?.name || 'NA',
+                batch: feedback.batch_id?.name || 'NA',
+                feedback: (feedback.feedback || []).map(fb => ({
+                    subject_name: fb.subject_id?.name || 'NA',
+                    teacher_name: fb.teacher_id?.displayName || `${fb.teacher_id?.firstName || ''} ${fb.teacher_id?.surName || ''}`.trim() || 'NA',
+                    subject_id: {
+                        _id: fb.subject_id?._id,
+                        name: fb.subject_id?.name || 'NA',
+                        subject_code: fb.subject_id?.subject_code || 'NA'
+                    },
+                    ratings: fb.ratings || []
+                })),
+                additional_feedback: feedback.additional_feedback || ''
             };
         });
 
@@ -151,167 +163,267 @@ export const createFeedback = async (req, res) => {
         const { student_id, feedback, additional_feedback } = req.body;
 
         if (!student_id || !feedback || !Array.isArray(feedback)) {
-            return res.status(400).json({ message: "Invalid request data" });
+            return res.status(400).json({
+                message: "Invalid request data",
+                details: "Missing student_id or feedback data"
+            });
         }
 
-        const student = await Student.findOne({ rollNo: student_id });
+        // Find all questions first
+        const questions = await Question.find({ is_deleted: false });
+        if (!questions.length) {
+            return res.status(400).json({ message: "No questions found in the system" });
+        }
+
+        // Create question map for easy lookup
+        const questionMap = new Map(
+            questions.map(q => [q.question_text, q])
+        );
+
+        // Find and validate student
+        let student;
+        if (req.admin?.role === 'student') {
+            student = await Registers.findById(req.admin.adminId)
+                .populate('branch_id')
+                .populate('year_id')
+                .populate('division_id')
+                .populate('batch_id');
+        } else {
+            student = await Registers.findOne({ rollNumber: student_id })
+                .populate('branch_id')
+                .populate('year_id')
+                .populate('division_id')
+                .populate('batch_id');
+        }
+
         if (!student) {
             return res.status(404).json({ message: "Student not found" });
         }
 
-        // Create simplified metadata for student feedback
-        const metadata = {
-            created_by: student._id,
-            created_at: new Date(),
-            modified_by: student._id,
-            modified_at: new Date()
-        };
-
-        const isValidFeedback = feedback.every(fb =>
-            fb.subject_id &&
-            fb.teacher_id &&
-            Array.isArray(fb.ratings) &&
-            fb.ratings.every(r => r.question && r.rating >= 1 && r.rating <= 5)
-        );
-
-        if (!isValidFeedback) {
-            return res.status(400).json({
-                message: "Invalid feedback format. Please check the ratings data."
-            });
-        }
-
+        // Validate feedback entries
         const subjectTeacherPairs = new Set();
-        const hasDuplicates = feedback.some(fb => {
+        const validatedFeedback = [];
+
+        for (const fb of feedback) {
+            if (!fb.subject_id || !fb.teacher_id || !Array.isArray(fb.ratings)) {
+                return res.status(400).json({
+                    message: "Invalid feedback entry structure",
+                    details: `Missing required fields for subject ${fb.subject_id}`
+                });
+            }
+
             const pair = `${fb.subject_id}-${fb.teacher_id}`;
-            if (subjectTeacherPairs.has(pair)) return true;
+            if (subjectTeacherPairs.has(pair)) {
+                continue; // Skip duplicate subject-teacher pairs
+            }
             subjectTeacherPairs.add(pair);
-            return false;
-        });
 
-        if (hasDuplicates) {
-            return res.status(400).json({
-                message: "Duplicate subject-teacher combination found"
-            });
-        }
+            // Convert ratings to include question_id
+            const validRatings = [];
+            const missingRatings = [];
 
-        const newFeedback = new Feedback({
-            student_id: student._id,
-            branch_id: student.branch_id,
-            year_id: student.year_id,
-            division_id: student.division_id,
-            batch_id: student.batch_id,
-            feedback: feedback.map(fb => ({
+            for (const rating of fb.ratings) {
+                const question = questionMap.get(rating.question);
+                if (!question) {
+                    missingRatings.push(rating.question);
+                    continue;
+                }
+
+                if (!rating.rating || rating.rating < 1 || rating.rating > 5) {
+                    missingRatings.push(rating.question);
+                    continue;
+                }
+
+                validRatings.push({
+                    question_id: question._id,
+                    question_text: rating.question,
+                    rating: rating.rating
+                });
+            }
+
+            if (missingRatings.length > 0) {
+                return res.status(400).json({
+                    message: `Missing or invalid ratings for subject ${fb.subject_id}`,
+                    details: {
+                        subject_id: fb.subject_id,
+                        missingQuestions: missingRatings
+                    }
+                });
+            }
+
+            validatedFeedback.push({
                 subject_id: new mongoose.Types.ObjectId(fb.subject_id),
                 teacher_id: new mongoose.Types.ObjectId(fb.teacher_id),
-                ratings: fb.ratings
-            })),
+                ratings: validRatings
+            });
+        }
+
+        if (!validatedFeedback.length) {
+            return res.status(400).json({
+                message: "No valid feedback entries found",
+                details: "Please provide ratings for at least one subject-teacher pair"
+            });
+        }
+
+        const metadata = initializeMetadata(req);
+
+        // Create and save feedback
+        const newFeedback = new Feedback({
+            student_id: student._id,
+            branch_id: student.branch_id?._id,
+            year_id: student.year_id?._id,
+            division_id: student.division_id?._id,
+            batch_id: student.batch_id?._id,
+            feedback: validatedFeedback,
             additional_feedback,
             metadata,
+            is_disabled: false,
+            is_deleted: false
         });
 
         await newFeedback.save();
 
         const populatedFeedback = await Feedback.findById(newFeedback._id)
-            .populate('student_id', 'name rollNo')
+            .populate('student_id', 'firstName surName rollNumber')
             .populate('branch_id', 'name')
             .populate('year_id', 'name')
             .populate('division_id', 'name')
             .populate('batch_id', 'name')
             .populate('feedback.subject_id', 'name')
-            .populate('feedback.teacher_id', 'name');
+            .populate('feedback.teacher_id', 'firstName surName')
+            .populate('feedback.ratings.question_id', 'question_text');
 
         res.status(201).json({
-            message: "Feedback saved successfully",
+            message: "Feedback submitted successfully",
             feedback: populatedFeedback
         });
-
     } catch (error) {
-        console.error("Error saving feedback:", error);
+        console.error("Error creating feedback:", error);
         res.status(500).json({
-            message: "Error saving feedback",
+            message: "Unable to create feedback",
             error: error.message
         });
     }
 }
 
-export const deleteFeedback = async (req, res) => {
-    try {
-        const feedback = await Feedback.findOne({ _id: req.params.id, is_deleted: false });
-        if (!feedback) {
-            return res.status(404).json({ message: 'Feedback not found' });
-        }
-
-        const updatedMetadata = updateDocumentMetadata(req, feedback.metadata);
-        
-        await Feedback.findByIdAndUpdate(req.params.id, {
-            is_deleted: true,
-            is_disabled: true,
-            deletion_date: new Date(),
-            metadata: updatedMetadata
-        });
-
-        res.status(204).send();
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-};
-
 export const getJustifiedFeedback = async (req, res) => {
     try {
         const { facultyId, branchId, subjectId, divisionId, yearId, batchId } = req.query;
 
-        const students = await Student.find({
-            branch_id: branchId,
-            year_id: yearId,
-            division_id: divisionId,
-            batch_id: batchId
-        }).select('rollNo name');
+        // Build query object
+        const query = {
+            is_deleted: false,
+            'feedback.teacher_id': new mongoose.Types.ObjectId(facultyId),
+            branch_id: new mongoose.Types.ObjectId(branchId),
+            division_id: new mongoose.Types.ObjectId(divisionId),
+            year_id: new mongoose.Types.ObjectId(yearId),
+            batch_id: new mongoose.Types.ObjectId(batchId)
+        };
 
-        const feedbacks = await Feedback.find({
-            'feedback.teacher_id': facultyId,
-            'feedback.subject_id': subjectId,
-            branch_id: branchId,
-            year_id: yearId,
-            division_id: divisionId,
-            batch_id: batchId
-        }).populate('student_id', 'rollNo name');
+        const feedbacks = await Feedback.find(query)
+            .populate('student_id', 'name rollNo')
+            .populate('feedback.subject_id', 'name')
+            .populate('feedback.teacher_id', 'name')
+            .lean();
 
-        const questions = await Question.find().sort('order');
+        if (!feedbacks.length) {
+            return res.status(404).json({ message: 'No feedback found for given criteria' });
+        }
 
-        const questionRatings = questions.map(q => ({
-            question: q.question_text,
-            ratings: students.map(student => {
-                const studentFeedback = feedbacks.find(f =>
-                    f.student_id._id.toString() === student._id.toString()
-                );
+        // Process feedbacks to get justified report format
+        const questionRatings = [];
+        const students = [];
+        
+        feedbacks.forEach(feedback => {
+            const student = {
+                _id: feedback.student_id._id,
+                name: feedback.student_id.name,
+                rollNo: feedback.student_id.rollNo
+            };
+            students.push(student);
 
-                if (!studentFeedback) return 0;
-
-                const subjectFeedback = studentFeedback.feedback.find(fb =>
-                    fb.subject_id.toString() === subjectId &&
-                    fb.teacher_id.toString() === facultyId
-                );
-
-                if (!subjectFeedback) return 0;
-
-                const rating = subjectFeedback.ratings.find(r =>
-                    r.question === q.question_text
-                );
-
-                return rating ? rating.rating : 0;
-            })
-        }));
+            feedback.feedback.forEach(fb => {
+                if (fb.subject_id._id.toString() === subjectId) {
+                    fb.ratings.forEach((rating, idx) => {
+                        if (!questionRatings[idx]) {
+                            questionRatings[idx] = {
+                                question: rating.question_text,
+                                ratings: []
+                            };
+                        }
+                        questionRatings[idx].ratings.push(rating.rating);
+                    });
+                }
+            });
+        });
 
         res.json({
-            students,
-            questionRatings
+            students: students,
+            questionRatings: questionRatings
         });
 
     } catch (error) {
         console.error('Error getting justified feedback:', error);
-        res.status(500).json({
+        res.status(500).json({ 
             message: 'Error getting justified feedback',
-            error: error.message
+            error: error.message 
+        });
+    }
+};
+
+export const deleteFeedback = async (req, res) => {
+    try {
+        let feedbackIds;
+        
+        // Handle both single and bulk deletions
+        if (req.params.id) {
+            feedbackIds = [req.params.id];
+        } else if (req.body.feedbackIds && Array.isArray(req.body.feedbackIds)) {
+            feedbackIds = req.body.feedbackIds;
+        } else {
+            return res.status(400).json({ message: 'Invalid feedback IDs provided' });
+        }
+
+        // Validate all IDs
+        const validIds = feedbackIds.every(id => mongoose.Types.ObjectId.isValid(id));
+        if (!validIds) {
+            return res.status(400).json({ message: 'Invalid feedback ID format' });
+        }
+
+        const metadata = updateDocumentMetadata(req, {});
+        
+        // Update all feedbacks
+        const result = await Feedback.updateMany(
+            { 
+                _id: { $in: feedbackIds },
+                is_deleted: { $ne: true } // Only update non-deleted records
+            },
+            {
+                $set: {
+                    is_deleted: true,
+                    is_disabled: true,
+                    deletion_date: new Date(),
+                    metadata: metadata
+                }
+            }
+        );
+
+        if (result.matchedCount === 0) {
+            return res.status(404).json({ 
+                message: 'No matching feedback records found',
+                modifiedCount: 0
+            });
+        }
+
+        res.status(200).json({ 
+            message: 'Feedback(s) deleted successfully',
+            modifiedCount: result.modifiedCount
+        });
+    } catch (error) {
+        console.error('Error deleting feedback:', error);
+        res.status(500).json({ 
+            message: 'Error deleting feedback',
+            error: error.message 
         });
     }
 };
@@ -321,16 +433,16 @@ export const getSuggestionsFeedback = async (req, res) => {
         const feedbacks = await Feedback.find({
             additional_feedback: { $exists: true, $ne: "" }
         })
-            .populate('student_id', 'rollNo name')
+            .populate('student_id')
             .populate('branch_id', 'name')
             .populate('year_id', 'name')
             .populate('division_id', 'name');
 
         const suggestions = feedbacks.map(feedback => ({
-            rollNo: feedback.student_id.rollNo,
-            name: feedback.student_id.name,
-            classDetails: `Branch: ${feedback.branch_id.name}, Year: ${feedback.year_id.name}, Division: ${feedback.division_id.name}`,
-            suggestion: feedback.additional_feedback
+            rollNo: feedback.student_id?.rollNumber || 'N/A',
+            name: `${feedback.student_id?.firstName || ''} ${feedback.student_id?.surName || ''}`.trim() || 'N/A',
+            classDetails: `Branch: ${feedback.branch_id?.name || 'N/A'}, Year: ${feedback.year_id?.name || 'N/A'}, Division: ${feedback.division_id?.name || 'N/A'}`,
+            suggestion: feedback.additional_feedback || ''
         }));
 
         res.json(suggestions);

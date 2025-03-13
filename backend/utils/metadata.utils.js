@@ -11,12 +11,17 @@ const formatDateToIST = (date) => {
   return new Date(`${year}-${month}-${day}T${hours}:${minutes}:${seconds}.000+05:30`);
 };
 
-export const createMetadataObject = (userId, ip, browserName) => {
-  if (!userId) {
-    throw new Error('User ID is required for metadata');
-  }
+export const extractRequestMetadata = (req) => {
   return {
-    user_id: userId,
+    user_id: req.admin?.adminId || 'anonymous',
+    ip: req.ip || req.connection.remoteAddress || '::1',
+    browser_name: req.headers['user-agent'] || 'unknown'
+  };
+};
+
+export const createMetadataObject = (userId, ip, browserName) => {
+  return {
+    user_id: userId || 'anonymous',
     ip: ip || 'unknown',
     browser_name: browserName || 'unknown',
     datetime: formatDateToIST(new Date())
@@ -33,22 +38,8 @@ export const initializeMetadata = (req) => {
 
 // Update metadata for existing records (both created and last_updated)
 export const updateMetadata = (existingMetadata, userId, ip, browserName) => {
-  const newMetadata = {
+  return {
     created: existingMetadata?.created || createMetadataObject(userId, ip, browserName),
     last_updated: createMetadataObject(userId, ip, browserName)
-  };
-  return newMetadata;
-};
-
-export const extractRequestMetadata = (req) => {
-  const userId = req.admin?.adminId;
-  if (!userId) {
-    throw new Error('Admin ID is required for metadata');
-  }
-  
-  return {
-    ip: req.ip || req.connection.remoteAddress || 'unknown',
-    browser_name: req.headers['user-agent'] || 'unknown',
-    user_id: userId
   };
 };

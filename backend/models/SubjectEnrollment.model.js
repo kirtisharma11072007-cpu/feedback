@@ -56,19 +56,6 @@ const subjectEnrollmentSchema = new Schema({
 
 subjectEnrollmentSchema.add(commonOptionsSchema);
 
-subjectEnrollmentSchema.index(
-    { 
-        student_id: 1, 
-        subject_id: 1,
-        branch_id: 1,
-        year_id: 1,
-        division_id: 1,
-        batch_id: 1,
-        is_deleted: 1 
-    },
-    { partialFilterExpression: { is_deleted: false } }
-);
-
 subjectEnrollmentSchema.pre('save', async function(next) {
     try {
         const existing = await this.constructor.findOne({

@@ -11,8 +11,8 @@ import {
 const router = express.Router();
 
 // All authenticated users
-router.get('/', authenticate, getQuestions);
-router.get('/:id', authenticate, getQuestionById);
+router.get('/', getQuestions);
+router.get('/:id', getQuestionById);
 
 // Faculty and Admin routes
 router.post('/', [authenticate, facultyAndAdmin], createQuestion);

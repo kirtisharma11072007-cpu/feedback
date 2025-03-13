@@ -20,7 +20,7 @@ const marksSchema = new mongoose.Schema({
   division: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Division',
-    required: true
+    required: false
   },
   subject: {
     type: mongoose.Schema.Types.ObjectId,
@@ -80,6 +80,10 @@ const marksSchema = new mongoose.Schema({
     enum: ['Pass', 'Fail', 'Absent','Grace'],
     required: true
   },
+  repeater: {
+    type: Boolean,
+    default: false
+  },
   status: {
     type: String,
     enum: ['Draft', 'Published'],
@@ -88,8 +92,6 @@ const marksSchema = new mongoose.Schema({
   ...commonOptionsSchema.obj
 });
 
-marksSchema.index({ branch: 1, year: 1, division: 1 });
-marksSchema.index({ is_deleted: 1, is_disabled: 1 });
 
 const ExamMarks = mongoose.model('ExamMarks', marksSchema);
 export default ExamMarks;

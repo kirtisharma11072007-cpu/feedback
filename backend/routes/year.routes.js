@@ -10,13 +10,13 @@ import {
 
 const router = express.Router();
 
-// Admin only routes
+// Public GET routes
+router.get('/', getYears);
+router.get('/:id', getYearById);
+
+// Admin only routes - keep authentication
 router.post('/', [authenticate, adminOnly], createYear);
 router.put('/:id', [authenticate, adminOnly], updateYear);
 router.delete('/:id', [authenticate, adminOnly], deleteYear);
-
-// All authenticated users
-router.get('/', authenticate, getYears);
-router.get('/:id', authenticate, getYearById);
 
 export default router;

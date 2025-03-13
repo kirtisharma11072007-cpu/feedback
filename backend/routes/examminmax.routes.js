@@ -12,10 +12,11 @@ import {
 
 const router = express.Router();
 
-router.get('/', authenticate, getExamMinMax);
-router.get('/:id', authenticate, getExamMinMaxById);
 router.get('/examcategory/:examCategoryId', authenticate, getExamMinMaxByExamCategory);
 router.get('/:examCategoryId/:subjectId', authenticate, getMaxMarksByExamCategoryAndSubject);
+router.get('/:id', authenticate, getExamMinMaxById);
+router.get('/', authenticate, getExamMinMax);
+
 router.post('/', authenticate, createExamMinMax);
 router.put('/examcategory/:examCategoryId', authenticate, updateExamMinMaxByExamCategory);
 router.delete('/examcategory/:examCategoryId', authenticate, deleteExamMinMaxByExamCategory);

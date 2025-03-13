@@ -10,13 +10,15 @@ import {
 
 const router = express.Router();
 
+// Public route
+router.get('/', getSubjects);
+
 // Admin only routes
 router.post('/', [authenticate, adminOnly], createSubject);
 router.put('/:id', [authenticate, adminOnly], updateSubject);
 router.delete('/:id', [authenticate, adminOnly], deleteSubject);
 
-// All authenticated users
-router.get('/', authenticate, getSubjects);
+// Authenticated users only
 router.get('/:id', authenticate, getSubjectById);
 
 export default router;

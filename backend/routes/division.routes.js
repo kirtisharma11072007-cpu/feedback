@@ -10,13 +10,13 @@ import {
 
 const router = express.Router();
 
-// Admin only routes - full control over divisions
+// Public GET routes
+router.get("/", getDivisions);
+router.get("/:id", getDivisionById);
+
+// Admin only routes - keep authentication
 router.post('/', [authenticate, adminOnly], createDivision);
 router.put('/:id', [authenticate, adminOnly], updateDivision);
 router.delete('/:id', [authenticate, adminOnly], deleteDivision);
-
-// Routes accessible by all authenticated users (admin, faculty, students)
-router.get("/",authenticate, getDivisions);
-router.get("/:id", authenticate, getDivisionById);
 
 export default router;
