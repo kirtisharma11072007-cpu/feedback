@@ -42,7 +42,7 @@ export const getFeedbacks = async (req, res) => {
                     universityRollNo: feedback.student_id?.universityRollNumber || 'NA'
                 },
                 branch: feedback.branch_id?.name || 'NA',
-                year: feedback.year_id?.name || 'NA', 
+                year: feedback.year_id?.name || 'NA',
                 division: feedback.division_id?.name || 'NA',
                 batch: feedback.batch_id?.name || 'NA',
                 feedback: (feedback.feedback || []).map(fb => ({
@@ -333,7 +333,7 @@ export const getJustifiedFeedback = async (req, res) => {
         // Process feedbacks to get justified report format
         const questionRatings = [];
         const students = [];
-        
+
         feedbacks.forEach(feedback => {
             const student = {
                 _id: feedback.student_id._id,
@@ -364,9 +364,9 @@ export const getJustifiedFeedback = async (req, res) => {
 
     } catch (error) {
         console.error('Error getting justified feedback:', error);
-        res.status(500).json({ 
+        res.status(500).json({
             message: 'Error getting justified feedback',
-            error: error.message 
+            error: error.message
         });
     }
 };
@@ -374,7 +374,7 @@ export const getJustifiedFeedback = async (req, res) => {
 export const deleteFeedback = async (req, res) => {
     try {
         let feedbackIds;
-        
+
         // Handle both single and bulk deletions
         if (req.params.id) {
             feedbackIds = [req.params.id];
@@ -391,10 +391,10 @@ export const deleteFeedback = async (req, res) => {
         }
 
         const metadata = updateDocumentMetadata(req, {});
-        
+
         // Update all feedbacks
         const result = await Feedback.updateMany(
-            { 
+            {
                 _id: { $in: feedbackIds },
                 is_deleted: { $ne: true } // Only update non-deleted records
             },
@@ -409,21 +409,21 @@ export const deleteFeedback = async (req, res) => {
         );
 
         if (result.matchedCount === 0) {
-            return res.status(404).json({ 
+            return res.status(404).json({
                 message: 'No matching feedback records found',
                 modifiedCount: 0
             });
         }
 
-        res.status(200).json({ 
+        res.status(200).json({
             message: 'Feedback(s) deleted successfully',
             modifiedCount: result.modifiedCount
         });
     } catch (error) {
         console.error('Error deleting feedback:', error);
-        res.status(500).json({ 
+        res.status(500).json({
             message: 'Error deleting feedback',
-            error: error.message 
+            error: error.message
         });
     }
 };
@@ -450,6 +450,65 @@ export const getSuggestionsFeedback = async (req, res) => {
         console.error('Error getting suggestions feedback:', error);
         res.status(500).json({
             message: 'Error getting suggestions feedback',
+            error: error.message
+        });
+    }
+};
+
+
+export const getFacultyTotalFeedback = async (req, res) => {
+    try {
+        const feedbacks = await Feedback.find({
+            is_deleted: { $ne: true },
+            is_disabled: { $ne: true }
+        })
+            .populate('feedback.teacher_id', 'fullName')
+            .lean();
+
+        const questions = await Question.find({
+            is_deleted: false
+        }).lean();
+
+        // Group feedbacks by faculty
+        const facultyFeedbacks = {};
+
+        feedbacks.forEach(feedback => {
+            feedback.feedback.forEach(fb => {
+                const facultyId = fb.teacher_id._id.toString();
+                const facultyName = fb.teacher_id.fullName;
+
+                if (!facultyFeedbacks[facultyId]) {
+                    facultyFeedbacks[facultyId] = {
+                        facultyId,
+                        facultyName,
+                        ratings: questions.map(q => ({
+                            question: q.question_text,
+                            rating1: 0,
+                            rating2: 0,
+                            rating3: 0,
+                            rating4: 0,
+                            rating5: 0,
+                            totalResponses: 0
+                        }))
+                    };
+                }
+
+                fb.ratings.forEach((rating, index) => {
+                    if (index < questions.length && rating.rating >= 1 && rating.rating <= 5) {
+                        facultyFeedbacks[facultyId].ratings[index][`rating${rating.rating}`]++;
+                        facultyFeedbacks[facultyId].ratings[index].totalResponses++;
+                    }
+                });
+            });
+        });
+
+        const result = Object.values(facultyFeedbacks);
+
+        res.json(result);
+    } catch (error) {
+        console.error("Error getting faculty total feedback:", error);
+        res.status(500).json({
+            message: "Error getting faculty total feedback",
             error: error.message
         });
     }
