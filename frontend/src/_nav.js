@@ -41,9 +41,9 @@ const _nav = () => {
     },
     {
       component: CNavItem,
-      name: 'Proctor Notes',
-      to: '/proctor-notes',
-      icon: <CIcon icon={cilEducation} customClassName="nav-icon" />,
+      name: 'Staff Diary',
+      to: '/staff-diary',
+      icon: <CIcon icon={cilLibrary} customClassName="nav-icon" />,
     },
     role === 'student' && {
       component: CNavItem,
@@ -175,6 +175,11 @@ const _nav = () => {
         component: CNavItem,
         name: 'Faculty Feedback',
         to: '/faculty-feedback',
+      },
+      {
+        component: CNavItem,
+        name: 'All Faculty Feedback',
+        to: '/all-faculty-feedback',
       },
       {
         component: CNavItem,

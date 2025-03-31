@@ -29,7 +29,7 @@ const StudentNumberUpdate = React.lazy(() => import('./components/StudentNumberU
 const StudentNameUpdate = React.lazy(() => import('./components/StudentNameUpdate'))
 const CreateFacultyAdmin = React.lazy(() => import('./components/CreateFacultyAdmin'))
 const ExamMinMax = React.lazy(() => import('./components/ExamMinMax'))
-const proctorNotes = React.lazy(() => import('./components/ProctorNotes'))
+const staffDiary = React.lazy(() => import('./components/StaffDiary'))
 const NotificationForm = React.lazy(() => import('./components/NotificationForm'))
 const NotificationList = React.lazy(() => import('./components/NotificationList'))
 const LeaveManagement = React.lazy(() => import('./components/LeaveManagement'))
@@ -39,6 +39,7 @@ const StudentInfractionsList = React.lazy(() => import('./components/StudentInfr
 const ExamTimeTable = React.lazy(() => import('./components/ExamTimeTable'))
 const HallTicket = React.lazy(() => import('./components/HallTicket'))
 const SupplemenaryExam = React.lazy(() => import('./components/Supplementary'))
+const AllFacultyFeedback = React.lazy(() => import('./components/AllFacultyFeedback'))
 // Feedback
 const FeedbackFormWrapper = React.lazy(() => import('./components/FeedbackFormWrapper'))
 const ThankYou = React.lazy(() => import('./components/ThankYou'))
@@ -134,7 +135,7 @@ const routes = [
   { path: '/studentName-update', name: 'Student Name Update', element: StudentNameUpdate },
   { path: '/create-faculty-admin', name: 'Create Faculty/Admin', element: CreateFacultyAdmin },
   { path: '/exam-minmax', name: 'Exam Min Max', element: ExamMinMax },
-  { path: '/proctor-notes', name: 'Proctor Notes', element: proctorNotes },
+  { path: '/staff-diary', name: 'Staff Diary', element: staffDiary },
   { path: '/notification-form', name: 'Notification Form', element: NotificationForm },
   { path: '/notification-list', name: 'Notification List', element: NotificationList },
   { path: '/leave', name: 'Leave Management', element: LeaveManagement },
@@ -144,6 +145,11 @@ const routes = [
   { path: '/exam-time-table', name: 'Exam Time Table', element: ExamTimeTable },
   { path: '/hall-ticket', name: 'Hall Ticket', element: HallTicket },
   { path: '/supplementary', name: 'Supplementary Exam', element: SupplemenaryExam },
+  {
+    path: '/all-faculty-feedback',
+    name: 'All Faculty Feedback',
+    element: AllFacultyFeedback,
+  },
   { path: '/base/accordion', name: 'Accordion', element: Accordion },
   { path: '/base/breadcrumbs', name: 'Breadcrumbs', element: Breadcrumbs },
   { path: '/base/cards', name: 'Cards', element: Cards },
