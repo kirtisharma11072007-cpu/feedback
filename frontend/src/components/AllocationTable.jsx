@@ -21,6 +21,11 @@ import {
   CFormSelect,
   CCol,
   CFormLabel,
+  CFormFloating,
+  CFormInput,
+  CCard,
+  CCardHeader,
+  CCardBody,
 } from '@coreui/react'
 import { toast } from 'react-toastify'
 import ExportButtons from './ExportButtons'
@@ -56,6 +61,14 @@ const AllocationTable = () => {
   const [institution, setInstitution] = useState(null)
   const [userRole, setUserRole] = useState(localStorage.getItem('userRole'))
   const [studentDetails, setStudentDetails] = useState(null)
+  const [viewType, setViewType] = useState('list')
+  const [searchFilters, setSearchFilters] = useState({
+    year: '',
+    division: '',
+    facultyId: '',
+    branch: '',
+  })
+  const [hasSearched, setHasSearched] = useState(false)
   const navigate = useNavigate()
 
   const getAuthHeaders = () => {
@@ -65,7 +78,7 @@ const AllocationTable = () => {
     }
     return {
       headers: {
-         Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${token}`,
       },
     }
   }
@@ -83,7 +96,15 @@ const AllocationTable = () => {
         throw new Error('Authentication required')
       }
 
-      let response;
+      let response
+      let queryParams = new URLSearchParams()
+
+      if (currentUserRole === 'admin') {
+        if (searchFilters.branch) queryParams.append('branch_id', searchFilters.branch)
+        if (searchFilters.year) queryParams.append('year_id', searchFilters.year)
+        if (searchFilters.division) queryParams.append('division_id', searchFilters.division)
+        if (searchFilters.facultyId) queryParams.append('faculty_id', searchFilters.facultyId)
+      }
 
       if (currentUserRole === 'student') {
         const studentResponse = await axios.get(`/api/allocations/student/${userId}`, {
@@ -102,13 +123,16 @@ const AllocationTable = () => {
           headers: { Authorization: `Bearer ${token}` },
         })
       } else if (currentUserRole === 'faculty') {
-        // For faculty, only fetch their allocations
         response = await axios.get(`/api/allocations?register_ids=${userId}`, {
           headers: { Authorization: `Bearer ${token}` },
         })
       } else {
-        // For admin, fetch all allocations
-        response = await axios.get('/api/allocations', {
+        // For admin, include filter parameters
+        if (searchFilters.year) queryParams.append('year_id', searchFilters.year)
+        if (searchFilters.division) queryParams.append('division_id', searchFilters.division)
+        if (searchFilters.facultyId) queryParams.append('register_ids', searchFilters.facultyId)
+
+        response = await axios.get(`/api/allocations?${queryParams.toString()}`, {
           headers: { Authorization: `Bearer ${token}` },
         })
       }
@@ -218,7 +242,7 @@ const AllocationTable = () => {
 
       const response = await axios.get(`/api/allocations/student/${userId}`, {
         headers: {
-           Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
         },
       })
 
@@ -408,6 +432,180 @@ const AllocationTable = () => {
     return userRole === 'admin'
   }
 
+  const organizeAllocationsByTimeAndDay = (allocations) => {
+    const timeSlots = new Set()
+    const allocationMap = new Map()
+
+    allocations.forEach((allocation) => {
+      if (allocation.startTime && allocation.endTime) {
+        const timeSlot = `${allocation.startTime.hours.toString().padStart(2, '0')}:${allocation.startTime.minutes.toString().padStart(2, '0')} - ${allocation.endTime.hours.toString().padStart(2, '0')}:${allocation.endTime.minutes.toString().padStart(2, '0')}`
+        timeSlots.add(timeSlot)
+
+        if (!allocationMap.has(timeSlot)) {
+          allocationMap.set(timeSlot, {
+            Monday: [],
+            Tuesday: [],
+            Wednesday: [],
+            Thursday: [],
+            Friday: [],
+            Saturday: [],
+            Sunday: [],
+          })
+        }
+
+        if (allocation.day) {
+          allocationMap.get(timeSlot)[allocation.day].push(allocation)
+        }
+      }
+    })
+
+    return {
+      timeSlots: Array.from(timeSlots).sort(),
+      allocationMap,
+    }
+  }
+
+  const renderTimetableView = (allocations) => {
+    const { timeSlots, allocationMap } = organizeAllocationsByTimeAndDay(allocations)
+
+    const getFacultyName = (register_ids) => {
+      if (Array.isArray(register_ids)) {
+        return register_ids.map((t) => t.name || t.displayName || 'Unknown').join(', ')
+      }
+      // Handle single object case
+      return (
+        register_ids?.displayName ||
+        register_ids?.name ||
+        (register_ids?.firstName && `${register_ids.firstName} ${register_ids.surName}`.trim()) ||
+        'Unknown Faculty'
+      )
+    }
+
+    return (
+      <div className="table-responsive">
+        <CTable hover bordered>
+          <CTableHead>
+            <CTableRow>
+              <CTableHeaderCell>Time</CTableHeaderCell>
+              <CTableHeaderCell>Monday</CTableHeaderCell>
+              <CTableHeaderCell>Tuesday</CTableHeaderCell>
+              <CTableHeaderCell>Wednesday</CTableHeaderCell>
+              <CTableHeaderCell>Thursday</CTableHeaderCell>
+              <CTableHeaderCell>Friday</CTableHeaderCell>
+              <CTableHeaderCell>Saturday</CTableHeaderCell>
+              <CTableHeaderCell>Sunday</CTableHeaderCell>
+            </CTableRow>
+          </CTableHead>
+          <CTableBody>
+            {timeSlots.map((timeSlot) => (
+              <CTableRow key={timeSlot}>
+                <CTableDataCell>{timeSlot}</CTableDataCell>
+                {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(
+                  (day) => (
+                    <CTableDataCell key={day}>
+                      {allocationMap.get(timeSlot)[day].map((allocation) => (
+                        <div key={allocation._id}>
+                          {allocation.subject_name} ({allocation.category}) -{' '}
+                          {getFacultyName(allocation.register_ids)}
+                        </div>
+                      ))}
+                    </CTableDataCell>
+                  ),
+                )}
+              </CTableRow>
+            ))}
+          </CTableBody>
+        </CTable>
+      </div>
+    )
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    fetchAllocations()
+  }
+
+  const renderFilterForm = () => {
+    if (userRole !== 'admin') return null
+
+    return (
+      <form onSubmit={handleSubmit} className="mb-4">
+        <div className="row g-3">
+          <div className="col-md-3">
+            <CFormFloating>
+              <CFormSelect
+                id="branch"
+                value={filterData.branch}
+                onChange={(e) => setFilterData((prev) => ({ ...prev, branch: e.target.value }))}
+              >
+                <option value="">Select Branch</option>
+                {options.branches.map((branch) => (
+                  <option key={branch.value} value={branch.value}>
+                    {branch.label}
+                  </option>
+                ))}
+              </CFormSelect>
+              <CFormLabel>Branch</CFormLabel>
+            </CFormFloating>
+          </div>
+          <div className="col-md-3">
+            <CFormFloating>
+              <CFormSelect
+                id="division"
+                value={filterData.division}
+                onChange={(e) => setFilterData((prev) => ({ ...prev, division: e.target.value }))}
+                disabled={!filterData.branch}
+              >
+                <option value="">Select Division</option>
+                {options.divisions.map((division) => (
+                  <option key={division.value} value={division.value}>
+                    {division.label}
+                  </option>
+                ))}
+              </CFormSelect>
+              <CFormLabel>Division</CFormLabel>
+            </CFormFloating>
+          </div>
+          <div className="col-md-3">
+            <CFormFloating>
+              <CFormSelect
+                id="faculty"
+                value={filterData.faculty}
+                onChange={(e) => setFilterData((prev) => ({ ...prev, faculty: e.target.value }))}
+              >
+                <option value="">Select Faculty</option>
+                {options.faculties.map((faculty) => (
+                  <option key={faculty.value} value={faculty.value}>
+                    {faculty.label}
+                  </option>
+                ))}
+              </CFormSelect>
+              <CFormLabel>Faculty</CFormLabel>
+            </CFormFloating>
+          </div>
+          <div className="col-md-3 d-flex align-items-end">
+            <CButton type="submit" color="primary" className="w-100">
+              Apply Filters
+            </CButton>
+          </div>
+        </div>
+      </form>
+    )
+  }
+
+  const handleSearch = (e) => {
+    e.preventDefault()
+
+    // Validate division is selected when year is selected
+    if (searchFilters.year && !searchFilters.division) {
+      toast.error('Please select a division when class is selected')
+      return
+    }
+
+    setHasSearched(true)
+    fetchAllocations()
+  }
+
   if (loading) {
     return (
       <div className="text-center p-5">
@@ -445,85 +643,207 @@ const AllocationTable = () => {
   }
 
   return (
-    <>
-      <div className="d-flex justify-content-end mb-3">
-        <ExportButtons
-          elementId="allocation-table"
-          filename="allocations"
-          excelData={prepareExcelData()}
-          institution={institution}
-          reportTitle="ALLOCATIONS REPORT"
-        />
-      </div>
-      <div id="allocation-table">
-        <div className="mb-4  p-3 rounded">
-          <div className="text-center">
-            <h5 className="mb-1 fw-bold text-primary">{institution?.college_name}</h5>
-            <p className="small text-muted mb-3">{institution?.college_address}</p>
-            <h3 className="mb-1 fw-bold small text-bold">ALLOCATIONS REPORT</h3>
-          </div>
-        </div>
-        <div className="table-responsive">
-          <CTable hover bordered>
-            <CTableHead>
-              <CTableRow>
-                <CTableHeaderCell>Branch</CTableHeaderCell>
-                <CTableHeaderCell>Subject</CTableHeaderCell>
-                <CTableHeaderCell>Category</CTableHeaderCell>
-                <CTableHeaderCell>Faculty</CTableHeaderCell>
-                <CTableHeaderCell>Batch</CTableHeaderCell>
-                <CTableHeaderCell>Division</CTableHeaderCell>
-                <CTableHeaderCell>Year</CTableHeaderCell>
-                <CTableHeaderCell>Day</CTableHeaderCell>
-                <CTableHeaderCell>Time</CTableHeaderCell>
-                <CTableHeaderCell>Hall</CTableHeaderCell>
-                {userRole === 'admin' && <CTableHeaderCell>Actions</CTableHeaderCell>}
-              </CTableRow>
-            </CTableHead>
-            <CTableBody>
-              {allocations.map((allocation) => (
-                <CTableRow key={allocation._id}>
-                  <CTableDataCell>{renderCell(allocation.branch_id)}</CTableDataCell>
-                  <CTableDataCell>{renderCell(allocation.subject_name)}</CTableDataCell>
-                  <CTableDataCell>{allocation.category || 'Theory'}</CTableDataCell>
-                  <CTableDataCell>{renderCell(allocation.register_ids)}</CTableDataCell>
-                  <CTableDataCell>{renderCell(allocation.batch_id)}</CTableDataCell>
-                  <CTableDataCell>{renderCell(allocation.division_id)}</CTableDataCell>
-                  <CTableDataCell>{renderCell(allocation.year_id)}</CTableDataCell>
-                  <CTableDataCell>{allocation.day || '-'}</CTableDataCell>
-                  <CTableDataCell>
-                    {allocation.startTime && allocation.endTime
-                      ? `${allocation.startTime.hours.toString().padStart(2, '0')}:${allocation.startTime.minutes.toString().padStart(2, '0')} - ${allocation.endTime.hours.toString().padStart(2, '0')}:${allocation.endTime.minutes.toString().padStart(2, '0')}`
-                      : 'Not set'}
-                  </CTableDataCell>
-                  <CTableDataCell>{allocation.hall || '-'}</CTableDataCell>
-                  {userRole === 'admin' && (
-                    <CTableDataCell>
-                      <div className="d-flex gap-2">
-                        <CButton color="primary" size="sm" onClick={() => handleEdit(allocation)}>
-                          Edit
-                        </CButton>
-                        <CButton
-                          color="danger"
-                          size="sm"
-                          onClick={() => setDeleteModal({ show: true, id: allocation._id })}
-                        >
-                          Delete
-                        </CButton>
-                      </div>
-                    </CTableDataCell>
-                  )}
-                </CTableRow>
-              ))}
-            </CTableBody>
-          </CTable>
-          {allocations.length === 0 && (
-            <div className="text-center p-3">
-              <p>No allocations found</p>
+    <div className="p-4">
+      <h4 className="mb-4">Allocations</h4>
+
+      {userRole === 'admin' && (
+        <CCard className="mb-4">
+          <CCardHeader>
+            <strong>Search Filters</strong>
+          </CCardHeader>
+          <CCardBody>
+            <CForm onSubmit={handleSearch}>
+              <CRow className="g-3">
+                <CCol md={3}>
+                  <CFormSelect
+                    value={searchFilters.branch}
+                    onChange={(e) => {
+                      setSearchFilters((prev) => ({ ...prev, branch: e.target.value }))
+                      setHasSearched(false)
+                    }}
+                  >
+                    <option value="">Select Branch</option>
+                    {options.branches.map((branch) => (
+                      <option key={branch.value} value={branch.value}>
+                        {branch.label}
+                      </option>
+                    ))}
+                  </CFormSelect>
+                </CCol>
+
+                <CCol md={3}>
+                  <CFormSelect
+                    value={searchFilters.year}
+                    onChange={(e) => {
+                      setSearchFilters((prev) => ({ ...prev, year: e.target.value, division: '' }))
+                      setHasSearched(false)
+                    }}
+                  >
+                    <option value="">Select Year</option>
+                    {options.years.map((year) => (
+                      <option key={year.value} value={year.value}>
+                        {year.label}
+                      </option>
+                    ))}
+                  </CFormSelect>
+                </CCol>
+
+                <CCol md={3}>
+                  <CFormSelect
+                    value={searchFilters.division}
+                    onChange={(e) => {
+                      setSearchFilters((prev) => ({ ...prev, division: e.target.value }))
+                      setHasSearched(false)
+                    }}
+                    disabled={!searchFilters.year}
+                  >
+                    <option value="">Select Division {searchFilters.year && '*'}</option>
+                    {options.divisions.map((div) => (
+                      <option key={div.value} value={div.value}>
+                        {div.label}
+                      </option>
+                    ))}
+                  </CFormSelect>
+                </CCol>
+
+                <CCol md={3}>
+                  <CFormSelect
+                    value={searchFilters.facultyId}
+                    onChange={(e) => {
+                      setSearchFilters((prev) => ({ ...prev, facultyId: e.target.value }))
+                      setHasSearched(false)
+                    }}
+                  >
+                    <option value="">Select Faculty</option>
+                    {options.faculties.map((faculty) => (
+                      <option key={faculty.value} value={faculty.value}>
+                        {faculty.label}
+                      </option>
+                    ))}
+                  </CFormSelect>
+                </CCol>
+
+                <CCol xs={12}>
+                  <CButton type="submit" color="primary">
+                    Search
+                  </CButton>
+                </CCol>
+              </CRow>
+            </CForm>
+          </CCardBody>
+        </CCard>
+      )}
+
+      {(hasSearched || userRole !== 'admin') && (
+        <CCard>
+    <CCardHeader className="d-flex justify-content-between align-items-center">
+            <strong>Allocation List</strong>
+            <div className="d-flex gap-2">
+              <CButton
+                color={viewType === 'list' ? 'primary' : 'secondary'}
+                onClick={() => setViewType('list')}
+                size="sm"
+              >
+                List View
+              </CButton>
+              <CButton
+                color={viewType === 'timetable' ? 'primary' : 'secondary'}
+                onClick={() => setViewType('timetable')}
+                size="sm"
+              >
+                Timetable View
+              </CButton>
+              {userRole === 'admin' && (
+                <ExportButtons
+                  elementId="allocation-table"
+                  filename="allocations"
+                  excelData={prepareExcelData()}
+                  institution={institution}
+                  reportTitle="ALLOCATIONS REPORT"
+                />
+              )}
+            </div>
+          </CCardHeader>
+
+          {viewType === 'timetable' ? (
+            renderTimetableView(allocations)
+          ) : (
+            <div id="allocation-table">
+              <div className="mb-4  p-3 rounded">
+                <div className="text-center">
+                  <h5 className="mb-1 fw-bold text-primary">{institution?.college_name}</h5>
+                  <p className="small text-muted mb-3">{institution?.college_address}</p>
+                  <h3 className="mb-1 fw-bold small text-bold">ALLOCATIONS REPORT</h3>
+                </div>
+              </div>
+              <div className="table-responsive">
+                <CTable hover bordered>
+                  <CTableHead>
+                    <CTableRow>
+                      <CTableHeaderCell>Branch</CTableHeaderCell>
+                      <CTableHeaderCell>Subject</CTableHeaderCell>
+                      <CTableHeaderCell>Category</CTableHeaderCell>
+                      <CTableHeaderCell>Faculty</CTableHeaderCell>
+                      <CTableHeaderCell>Batch</CTableHeaderCell>
+                      <CTableHeaderCell>Division</CTableHeaderCell>
+                      <CTableHeaderCell>Year</CTableHeaderCell>
+                      <CTableHeaderCell>Day</CTableHeaderCell>
+                      <CTableHeaderCell>Time</CTableHeaderCell>
+                      <CTableHeaderCell>Hall</CTableHeaderCell>
+                      {userRole === 'admin' && <CTableHeaderCell>Actions</CTableHeaderCell>}
+                    </CTableRow>
+                  </CTableHead>
+                  <CTableBody>
+                    {allocations.map((allocation) => (
+                      <CTableRow key={allocation._id}>
+                        <CTableDataCell>{renderCell(allocation.branch_id)}</CTableDataCell>
+                        <CTableDataCell>{renderCell(allocation.subject_name)}</CTableDataCell>
+                        <CTableDataCell>{allocation.category || 'Theory'}</CTableDataCell>
+                        <CTableDataCell>{renderCell(allocation.register_ids)}</CTableDataCell>
+                        <CTableDataCell>{renderCell(allocation.batch_id)}</CTableDataCell>
+                        <CTableDataCell>{renderCell(allocation.division_id)}</CTableDataCell>
+                        <CTableDataCell>{renderCell(allocation.year_id)}</CTableDataCell>
+                        <CTableDataCell>{allocation.day || '-'}</CTableDataCell>
+                        <CTableDataCell>
+                          {allocation.startTime && allocation.endTime
+                            ? `${allocation.startTime.hours.toString().padStart(2, '0')}:${allocation.startTime.minutes.toString().padStart(2, '0')} - ${allocation.endTime.hours.toString().padStart(2, '0')}:${allocation.endTime.minutes.toString().padStart(2, '0')}`
+                            : 'Not set'}
+                        </CTableDataCell>
+                        <CTableDataCell>{allocation.hall || '-'}</CTableDataCell>
+                        {userRole === 'admin' && (
+                          <CTableDataCell>
+                            <div className="d-flex gap-2">
+                              <CButton
+                                color="primary"
+                                size="sm"
+                                onClick={() => handleEdit(allocation)}
+                              >
+                                Edit
+                              </CButton>
+                              <CButton
+                                color="danger"
+                                size="sm"
+                                onClick={() => setDeleteModal({ show: true, id: allocation._id })}
+                              >
+                                Delete
+                              </CButton>
+                            </div>
+                          </CTableDataCell>
+                        )}
+                      </CTableRow>
+                    ))}
+                  </CTableBody>
+                </CTable>
+                {allocations.length === 0 && (
+                  <div className="text-center p-3">
+                    <p>No allocations found</p>
+                  </div>
+                )}
+              </div>
             </div>
           )}
-        </div>
-      </div>
+        </CCard>
+      )}
 
       {userRole === 'admin' && (
         <>
@@ -837,7 +1157,7 @@ const AllocationTable = () => {
           </CModalFooter>
         </CModal>
       )}
-    </>
+    </div>
   )
 }
 

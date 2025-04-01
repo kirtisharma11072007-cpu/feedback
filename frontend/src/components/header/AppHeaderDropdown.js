@@ -38,6 +38,7 @@ const AppHeaderDropdown = () => {
   const [showProfile, setShowProfile] = useState(false)
 
   const handleLogout = () => {
+    localStorage.setItem('intentionalLogout', 'true')
     logout()
     navigate('/login')
   }

@@ -1,71 +1,70 @@
 import axios from 'axios'
 
 const baseURL = import.meta.env.VITE_API_URL
+
 const instance = axios.create({
-  baseURL: baseURL,
+  baseURL,
   timeout: 5000,
-  withCredentials: true,
+  withCredentials: true, // Ensures cookies are sent for authentication
   headers: {
     'Content-Type': 'application/json',
   },
 })
 
-const publicRoutes = [
-  '/api/login',
-  '/api/institution',
-  '/api/notifications/public/login',
-  '/api/branches',
-  '/api/years',
-  '/api/divisions',
-  '/api/batches',
-  '/api/subjects',
-  '/api/allocations/anonymous',
-  '/api/anonymous-student',
-  '/api/questions',
-  '/api/allocations',
-  '/api/feedbacks',
-  '/api/feedback',
-  '/api/auth/me',
-  '/api/feedbacks/public/submit',
-]
+// Ensure each request includes the latest token
+instance.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token')
+  if (token) {
+    config.headers['Authorization'] = `Bearer ${token}`
+  }
+  return config
+})
 
-instance.interceptors.request.use(
-  (config) => {
-    if (publicRoutes.some((route) => config.url.includes(route))) {
-      return config
-    }
-
-    const token = localStorage.getItem('token')?.trim()
-    if (!token) {
-      return Promise.reject(new Error('No authentication token found'))
-    }
-
-    config.headers.Authorization = `Bearer ${token}`
-    return config
-  },
-  (error) => {
-    return Promise.reject(error)
-  },
-)
-
+// Handle token refresh and errors
 instance.interceptors.response.use(
-  (response) => response,
-  (error) => {
+  (response) => {
+    const newToken = response.headers['new-access-token']
+    if (newToken) {
+      localStorage.setItem('token', newToken)
+    }
+    return response
+  },
+  async (error) => {
+    const originalRequest = error.config
+
     if (
       error.response?.status === 401 &&
-      !publicRoutes.some((route) => error.config.url.includes(route))
+      error.response?.data?.code === 'TOKEN_EXPIRED' &&
+      !originalRequest._retry
     ) {
-      localStorage.removeItem('token')
-      localStorage.removeItem('user')
-      localStorage.removeItem('userRole')
-      localStorage.removeItem('designation')
-      localStorage.removeItem('adminId')
+      originalRequest._retry = true
+      try {
+        const refreshResponse = await instance.post('/api/refresh-token')
+        const newToken = refreshResponse.data.accessToken
 
-      const errorMessage = error.response.data?.message || 'Session expired. Please login again.'
-      window.location.href = `/login?error=${encodeURIComponent(errorMessage)}`
+        if (newToken) {
+          localStorage.setItem('token', newToken)
+          return instance(originalRequest) // Retry original request
+        }
+      } catch (refreshError) {
+        console.error('Token refresh failed:', refreshError)
+        localStorage.clear()
+        window.location.replace('/login?expired=true') // Use replace() instead of href
+        return Promise.reject(refreshError)
+      }
     }
+
+    if (
+      error.response?.status === 401 &&
+      ['SESSION_EXPIRED', 'INVALID_TOKEN', 'CSRF_MISSING'].includes(error.response?.data?.code)
+    ) {
+      localStorage.clear()
+      window.location.replace('/login?expired=true')
+      return Promise.reject(error)
+    }
+
     return Promise.reject(error)
-  },
+  }
 )
 
 export default instance

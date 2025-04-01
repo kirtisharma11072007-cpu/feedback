@@ -78,6 +78,7 @@ const Login = () => {
   const handleLogin = async (e) => {
     e.preventDefault()
     setError('')
+    localStorage.removeItem('intentionalLogout') // Clear the intentional logout flag
 
     if (userRole === 'guest') {
       localStorage.setItem('userRole', 'guest')
@@ -101,8 +102,10 @@ const Login = () => {
         password: password,
       })
 
-      if (response.data.token) {
-        localStorage.setItem('token', response.data.token.trim())
+      // Update this section to match the backend response structure
+      if (response.data.accessToken) {
+        // Changed from token to accessToken
+        localStorage.setItem('token', response.data.accessToken.trim()) // Changed from token to accessToken
         localStorage.setItem('userRole', response.data.role)
         localStorage.setItem('designation', response.data.designation)
         localStorage.setItem('adminId', response.data.userId)
@@ -117,7 +120,7 @@ const Login = () => {
         )
 
         login({
-          token: response.data.token,
+          token: response.data.accessToken, // Changed from token to accessToken
           email: response.data.email,
           role: response.data.role,
         })
@@ -553,7 +556,8 @@ const Login = () => {
                             className="mb-0 text-dark"
                             style={{ fontSize: '0.9rem', lineHeight: '1.5' }}
                           >
-                            <strong>Date:</strong> {new Date(notification.dateFrom).toLocaleDateString('en-GB')}
+                            <strong>Date:</strong>{' '}
+                            {new Date(notification.dateFrom).toLocaleDateString('en-GB')}
                           </p>
                         </div>
                       ))}

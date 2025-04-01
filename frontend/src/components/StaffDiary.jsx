@@ -13,7 +13,7 @@ import {
   CFormLabel,
   CTooltip,
 } from '@coreui/react'
-import axios from 'axios'
+import axios from '../utils'
 import { toast } from 'react-toastify'
 import ExportButtons from './ExportButtons'
 
@@ -74,33 +74,13 @@ const ProctorNotes = () => {
   const [institutionDetails, setInstitutionDetails] = useState({
     college_name: 'Institution Name',
     college_address: 'Institution Address',
-    report_title: 'Proctor Notes Report',
+    report_title: 'Staff Diary Report',
   })
-
-  const getAuthHeaders = () => {
-    try {
-      const token = localStorage.getItem('token')
-      if (!token) {
-        throw new Error('Authentication token not found')
-      }
-      return {
-        headers: {
-           Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      }
-    } catch (error) {
-      toast.error('Please login to continue')
-      navigate('/login')
-      throw error
-    }
-  }
 
   useEffect(() => {
     const fetchOptions = async () => {
       try {
         setLoading(true)
-        const headers = getAuthHeaders()
 
         let finalOptions = {
           facultyList: [],
@@ -114,7 +94,6 @@ const ProctorNotes = () => {
           try {
             const allocationsRes = await axios.get(
               `/api/allocations?register_ids=${facultyDetails._id}`,
-              headers,
             )
 
             if (allocationsRes.data && allocationsRes.data.length > 0) {
@@ -163,13 +142,11 @@ const ProctorNotes = () => {
           }
         } else {
           const [facultyRes, branchRes, yearRes, divisionRes, subjectRes] = await Promise.all([
-            userRole === 'admin'
-              ? axios.get('/api/faculty', headers)
-              : Promise.resolve({ data: [] }),
-            axios.get('/api/branches', headers),
-            axios.get('/api/years', headers),
-            axios.get('/api/divisions', headers),
-            axios.get('/api/subjects', headers),
+            userRole === 'admin' ? axios.get('/api/faculty') : Promise.resolve({ data: [] }),
+            axios.get('/api/branches'),
+            axios.get('/api/years'),
+            axios.get('/api/divisions'),
+            axios.get('/api/subjects'),
           ])
 
           finalOptions = {
@@ -202,14 +179,13 @@ const ProctorNotes = () => {
   useEffect(() => {
     const fetchInstitutionDetails = async () => {
       try {
-        const headers = getAuthHeaders()
-        const response = await axios.get('/api/institution', headers)
+        const response = await axios.get('/api/institution')
 
         if (response.data) {
           setInstitutionDetails({
             college_name: response.data.college_name || 'Institution Name',
             college_address: response.data.college_address || 'Institution Address',
-            report_title: 'Proctor Notes Report',
+            report_title: 'Staff Diary Report',
           })
         }
       } catch (error) {
@@ -224,14 +200,7 @@ const ProctorNotes = () => {
   useEffect(() => {
     const fetchUserDetails = async () => {
       try {
-        const token = localStorage.getItem('token')
-        if (!token) return
-
-        const response = await axios.get('/api/attendance/me', {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
+        const response = await axios.get('/api/attendance/me')
 
         const user = response.data
         if (!user) return
@@ -256,12 +225,16 @@ const ProctorNotes = () => {
         }
       } catch (error) {
         console.error('Error fetching user details:', error)
-        toast.error('Error loading user details')
+        if (error.response?.status === 401) {
+          navigate('/login')
+        } else {
+          toast.error('Error loading user details')
+        }
       }
     }
 
     fetchUserDetails()
-  }, [])
+  }, [navigate])
 
   const handleFilterChange = (e) => {
     setFilterData((prev) => ({
@@ -277,7 +250,6 @@ const ProctorNotes = () => {
         return
       }
 
-      // Validate date range
       const fromDate = new Date(filterData.fromDate)
       const toDate = new Date(filterData.toDate)
       if (fromDate > toDate) {
@@ -286,17 +258,15 @@ const ProctorNotes = () => {
       }
 
       setLoading(true)
-      const headers = getAuthHeaders()
 
-      const response = await axios.get('/api/conducted-classes/proctor-notes', {
-        ...headers,
+      const response = await axios.get('/api/staff-diary', {
         params: filterData,
       })
 
       if (response.data && Array.isArray(response.data)) {
         setResults(response.data)
         if (response.data.length === 0) {
-          toast.info('No proctor notes found for the selected criteria')
+          toast.info('No staff diary entries found for the selected criteria')
         }
       } else {
         throw new Error('Invalid response format')
@@ -313,7 +283,7 @@ const ProctorNotes = () => {
             navigate('/login')
             break
           case 404:
-            toast.info('No proctor notes found for the selected criteria')
+            toast.info('No staff diary entries found')
             setResults([])
             break
           default:
@@ -346,7 +316,7 @@ const ProctorNotes = () => {
     const details = branch && year && division ? `${branch} • ${year} • Division ${division}` : ''
 
     const headerRows = [
-      ['PROCTOR NOTES REPORT'],
+      ['STAFF DIARY REPORT'],
       [
         `Period: ${formatDisplayDate(new Date(filterData.fromDate))} to ${formatDisplayDate(new Date(filterData.toDate))}`,
       ],
@@ -415,7 +385,7 @@ const ProctorNotes = () => {
 
   return (
     <div className="p-4">
-      <h4 className="mb-4">Proctor Notes</h4>
+      <h4 className="mb-4">Staff Diary</h4>
       <ErrorAlert />
 
       <CCard className="mb-4">
@@ -508,9 +478,9 @@ const ProctorNotes = () => {
               >
                 <option value="">Select Division</option>
                 {options.divisions.map((division) => (
-                  <option key={division._id} value={division._id}>
+                  <CFormSelect key={division._id} value={division._id}>
                     {division.name}
-                  </option>
+                  </CFormSelect>
                 ))}
               </CFormSelect>
             </CCol>
@@ -525,9 +495,9 @@ const ProctorNotes = () => {
               >
                 <option value="">Select Year</option>
                 {options.years.map((year) => (
-                  <option key={year._id} value={year._id}>
+                  <CFormSelect key={year._id} value={year._id}>
                     {year.name}
-                  </option>
+                  </CFormSelect>
                 ))}
               </CFormSelect>
             </CCol>

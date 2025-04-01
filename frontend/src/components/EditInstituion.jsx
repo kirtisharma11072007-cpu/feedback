@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   CCard,
   CCardBody,
@@ -18,6 +19,7 @@ import axios from 'axios'
 import { toast } from 'react-toastify'
 
 const EditInstitution = () => {
+  const navigate = useNavigate()
   const [institution, setInstitution] = useState({
     college_name: '',
     college_abbr: '',
@@ -60,19 +62,38 @@ const EditInstitution = () => {
   })
   const [logoPreview, setLogoPreview] = useState(null)
   const fileInputRef = useRef()
+  const [isNewInstitution, setIsNewInstitution] = useState(false)
 
   useEffect(() => {
     fetchInstitutionDetails()
   }, [])
 
+  const handleAuthError = (error) => {
+    if (error.response?.data?.shouldLogout || error.response?.status === 401) {
+      localStorage.removeItem('token')
+      navigate('/login')
+      return true
+    }
+    return false
+  }
+
   const fetchInstitutionDetails = async () => {
     try {
-      const response = await axios.get('/api/institution')
+      const token = localStorage.getItem('token')
+      const response = await axios.get('/api/institution', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
       if (response.data) {
         setInstitution(response.data)
+        setIsNewInstitution(false)
       }
     } catch (error) {
-      toast.error('Error fetching institution details: ' + error.message)
+      if (error.response?.status === 404) {
+        setIsNewInstitution(true)
+        toast.info('No institution details found. Create new institution.')
+      } else if (!handleAuthError(error)) {
+        toast.error('Error fetching institution details: ' + error.message)
+      }
     }
   }
 
@@ -116,12 +137,30 @@ const EditInstitution = () => {
   const handleSubmit = async (e) => {
     e.preventDefault()
     try {
-      const response = await axios.put('/api/institution', institution)
+      const token = localStorage.getItem('token')
+      const method = isNewInstitution ? 'post' : 'put'
+      const response = await axios[method]('/api/institution', institution, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
       if (response.data) {
-        toast.success('All institution details updated successfully')
+        setIsNewInstitution(false)
+        setInstitution(response.data)
+        toast.success(
+          `Institution details ${isNewInstitution ? 'created' : 'updated'} successfully`,
+        )
       }
     } catch (error) {
-      toast.error('Error updating institution details: ' + error.message)
+      if (!handleAuthError(error)) {
+        const message = error.response?.data?.message || error.message
+        const fields = error.response?.data?.fields
+        if (fields) {
+          toast.error(`Missing required fields: ${fields.join(', ')}`)
+        } else {
+          toast.error(
+            `Error ${isNewInstitution ? 'creating' : 'updating'} institution details: ` + message,
+          )
+        }
+      }
     }
   }
 
@@ -174,7 +213,7 @@ const EditInstitution = () => {
       const response = await axios.post('/api/institution/upload-logo', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
-           Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
         },
       })
 
@@ -184,7 +223,9 @@ const EditInstitution = () => {
       }))
       toast.success('Logo uploaded successfully')
     } catch (error) {
-      toast.error('Error uploading logo: ' + (error.response?.data?.message || error.message))
+      if (!handleAuthError(error)) {
+        toast.error('Error uploading logo: ' + (error.response?.data?.message || error.message))
+      }
     }
   }
 
@@ -264,7 +305,7 @@ const EditInstitution = () => {
       <CForm onSubmit={handleSubmit}>
         <CCard className="mb-4">
           <CCardHeader>
-            <h4 className="m-0">Edit Institution Details</h4>
+            <h4 className="m-0">{isNewInstitution ? 'Create' : 'Edit'} Institution Details</h4>
           </CCardHeader>
           <CCardBody>
             <CRow>
@@ -399,7 +440,7 @@ const EditInstitution = () => {
 
         <div className="d-flex justify-content-end mt-4">
           <CButton type="submit" color="primary" size="lg">
-            Save All Changes
+            {isNewInstitution ? 'Create Institution' : 'Save All Changes'}
           </CButton>
         </div>
       </CForm>
