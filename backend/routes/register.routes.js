@@ -27,7 +27,8 @@ import {
   searchStudents,
   getRegisters,
   searchRegisters,
-  assignDefaultSubjects
+  assignDefaultSubjects,
+  refreshToken
 } from "../controller/register.controller.js";
 
 const router = express.Router();
@@ -50,6 +51,7 @@ const upload = multer({
 
 router.post("/anonymous-student", createRegister);
 router.post("/login", login);
+router.post("/refresh-token", authenticate, refreshToken);
 router.post("/change-password", authenticate, changePassword);
 router.get("/auth/me", authenticate, getCurrentUser);
 

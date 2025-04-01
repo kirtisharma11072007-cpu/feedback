@@ -12,8 +12,17 @@ import Division from "../models/Division.model.js";
 import Batch from "../models/Batch.model.js";
 import XLSX from 'xlsx';
 import { updateDocumentMetadata, initializeMetadata } from "./metadata.controller.js";
+import { generateAccessToken, generateRefreshToken } from '../utils/generateTokens.js';
 import ExamMarks from '../models/ExamMarks.model.js';
 import ConductedClass from '../models/ConductedClass.model.js';
+import rateLimit from 'express-rate-limit';
+import csrf from 'csurf';
+
+export const refreshTokenLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10, // 10 attempts per windowMs
+  message: { message: 'Too many refresh attempts, please try again later' }
+});
 
 const generateRandomString = (length) => {
   const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -152,7 +161,7 @@ export const createRegister = async (req, res) => {
     // Create subject enrollments with anonymous metadata
     if (subjects) {
       const enrollmentPromises = [];
-      
+
       if (subjects.main) {
         enrollmentPromises.push(...subjects.main.map(subject => ({
           student_id: newStudent._id,
@@ -249,32 +258,72 @@ export const updateStudentSubjects = async (req, res) => {
   }
 };
 
+// export const login = async (req, res) => {
+//   try {
+//     const { email, password } = req.body;
+//     console.log('Login attempt:', { email, hasPassword: !!password });
+
+//     const user = await Registers.findOne({ email })
+//       .populate('designation_id', 'name')
+//       .select('+password');
+
+//     if (!user) {
+//       return res.status(404).json({ message: "User not found" });
+//     }
+
+//     console.log('Found user:', {
+//       email: user.email,
+//       hasHashedPassword: user.password?.startsWith('$2a$'),
+//       designation: user.designation_id?.name
+//     });
+
+//     const isMatch = await bcrypt.compare(password, user.password);
+//     if (!isMatch) {
+//       console.log('Password mismatch for:', {
+//         email: user.email,
+//         designation: user.designation_id?.name
+//       });
+//       return res.status(401).json({ message: "Invalid credentials" });
+//     }
+
+//     const role = user.designation_id.name.toLowerCase() === 'faculty'
+//       ? 'faculty'
+//       : user.designation_id.name.toLowerCase() === 'student'
+//         ? 'student'
+//         : 'admin';
+
+//     const token = jwt.sign(
+//       { adminId: user._id, designation_id: user.designation_id, role },
+//       process.env.JWT_SECRET,
+//       { expiresIn: "6h" }
+//     );
+
+//     res.json({
+//       token,
+//       role,
+//       email: user.email,
+//       designation: user.designation_id.name,
+//       userId: user._id,
+//       message: "Login successful"
+//     });
+//   } catch (error) {
+//     console.error("Login error:", error);
+//     res.status(500).json({ message: "Server error" });
+//   }
+// };
+
+
+
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
-    console.log('Login attempt:', { email, hasPassword: !!password });
 
     const user = await Registers.findOne({ email })
       .populate('designation_id', 'name')
       .select('+password');
 
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
-    }
-
-    console.log('Found user:', {
-      email: user.email,
-      hasHashedPassword: user.password?.startsWith('$2a$'),
-      designation: user.designation_id?.name
-    });
-
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      console.log('Password mismatch for:', {
-        email: user.email,
-        designation: user.designation_id?.name
-      });
-      return res.status(401).json({ message: "Invalid credentials" });
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+      return res.status(401).json({ message: 'Invalid credentials' });
     }
 
     const role = user.designation_id.name.toLowerCase() === 'faculty'
@@ -283,23 +332,107 @@ export const login = async (req, res) => {
         ? 'student'
         : 'admin';
 
-    const token = jwt.sign(
-      { adminId: user._id, designation_id: user.designation_id, role },
-      process.env.JWT_SECRET,
-      { expiresIn: "6h" }
-    );
+    // Generate tokens
+    const accessToken = generateAccessToken(user, role);
+    const refreshToken = generateRefreshToken(user, role);
+
+    res.cookie('refreshToken', refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      path: '/api/refresh-token'
+    });
 
     res.json({
-      token,
+      accessToken,
       role,
       email: user.email,
       designation: user.designation_id.name,
       userId: user._id,
-      message: "Login successful"
+      message: 'Login successful'
     });
   } catch (error) {
-    console.error("Login error:", error);
-    res.status(500).json({ message: "Server error" });
+    console.error('Login error:', error);
+    res.status(500).json({ 
+      message: 'Server error',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+};
+
+export const refreshToken = async (req, res) => {
+  try {
+    const refreshToken = req.cookies.refreshToken;
+    
+    if (!refreshToken) {
+      return res.status(401).json({ 
+        message: "No refresh token provided",
+        code: "TOKEN_MISSING"
+      });
+    }
+
+    // Verify CSRF token
+    if (!req.headers['x-xsrf-token']) {
+      return res.status(403).json({ 
+        message: "CSRF token missing",
+        code: "CSRF_MISSING"
+      });
+    }
+
+    try {
+      const decoded = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET);
+      const user = await Registers.findById(decoded.adminId)
+        .populate("designation_id", "name")
+        .select("-password");
+
+      if (!user) {
+        res.clearCookie('refreshToken');
+        return res.status(404).json({ 
+          message: "User not found",
+          code: "USER_NOT_FOUND"
+        });
+      }
+
+      const role = user.designation_id.name.toLowerCase() === "faculty"
+        ? "faculty"
+        : user.designation_id.name.toLowerCase() === "student"
+          ? "student"
+          : "admin";
+
+      // Generate new tokens
+      const accessToken = generateAccessToken(user, role);
+      const newRefreshToken = generateRefreshToken(user, role);
+
+      // Update refresh token
+      res.cookie('refreshToken', newRefreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+        path: '/api/refresh-token'
+      });
+
+      res.json({
+        accessToken,
+        message: "Token refreshed successfully"
+      });
+
+    } catch (jwtError) {
+      res.clearCookie('refreshToken');
+      return res.status(401).json({
+        message: "Invalid refresh token",
+        code: "INVALID_TOKEN",
+        error: process.env.NODE_ENV === 'development' ? jwtError.message : undefined
+      });
+    }
+  } catch (error) {
+    console.error("Token refresh error:", error);
+    res.clearCookie('refreshToken');
+    res.status(500).json({ 
+      message: "Server error",
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
   }
 };
 
@@ -952,7 +1085,7 @@ export const updateStudentRegistration = async (req, res) => {
       updateData,
       { new: true }
 
-).select('-password');
+    ).select('-password');
 
     res.json(updatedStudent);
   } catch (error) {

@@ -1,20 +1,29 @@
 const formatDateToIST = (date) => {
-  const options = { timeZone: 'Asia/Kolkata' };
-  const istDate = new Date(date.toLocaleString('en-US', options));
-  const day = istDate.getDate().toString().padStart(2, '0');
-  const month = (istDate.getMonth() + 1).toString().padStart(2, '0');
-  const year = istDate.getFullYear();
-  const hours = istDate.getHours().toString().padStart(2, '0');
-  const minutes = istDate.getMinutes().toString().padStart(2, '0');
-  const seconds = istDate.getSeconds().toString().padStart(2, '0');
-  
-  return new Date(`${year}-${month}-${day}T${hours}:${minutes}:${seconds}.000+05:30`);
+  const indiaTime = new Date(date.toLocaleString('en-US', {
+    timeZone: 'Asia/Kolkata'
+  }));
+  const day = indiaTime.getDate().toString().padStart(2, '0');
+  const month = (indiaTime.getMonth() + 1).toString().padStart(2, '0');
+  const year = indiaTime.getFullYear();
+  const hours = indiaTime.getHours().toString().padStart(2, '0');
+  const minutes = indiaTime.getMinutes().toString().padStart(2, '0');
+  const seconds = indiaTime.getSeconds().toString().padStart(2, '0');
+
+  return `${day}-${month}-${year} ${hours}:${minutes}:${seconds} IST`;
 };
 
 export const extractRequestMetadata = (req) => {
+  const ip = 
+    req.headers['x-forwarded-for']?.split(',')[0] || 
+    req.headers['x-real-ip'] ||
+    req.connection?.remoteAddress?.replace(/^::ffff:/, '') ||
+    req.socket?.remoteAddress?.replace(/^::ffff:/, '') ||
+    req.ip?.replace(/^::ffff:/, '') ||
+    '0.0.0.0';
+
   return {
     user_id: req.admin?.adminId || 'anonymous',
-    ip: req.ip || req.connection.remoteAddress || '::1',
+    ip: ip === '::1' ? '127.0.0.1' : ip, // Convert localhost IPv6 to IPv4
     browser_name: req.headers['user-agent'] || 'unknown'
   };
 };
@@ -22,13 +31,12 @@ export const extractRequestMetadata = (req) => {
 export const createMetadataObject = (userId, ip, browserName) => {
   return {
     user_id: userId || 'anonymous',
-    ip: ip || 'unknown',
+    ip: ip === '::1' ? '127.0.0.1' : (ip || 'unknown'),
     browser_name: browserName || 'unknown',
     datetime: formatDateToIST(new Date())
   };
 };
 
-// Initialize metadata for new records (only created field)
 export const initializeMetadata = (req) => {
   const { ip, browser_name, user_id } = extractRequestMetadata(req);
   return {
@@ -36,7 +44,6 @@ export const initializeMetadata = (req) => {
   };
 };
 
-// Update metadata for existing records (both created and last_updated)
 export const updateMetadata = (existingMetadata, userId, ip, browserName) => {
   return {
     created: existingMetadata?.created || createMetadataObject(userId, ip, browserName),

@@ -7,49 +7,49 @@ import { initializeMetadata, updateDocumentMetadata } from './metadata.controlle
 export const createAllocation = async (req, res) => {
     try {
         if (!mongoose.Types.ObjectId.isValid(req.body.register_ids)) {
-            return res.status(400).json({ 
+            return res.status(400).json({
                 message: 'Invalid faculty ID format',
                 details: { field: 'register_ids', value: req.body.register_ids }
             });
         }
 
         if (!mongoose.Types.ObjectId.isValid(req.body.branch_id)) {
-            return res.status(400).json({ 
+            return res.status(400).json({
                 message: 'Invalid branch ID format',
                 details: { field: 'branch_id', value: req.body.branch_id }
             });
         }
 
         if (!mongoose.Types.ObjectId.isValid(req.body.subject_id)) {
-            return res.status(400).json({ 
+            return res.status(400).json({
                 message: 'Invalid subject ID format',
                 details: { field: 'subject_id', value: req.body.subject_id }
             });
         }
 
         if (!mongoose.Types.ObjectId.isValid(req.body.division_id)) {
-            return res.status(400).json({ 
+            return res.status(400).json({
                 message: 'Invalid division ID format',
                 details: { field: 'division_id', value: req.body.division_id }
             });
         }
 
         if (!mongoose.Types.ObjectId.isValid(req.body.year_id)) {
-            return res.status(400).json({ 
+            return res.status(400).json({
                 message: 'Invalid year ID format',
                 details: { field: 'year_id', value: req.body.year_id }
             });
         }
 
         if (req.body.batch_id && !mongoose.Types.ObjectId.isValid(req.body.batch_id)) {
-            return res.status(400).json({ 
+            return res.status(400).json({
                 message: 'Invalid batch ID format',
                 details: { field: 'batch_id', value: req.body.batch_id }
             });
         }
 
         if (!req.admin?.adminId) {
-            return res.status(401).json({ 
+            return res.status(401).json({
                 message: 'User ID is required for metadata',
                 details: { field: 'admin' }
             });
@@ -60,7 +60,7 @@ export const createAllocation = async (req, res) => {
         // Get subject name from database to ensure consistency
         const subject = await Subject.findById(req.body.subject_id);
         if (!subject) {
-            return res.status(404).json({ 
+            return res.status(404).json({
                 message: 'Subject not found',
                 details: { field: 'subject_id', value: req.body.subject_id }
             });
@@ -88,7 +88,7 @@ export const createAllocation = async (req, res) => {
         res.status(201).json(populatedAllocation);
     } catch (error) {
         console.error('Server error in createAllocation:', error);
-        
+
         if (error.name === 'ValidationError') {
             return res.status(400).json({
                 message: 'Validation Error',
@@ -124,25 +124,32 @@ export const getAllocations = async (req, res) => {
             return res.status(401).json({ message: 'Authentication required' });
         }
 
-        const { branch_id, year_id, division_id, batch_id, register_ids } = req.query;
+        // const { branch_id, year_id, division_id, batch_id, register_ids } = req.query;
         const userRole = req.admin.role?.toLowerCase();
         const userId = req.admin.adminId;
-        
         let query = { is_deleted: false };
-        
+
+
         if (userRole === 'student') {
-            if (!branch_id || !year_id || !division_id) {
-                return res.status(400).json({ message: 'Missing academic details' });
+            const student = await Registers.findById(userId);
+            if (!student) {
+                return res.status(404).json({ message: 'Student details not found' });
             }
-
-            query.branch_id = new mongoose.Types.ObjectId(branch_id);
-            query.year_id = new mongoose.Types.ObjectId(year_id);
-            query.division_id = new mongoose.Types.ObjectId(division_id);
-
+            query.branch_id = student.branch_id;
+            query.year_id = student.year_id;
+            query.division_id = student.division_id;
+        } else if (userRole === 'faculty') {
+            query.register_ids = new mongoose.Types.ObjectId(userId);
+        } else if (userRole === 'admin') {
+            const { branch_id, year_id, division_id, faculty_id, batch_id } = req.query;
+            if (branch_id) query.branch_id = new mongoose.Types.ObjectId(branch_id);
+            if (year_id) query.year_id = new mongoose.Types.ObjectId(year_id);
+            if (division_id) query.division_id = new mongoose.Types.ObjectId(division_id);
+            if (faculty_id) query.register_ids = new mongoose.Types.ObjectId(faculty_id);
             if (batch_id) {
                 query.$or = [
                     { category: 'Theory' },
-                    { 
+                    {
                         $and: [
                             { category: 'Practical' },
                             { batch_id: new mongoose.Types.ObjectId(batch_id) }
@@ -150,12 +157,8 @@ export const getAllocations = async (req, res) => {
                     }
                 ];
             }
-        } else if (userRole === 'faculty' && register_ids) {
-            // Add faculty-specific query
-            query.register_ids = new mongoose.Types.ObjectId(register_ids);
         }
 
-        console.log('Query:', JSON.stringify(query, null, 2));
 
         const allocations = await Allocation.find(query)
             .populate('branch_id', 'name')
@@ -172,10 +175,10 @@ export const getAllocations = async (req, res) => {
             ...allocation,
             register_ids: {
                 ...allocation.register_ids,
-                displayName: allocation.register_ids?.fullName || 
-                           allocation.register_ids?.name ||
-                           `${allocation.register_ids?.firstName || ''} ${allocation.register_ids?.surName || ''}`.trim() || 
-                           'Unknown Faculty'
+                displayName: allocation.register_ids?.fullName ||
+                    allocation.register_ids?.name ||
+                    `${allocation.register_ids?.firstName || ''} ${allocation.register_ids?.surName || ''}`.trim() ||
+                    'Unknown Faculty'
             }
         }));
 
@@ -191,9 +194,9 @@ export const getAllocations = async (req, res) => {
 
 export const getAllocationById = async (req, res) => {
     try {
-        const allocation = await Allocation.findOne({ 
+        const allocation = await Allocation.findOne({
             _id: req.params.id,
-            is_deleted: false 
+            is_deleted: false
         })
             .populate('branch_id', 'name')
             .populate('subject_id', 'name')
@@ -210,18 +213,18 @@ export const getAllocationById = async (req, res) => {
         res.status(200).json(allocation);
     } catch (err) {
         console.error('Error fetching allocation:', err);
-        res.status(500).json({ 
+        res.status(500).json({
             message: 'Error fetching allocation',
-            error: err.message 
+            error: err.message
         });
     }
 };
 
 export const updateAllocation = async (req, res) => {
     try {
-        const oldAllocation = await Allocation.findOne({ 
-            _id: req.params.id, 
-            is_deleted: false 
+        const oldAllocation = await Allocation.findOne({
+            _id: req.params.id,
+            is_deleted: false
         });
 
         if (!oldAllocation) {
@@ -253,7 +256,7 @@ export const updateAllocation = async (req, res) => {
         };
 
         // Remove undefined or empty string values
-        Object.keys(updateData).forEach(key => 
+        Object.keys(updateData).forEach(key =>
             (updateData[key] === '' || updateData[key] === undefined) && delete updateData[key]
         );
 
@@ -262,12 +265,12 @@ export const updateAllocation = async (req, res) => {
             updateData,
             { new: true, runValidators: true }
         )
-        .populate('branch_id', 'name')
-        .populate('subject_id', 'name')
-        .populate('register_ids', 'name')
-        .populate('batch_id', 'name')
-        .populate('division_id', 'name')
-        .populate('year_id', 'name');
+            .populate('branch_id', 'name')
+            .populate('subject_id', 'name')
+            .populate('register_ids', 'name')
+            .populate('batch_id', 'name')
+            .populate('division_id', 'name')
+            .populate('year_id', 'name');
 
         res.status(200).json(updatedAllocation);
     } catch (err) {
@@ -281,9 +284,9 @@ export const updateAllocation = async (req, res) => {
 
 export const deleteAllocation = async (req, res) => {
     try {
-        const allocation = await Allocation.findOne({ 
-            _id: req.params.id, 
-            is_deleted: false 
+        const allocation = await Allocation.findOne({
+            _id: req.params.id,
+            is_deleted: false
         });
 
         if (!allocation) {

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { commonOptionsSchema } from './Metadata.model.js';
 
 const institutionSchema = new mongoose.Schema({
   college_name: {
@@ -95,8 +96,7 @@ const institutionSchema = new mongoose.Schema({
       required: true
     }
   }
-}, { timestamps: true });
-
+}).add(commonOptionsSchema);
 
 const Institution = mongoose.model('Institution', institutionSchema);
 

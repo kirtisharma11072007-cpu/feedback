@@ -1,4 +1,5 @@
 import Institution from '../models/Institution.model.js';
+import { initializeMetadata, updateDocumentMetadata } from './metadata.controller.js';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
@@ -68,19 +69,33 @@ export const getInstitutionDetails = async (req, res) => {
 
 export const updateInstitution = async (req, res) => {
     try {
-        const institution = await Institution.findOne ();
-        
-        if (!institution) {
-            return res.status(404).json({ message: 'Institution not found' });
+        if (!req.body) {
+            return res.status(400).json({ message: 'No update data provided' });
         }
 
+        let institution = await Institution.findOne();
+        const isNewInstitution = !institution;
+        
         const {
             college_name, college_abbr, college_address, college_code,
             society_name, email, website, phone_number, help_desk,
             marks_statement, hall_ticket, welcome_page
         } = req.body;
 
-        Object.assign(institution, {
+        // Validate required fields
+        const requiredFields = ['college_name', 'college_abbr', 'college_address', 
+                              'college_code', 'society_name', 'email', 'website', 
+                              'phone_number', 'help_desk'];
+        
+        const missingFields = requiredFields.filter(field => !req.body[field]);
+        if (missingFields.length > 0) {
+            return res.status(400).json({ 
+                message: 'Missing required fields', 
+                fields: missingFields 
+            });
+        }
+
+        const institutionData = {
             college_name,
             college_abbr,
             college_address,
@@ -93,12 +108,31 @@ export const updateInstitution = async (req, res) => {
             marks_statement,
             hall_ticket,
             welcome_page
-        });
+        };
 
+        if (isNewInstitution) {
+            institutionData.metadata = initializeMetadata(req);
+            institution = new Institution(institutionData);
+        } else {
+            institutionData.metadata = updateDocumentMetadata(req, institution.metadata);
+            institution = await Institution.findOneAndUpdate(
+                {},
+                institutionData,
+                { new: true, runValidators: true }
+            );
+        }
 
-        await institution.save();
-        res.status(200).json(institution);
+        if (!institution) {
+            return res.status(500).json({ message: 'Failed to save institution' });
+        }
+
+        res.status(isNewInstitution ? 201 : 200).json(institution);
     } catch (error) {
-        res.status(500).json({ message: 'Error updating institution', error: error.message });
+        console.error('Institution save error:', error);
+        res.status(500).json({ 
+            message: 'Error saving institution', 
+            error: error.message,
+            details: error.errors || error.stack
+        });
     }
 };

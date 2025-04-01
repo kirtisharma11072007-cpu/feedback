@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 
 const actionMetadataSchema = new mongoose.Schema({
   user_id: {
-    type: mongoose.Schema.Types.Mixed, // Changed from ObjectId to Mixed to handle 'anonymous' string
+    type: mongoose.Schema.Types.Mixed,
     required: true
   },
   ip: {
@@ -14,12 +14,10 @@ const actionMetadataSchema = new mongoose.Schema({
     required: true
   },
   datetime: {
-    type: Date,
-    default: Date.now
+    type: String, // Changed to String to store formatted date
+    required: true
   }
-}, { _id: false }); // Disable _id generation for subdocuments
-
-actionMetadataSchema.index({ user_id: 1, datetime: -1 });
+}, { _id: false });
 
 const commonOptionsSchema = new mongoose.Schema({
   is_disabled: {
@@ -34,12 +32,8 @@ const commonOptionsSchema = new mongoose.Schema({
     created: actionMetadataSchema,
     last_updated: actionMetadataSchema
   },
-  // deletion_reason: {
-  //   type: String
-  // }
 });
 
-commonOptionsSchema.index({ is_deleted: 1, is_disabled: 1 });
 
 const metadataSchema = new mongoose.Schema({
   created: actionMetadataSchema,
