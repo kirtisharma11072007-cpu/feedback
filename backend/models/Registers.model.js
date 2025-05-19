@@ -27,7 +27,13 @@ const registerSchema = new Schema({
   category: { type: String, sparse: true },
   aadharNumber: { type: String, sparse: true },
   panNumber: { type: String, sparse: true },
-  mobileNumber: { type: String },
+  mobileNumber: { 
+    type: String, 
+    required: true, 
+    unique: true, 
+    sparse: true,
+    index: true 
+  },
   alternateNumbers: {
     type: [String],
   },

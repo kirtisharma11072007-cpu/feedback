@@ -316,9 +316,9 @@ export const updateStudentSubjects = async (req, res) => {
 
 export const login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { mobileNumber, password } = req.body;
 
-    const user = await Registers.findOne({ email })
+    const user = await Registers.findOne({ mobileNumber })
       .populate('designation_id', 'name')
       .select('+password');
 
@@ -347,7 +347,7 @@ export const login = async (req, res) => {
     res.json({
       accessToken,
       role,
-      email: user.email,
+      mobileNumber: user.mobileNumber,
       designation: user.designation_id.name,
       userId: user._id,
       message: 'Login successful'

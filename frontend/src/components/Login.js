@@ -18,7 +18,7 @@ import CIcon from '@coreui/icons-react'
 import { cilLockLocked, cilUser, cilPhone, cilAt, cilGlobeAlt } from '@coreui/icons'
 
 const Login = () => {
-  const [email, setEmail] = useState('')
+  const [mobileNumber, setMobileNumber] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [institution, setInstitution] = useState(null)
@@ -85,20 +85,20 @@ const Login = () => {
       localStorage.setItem('Guest', 'guest')
       login({
         token: null,
-        email: 'guest',
+        mobileNumber: 'guest',
         role: 'guest',
       })
       return
     }
 
-    if (!email || !password) {
-      setError('Both email and password are required.')
+    if (!mobileNumber || !password) {
+      setError('Both mobile number and password are required.')
       return
     }
 
     try {
       const response = await axios.post('/api/login', {
-        email: email.trim().toLowerCase(),
+        mobileNumber: mobileNumber.trim(),
         password: password,
       })
 
@@ -112,7 +112,7 @@ const Login = () => {
         localStorage.setItem(
           'user',
           JSON.stringify({
-            email: response.data.email,
+            mobileNumber: response.data.mobileNumber,
             role: response.data.role,
             designation: response.data.designation,
             id: response.data.userId,
@@ -121,7 +121,7 @@ const Login = () => {
 
         login({
           token: response.data.accessToken, // Changed from token to accessToken
-          email: response.data.email,
+          mobileNumber: response.data.mobileNumber,
           role: response.data.role,
         })
       } else {
@@ -438,14 +438,14 @@ const Login = () => {
                     )}
                     <CInputGroup className="mb-4 input-group-hover">
                       <CInputGroupText className=" border-0 text-primary">
-                        <CIcon icon={cilUser} style={{ transition: 'transform 0.3s ease' }} />
+                        <CIcon icon={cilPhone} style={{ transition: 'transform 0.3s ease' }} />
                       </CInputGroupText>
                       <CFormInput
-                        placeholder="Email"
-                        autoComplete="username"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="py-3 border-0 "
+                        placeholder="Mobile Number"
+                        autoComplete="tel"
+                        value={mobileNumber}
+                        onChange={(e) => setMobileNumber(e.target.value)}
+                        className="py-3 border-0"
                         style={{
                           transition: 'all 0.3s ease',
                           boxShadow: 'none',
