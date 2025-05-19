@@ -1456,9 +1456,8 @@ export const handleStudentImport = async (req, res) => {
       }, {});
 
       const requiredFields = [
-        'firstName', 'surName', 'email', 'mobileNumber',
-        'universityRollNumber', 'rollNumber', 'branch', 'year',
-        'division', 'mainSubjects', 'gender', 'dob', 'fullName',
+        'firstName', 'surName', 'email', 'password', 'mobileNumber', 'designation_id',
+        'branch', 'year', 'division', 'mainSubjects', 'gender', 'dob', 'fullName',
         'permanentAddress', 'temporaryAddress', 'nationality',
         'bloodGroup', 'religion', 'category'
       ];
@@ -1941,7 +1940,7 @@ export const searchStudents = async (req, res) => {
 export const updateStudentNumbers = async (req, res) => {
   try {
     const { id } = req.params;
-    const { rollNumber, universityRollNumber, universityAdditionalNumber, changedFields } = req.body;
+    const { rollNumber, universityRollNumber, universityAdditionalNumber, division_id, changedFields } = req.body;
 
     const student = await Registers.findById(id);
     if (!student) {
@@ -1997,6 +1996,27 @@ export const updateStudentNumbers = async (req, res) => {
         updateData.universityAdditionalNumber = universityAdditionalNumber;
         hasChanges = true;
       }
+
+      if (changedFields.division_id && division_id !== student.division_id?.toString()) {
+        // Check if division exists
+        const division = await Division.findById(division_id);
+        if (!division) {
+          return res.status(400).json({
+            message: `Division not found`
+          });
+        }
+        updateData.division_id = division_id;
+        hasChanges = true;
+
+        // Also update related subject enrollments
+        await SubjectEnrollment.updateMany(
+          { student_id: id, is_deleted: false },
+          { 
+            division_id,
+            metadata: updateDocumentMetadata(req)
+          }
+        );
+      }
     }
 
     if (!hasChanges) {
@@ -2025,14 +2045,14 @@ export const updateStudentNumbers = async (req, res) => {
       .select('-password');
 
     return res.json({
-      message: 'Student numbers updated successfully',
+      message: 'Student information updated successfully',
       student: updatedStudent,
       changedFields
     });
   } catch (error) {
-    console.error('Error updating student numbers:', error);
+    console.error('Error updating student:', error);
     res.status(500).json({
-      message: 'Error updating student numbers',
+      message: 'Error updating student',
       error: error.message
     });
   }
@@ -2189,6 +2209,192 @@ export const getStudentSubjects = async (req, res) => {
     console.error('Error fetching student subjects:', error);
     res.status(500).json({
       message: 'Error fetching student subjects',
+      error: error.message
+    });
+  }
+};
+
+export const batchUpdateStudentSubjects = async (req, res) => {
+  try {
+    const { updates } = req.body;
+    
+    if (!updates || !Array.isArray(updates)) {
+      return res.status(400).json({
+        message: 'Invalid request format - updates array required'
+      });
+    }
+
+    const results = {
+      successCount: 0,
+      failCount: 0,
+      errors: [],
+      updatedEnrollments: {}
+    };
+    
+    for (const update of updates) {
+      try {
+        const { studentId, subjects } = update;
+
+        // Validate student exists
+        const student = await Registers.findById(studentId);
+        if (!student) {
+          results.errors.push({ studentId, error: 'Student not found' });
+          results.failCount++;
+          continue;
+        }
+
+        // Mark existing enrollments as deleted
+        await SubjectEnrollment.updateMany(
+          { 
+            student_id: studentId, 
+            is_deleted: false,
+            year_id: student.year_id
+          },
+          { 
+            is_deleted: true,
+            is_disabled: true,
+            metadata: updateDocumentMetadata(req)
+          }
+        );
+        
+        const newEnrollments = [];
+        
+        // Process main subjects
+        if (subjects.main?.length > 0) {
+          newEnrollments.push(...subjects.main.map(subject => ({
+            student_id: studentId,
+            subject_id: subject.subject_id,
+            subject_name: subject.subject_name,
+            subject_type: 'main',
+            compulsion: 'required',
+            category: 'theory',
+            year_id: student.year_id,
+            division_id: student.division_id,
+            branch_id: student.branch_id,
+            batch_id: student.batch_id,
+            metadata: initializeMetadata(req),
+            is_disabled: false,
+            is_deleted: false
+          })));
+        }
+        
+        // Process elective subjects
+        if (subjects.elective?.length > 0) {
+          newEnrollments.push(...subjects.elective.map(subject => ({
+            student_id: studentId,
+            subject_id: subject.subject_id,
+            subject_name: subject.subject_name,
+            subject_type: 'elective',
+            compulsion: 'optional',
+            category: 'practical',
+            year_id: student.year_id,
+            division_id: student.division_id,
+            branch_id: student.branch_id,
+            batch_id: student.batch_id,
+            metadata: initializeMetadata(req),
+            is_disabled: false,
+            is_deleted: false
+          })));
+        }
+        
+        if (newEnrollments.length > 0) {
+          await SubjectEnrollment.insertMany(newEnrollments);
+          
+          // Update subject_ids in student record
+          await Registers.findByIdAndUpdate(studentId, {
+            subject_ids: newEnrollments.map(e => e.subject_id),
+            metadata: updateDocumentMetadata(req)
+          });
+        }
+        
+        results.updatedEnrollments[studentId] = subjects;
+        results.successCount++;
+        
+      } catch (error) {
+        console.error(`Error updating student ${update.studentId}:`, error);
+        results.errors.push({ studentId: update.studentId, error: error.message });
+        results.failCount++;
+      }
+    }
+    
+    res.json(results);
+    
+  } catch (error) {
+    console.error('Batch update error:', error);
+    res.status(500).json({
+      message: 'Error performing batch update',
+      error: error.message
+    });
+  }
+};
+
+export const updatePhoneNumbers = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { mobileNumber, alternateNumbers, smsNumbers, fatherNumbers, motherNumbers, changedFields } = req.body;
+
+    const student = await Registers.findById(id)
+      .populate('branch_id', 'name')
+      .populate('year_id', 'name')
+      .populate('division_id', 'name');
+
+    if (!student) {
+      return res.status(404).json({ message: 'Student not found' });
+    }
+
+    const updateData = {
+      metadata: updateDocumentMetadata(req, student.metadata)
+    };
+
+    let hasChanges = false;
+
+    if (changedFields) {
+      if (changedFields.alternateNumbers) {
+        updateData.alternateNumbers = alternateNumbers;
+        hasChanges = true;
+      }
+
+      if (changedFields.smsNumbers) {
+        updateData.smsNumbers = smsNumbers;
+        hasChanges = true;
+      }
+
+      if (changedFields.fatherNumbers) {
+        updateData.fatherNumbers = fatherNumbers;
+        hasChanges = true;
+      }
+
+      if (changedFields.motherNumbers) {
+        updateData.motherNumbers = motherNumbers;
+        hasChanges = true;
+      }
+    }
+
+    if (!hasChanges) {
+      return res.json({
+        message: 'No changes detected',
+        student
+      });
+    }
+
+    const updatedStudent = await Registers.findByIdAndUpdate(
+      id,
+      updateData,
+      { new: true }
+    )
+      .populate('branch_id', 'name')
+      .populate('year_id', 'name')
+      .populate('division_id', 'name')
+      .select('-password');
+
+    res.json({
+      message: 'Phone numbers updated successfully',
+      student: updatedStudent
+    });
+  } catch (error) {
+    console.error('Error updating phone numbers:', error);
+    res.status(500).json({
+      message: 'Error updating phone numbers',
       error: error.message
     });
   }

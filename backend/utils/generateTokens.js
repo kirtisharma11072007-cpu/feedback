@@ -9,7 +9,7 @@ export const generateAccessToken = (user, role) => {
       designation_id: user.designation_id
     },
     process.env.JWT_SECRET,
-    { expiresIn: '15m' }
+    { expiresIn: '6h' }
   );
 };
 

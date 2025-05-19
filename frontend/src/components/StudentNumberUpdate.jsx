@@ -44,6 +44,7 @@ const StudentNumberUpdate = () => {
   const [updatingAll, setUpdatingAll] = useState(false)
   const [changedFields, setChangedFields] = useState({})
   const [originalStudents, setOriginalStudents] = useState([])
+  const [changedDivision, setChangedDivision] = useState(false)
 
   useEffect(() => {
     const fetchData = async () => {
@@ -282,6 +283,10 @@ const StudentNumberUpdate = () => {
           updateData.universityAdditionalNumber = student.universityAdditionalNumber
           updateData.changedFields.universityAdditionalNumber = true
         }
+        if (studentChanges.division_id) {
+          updateData.division_id = student.division_id
+          updateData.changedFields.division_id = true
+        }
 
         if (Object.keys(updateData.changedFields).length === 0) {
           continue // Skip if no actual changes to update
@@ -358,6 +363,24 @@ const StudentNumberUpdate = () => {
 
     setStudents((prevStudents) =>
       prevStudents.map((s) => (s._id === studentId ? { ...s, [field]: value } : s)),
+    )
+  }
+
+  const handleStudentDivisionChange = (studentId, divisionId) => {
+    // Mark division as changed
+    setChangedDivision(true)
+    toast.info('Generate Numbers feature disabled due to manual edits')
+
+    setChangedFields((prev) => ({
+      ...prev,
+      [studentId]: {
+        ...prev[studentId],
+        division_id: true
+      }
+    }))
+
+    setStudents((prevStudents) =>
+      prevStudents.map((s) => (s._id === studentId ? { ...s, division_id: divisionId } : s))
     )
   }
 
@@ -466,10 +489,22 @@ const StudentNumberUpdate = () => {
                   placeholder="Enter starting number"
                 />
               </div>
-              <CButton color="success" onClick={generateNumbers} className="mt-3">
+              <CButton
+                color="success"
+                onClick={generateNumbers}
+                className="mt-3"
+                disabled={changedDivision}
+                title={changedDivision ? "Generate Numbers feature disabled due to manual edits" : ""}
+              >
                 Generate Numbers
               </CButton>
             </div>
+
+            {changedDivision && (
+              <CAlert color="warning" className="mt-3">
+                Generate Numbers feature disabled due to manual edits
+              </CAlert>
+            )}
 
             <CTable bordered hover responsive>
               <CTableHead>
@@ -484,89 +519,105 @@ const StudentNumberUpdate = () => {
                     University Additional Number
                     <div className="small text-muted">Manual edit only</div>
                   </CTableHeaderCell>
+                  <CTableHeaderCell>Division</CTableHeaderCell>
                 </CTableRow>
               </CTableHead>
               <CTableBody>
-                {students.length > 0 ? (
-                  students.map((student) => {
-                    const originalStudent = originalStudents.find((s) => s._id === student._id)
-                    return (
-                      <CTableRow key={student._id}>
-                        <CTableDataCell>
-                          {student.fullName || `${student.firstName} ${student.surName}`}
-                        </CTableDataCell>
-                        <CTableDataCell>
-                          <CFormInput
-                            type="text"
-                            value={student.rollNumber || ''}
-                            onChange={(e) =>
-                              handleInputChange(student._id, 'rollNumber', e.target.value)
-                            }
-                            style={{
-                              backgroundColor: changedFields[student._id]?.rollNumber
-                                ? '#fff3cd'
-                                : 'inherit',
-                            }}
-                          />
-                          {changedFields[student._id]?.rollNumber && (
-                            <div className="small text-muted">
-                              Original: {originalStudent?.rollNumber || 'None'}
-                            </div>
-                          )}
-                        </CTableDataCell>
-                        <CTableDataCell>
-                          <CFormInput
-                            type="text"
-                            value={student.universityRollNumber || ''}
-                            onChange={(e) =>
-                              handleInputChange(student._id, 'universityRollNumber', e.target.value)
-                            }
-                            style={{
-                              backgroundColor: changedFields[student._id]?.universityRollNumber
-                                ? '#fff3cd'
-                                : 'inherit',
-                            }}
-                          />
-                          {changedFields[student._id]?.universityRollNumber && (
-                            <div className="small text-muted">
-                              Original: {originalStudent?.universityRollNumber || 'None'}
-                            </div>
-                          )}
-                        </CTableDataCell>
-                        <CTableDataCell>
-                          <CFormInput
-                            type="text"
-                            value={student.universityAdditionalNumber || ''}
-                            onChange={(e) =>
-                              handleInputChange(
-                                student._id,
-                                'universityAdditionalNumber',
-                                e.target.value,
-                              )
-                            }
-                            style={{
-                              backgroundColor: changedFields[student._id]
-                                ?.universityAdditionalNumber
-                                ? '#fff3cd'
-                                : 'inherit',
-                            }}
-                          />
-                          {changedFields[student._id]?.universityAdditionalNumber && (
-                            <div className="small text-muted">
-                              Original: {originalStudent?.universityAdditionalNumber || 'None'}
-                            </div>
-                          )}
-                        </CTableDataCell>
-                      </CTableRow>
-                    )
-                  })
-                ) : (
-                  <CTableRow>
-                    <CTableDataCell colSpan="4" className="text-center">
-                      No students found
-                    </CTableDataCell>
-                  </CTableRow>
-                )}
+                {students.map((student) => {
+                  const originalStudent = originalStudents.find((s) => s._id === student._id)
+                  return (
+                    <CTableRow key={student._id}>
+                      <CTableDataCell>
+                        {student.fullName || `${student.firstName} ${student.surName}`}
+                      </CTableDataCell>
+                      <CTableDataCell>
+                        <CFormInput
+                          type="text"
+                          value={student.rollNumber || ''}
+                          onChange={(e) =>
+                            handleInputChange(student._id, 'rollNumber', e.target.value)
+                          }
+                          style={{
+                            backgroundColor: changedFields[student._id]?.rollNumber
+                              ? '#fff3cd'
+                              : 'inherit',
+                          }}
+                        />
+                        {changedFields[student._id]?.rollNumber && (
+                          <div className="small text-muted">
+                            Original: {originalStudent?.rollNumber || 'None'}
+                          </div>
+                        )}
+                      </CTableDataCell>
+                      <CTableDataCell>
+                        <CFormInput
+                          type="text"
+                          value={student.universityRollNumber || ''}
+                          onChange={(e) =>
+                            handleInputChange(student._id, 'universityRollNumber', e.target.value)
+                          }
+                          style={{
+                            backgroundColor: changedFields[student._id]?.universityRollNumber
+                              ? '#fff3cd'
+                              : 'inherit',
+                          }}
+                        />
+                        {changedFields[student._id]?.universityRollNumber && (
+                          <div className="small text-muted">
+                            Original: {originalStudent?.universityRollNumber || 'None'}
+                          </div>
+                        )}
+                      </CTableDataCell>
+                      <CTableDataCell>
+                        <CFormInput
+                          type="text"
+                          value={student.universityAdditionalNumber || ''}
+                          onChange={(e) =>
+                            handleInputChange(
+                              student._id,
+                              'universityAdditionalNumber',
+                              e.target.value,
+                            )
+                          }
+                          style={{
+                            backgroundColor: changedFields[student._id]
+                              ?.universityAdditionalNumber
+                              ? '#fff3cd'
+                              : 'inherit',
+                          }}
+                        />
+                        {changedFields[student._id]?.universityAdditionalNumber && (
+                          <div className="small text-muted">
+                            Original: {originalStudent?.universityAdditionalNumber || 'None'}
+                          </div>
+                        )}
+                      </CTableDataCell>
+                      <CTableDataCell>
+                        <CFormSelect
+                          value={student.division_id?._id || student.division_id || ''}
+                          onChange={(e) => handleStudentDivisionChange(student._id, e.target.value)}
+                          style={{
+                            backgroundColor: changedFields[student._id]?.division_id
+                              ? '#fff3cd'
+                              : 'inherit',
+                          }}
+                        >
+                          <option value="">Choose division...</option>
+                          {divisions.map((division) => (
+                            <option key={division._id} value={division._id}>
+                              {division.name}
+                            </option>
+                          ))}
+                        </CFormSelect>
+                        {changedFields[student._id]?.division_id && (
+                          <div className="small text-muted">
+                            Original: {divisions.find(d => d._id === originalStudents.find(s => s._id === student._id)?.division_id)?.name || 'None'}
+                          </div>
+                        )}
+                      </CTableDataCell>
+                    </CTableRow>
+                  )
+                })}
               </CTableBody>
             </CTable>
 

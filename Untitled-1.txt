@@ -1,0 +1,100 @@
+flash on the login page is not doing it is not a good thing whenever i refresh any page it is flasesh th elogin page do not
+
+when ever we refersh any page it will on the same page
+///////////////////////////////
+mass update stundent  -> input branch class division 
+FUllName ->non editable 
+Roll Number:
+University Roll Number:
+University Additional Number:
+
+
+//////////////////////////////
+we have to first select the desgination then accoridng top it w ehave to dispkay the dyanicm form 
+roll no 
+first name surname full name father name mother name  
+
+
+CRUD OPERATIONS
+Faculty Details &&  Admin Details
+Personal Information
+First Name:
+Surname:
+Full Name:
+Date of Birth:
+Gender:
+Age:
+
+Additional Details
+Mother Tongue:
+Blood Group:
+Nationality:
+Religion:
+Caste:
+Category:
+
+Identity Information
+Aadhar Number:
+PAN Number:
+
+Contact Information
+Mobile Number:
+Alternate Numbers:
+Alternate Emails:
+SMS Numbers:
+Address Information
+Permanent Address:
+Temporary Address:
+
+Authentication & System Information
+Email:
+Designation:
+Department
+
+
+
+
+
+Exam minmax collection name
+exam category ID-> examcategory collection
+subjectID
+minTheory
+maxTheory
+min practical
+max practical
+min assignment
+max assignment
+min subject pass
+max subject
+metadeta 
+
+category
+code
+type
+ 
+
+ proctor notes namesd will be the ibjexct which cintins the titile content and assingnment will be saved in the Collection of this
+ title content
+assignment 
+
+make 
+
+proctor notes nav
+view--->  input boxes  from to date mandatory, branch division year faculty name subject name  
+list matching  title content assignment facultyname subjectname {branch,year,division} everone will se this   200 charachters in table .... tooltip 
+
+
+
+ 
+name designation only Admin
+
+date from to to , nofodays ype of leave ,status
+
+from to ,status, names  designation
+
+
+
+Supplementary  
+Fresher: true -> it will be default or false
+Navigation Supplementary:  Create  input branch year 
+LIST-> Roll Number  Full Name Roll NUmber URN Division  Repeaters checkbox 

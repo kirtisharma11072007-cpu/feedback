@@ -40,6 +40,8 @@ const ExamTimeTable = React.lazy(() => import('./components/ExamTimeTable'))
 const HallTicket = React.lazy(() => import('./components/HallTicket'))
 const SupplemenaryExam = React.lazy(() => import('./components/Supplementary'))
 const AllFacultyFeedback = React.lazy(() => import('./components/AllFacultyFeedback'))
+const PhoneNumberUpdate = React.lazy(() => import('./components/PhoneNumberUpdate'))
+const StudentSubjectUpdate = React.lazy(() => import('./components/StudenSubjectUpdate'))
 // Feedback
 const FeedbackFormWrapper = React.lazy(() => import('./components/FeedbackFormWrapper'))
 const ThankYou = React.lazy(() => import('./components/ThankYou'))
@@ -149,6 +151,16 @@ const routes = [
     path: '/all-faculty-feedback',
     name: 'All Faculty Feedback',
     element: AllFacultyFeedback,
+  },
+  {
+    path: '/phoneNumber-update',
+    name: 'Phone Number Update',
+    element: PhoneNumberUpdate,
+  },
+  {
+    path: '/subject-update',
+    name: 'Student Subject Update',
+    element: StudentSubjectUpdate,
   },
   { path: '/base/accordion', name: 'Accordion', element: Accordion },
   { path: '/base/breadcrumbs', name: 'Breadcrumbs', element: Breadcrumbs },

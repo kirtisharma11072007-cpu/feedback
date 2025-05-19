@@ -93,6 +93,16 @@ const _nav = () => {
         name: 'Student Name Update',
         to: '/studentName-update',
       },
+      {
+        component: CNavItem,
+        name: 'Phone Number Update',
+        to: '/phoneNumber-update',
+      },
+      {
+        component: CNavItem,
+        name: 'Subject Update',
+        to: '/subject-update',
+      },
     ],
   })
 
