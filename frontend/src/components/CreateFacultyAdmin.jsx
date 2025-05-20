@@ -596,7 +596,6 @@ const CreateFacultyAdmin = () => {
                   value={formData.firstName}
                   onChange={(e) => handleInputChange('firstName', e.target.value)}
                   placeholder="Enter first name"
-                  required
                   disabled={editModal.show}
                 />
               </div>
@@ -607,7 +606,6 @@ const CreateFacultyAdmin = () => {
                   value={formData.surName}
                   onChange={(e) => handleInputChange('surName', e.target.value)}
                   placeholder="Enter surname"
-                  required
                   disabled={editModal.show}
                 />
               </div>
@@ -632,7 +630,6 @@ const CreateFacultyAdmin = () => {
                   type="date"
                   value={formData.dob}
                   onChange={handleDOBChange}
-                  required
                   disabled={editModal.show}
                 />
               </div>
@@ -641,7 +638,6 @@ const CreateFacultyAdmin = () => {
                 <CFormSelect
                   value={formData.gender}
                   onChange={(e) => handleInputChange('gender', e.target.value)}
-                  required
                   disabled={editModal.show}
                 >
                   <option value="">Select Gender</option>
@@ -681,7 +677,6 @@ const CreateFacultyAdmin = () => {
                 <CFormSelect
                   value={formData.bloodGroup}
                   onChange={(e) => handleInputChange('bloodGroup', e.target.value)}
-                  required
                   disabled={editModal.show}
                 >
                   <option value="">Select Blood Group</option>
@@ -700,7 +695,6 @@ const CreateFacultyAdmin = () => {
                 <CFormSelect
                   value={formData.nationality}
                   onChange={(e) => handleInputChange('nationality', e.target.value)}
-                  required
                   disabled={editModal.show}
                 >
                   <option value="">Select Nationality</option>
@@ -713,7 +707,6 @@ const CreateFacultyAdmin = () => {
                 <CFormSelect
                   value={formData.religion}
                   onChange={(e) => handleInputChange('religion', e.target.value)}
-                  required
                   disabled={editModal.show}
                 >
                   <option value="">Select Religion</option>
@@ -742,7 +735,6 @@ const CreateFacultyAdmin = () => {
                 <CFormSelect
                   value={formData.category}
                   onChange={(e) => handleInputChange('category', e.target.value)}
-                  required
                   disabled={editModal.show}
                 >
                   <option value="">Select Category</option>
@@ -873,7 +865,6 @@ const CreateFacultyAdmin = () => {
                 value={formData.email}
                 onChange={(e) => handleInputChange('email', e.target.value)}
                 placeholder="Enter email address"
-                required
                 disabled={editModal.show}
               />
             </div>
@@ -903,7 +894,6 @@ const CreateFacultyAdmin = () => {
                   value={formData.department}
                   onChange={(e) => handleInputChange('department', e.target.value)}
                   placeholder="Enter department"
-                  required
                   disabled={editModal.show}
                 />
               </div>
@@ -1158,7 +1148,6 @@ const CreateFacultyAdmin = () => {
                   value={formData.firstName}
                   onChange={(e) => handleInputChange('firstName', e.target.value)}
                   placeholder="Enter first name"
-                  required
                 />
               </div>
               <div style={{ flex: 1 }}>
@@ -1168,7 +1157,6 @@ const CreateFacultyAdmin = () => {
                   value={formData.surName}
                   onChange={(e) => handleInputChange('surName', e.target.value)}
                   placeholder="Enter surname"
-                  required
                 />
               </div>
             </div>
@@ -1187,14 +1175,14 @@ const CreateFacultyAdmin = () => {
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>Date of Birth</CFormLabel>
-                <CFormInput type="date" value={formData.dob} onChange={handleDOBChange} required />
+                <CFormInput type="date" value={formData.dob} onChange={handleDOBChange}
+                 />
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>Gender</CFormLabel>
                 <CFormSelect
                   value={formData.gender}
                   onChange={(e) => handleInputChange('gender', e.target.value)}
-                  required
                 >
                   <option value="">Select Gender</option>
                   <option value="Male">Male</option>
@@ -1231,7 +1219,6 @@ const CreateFacultyAdmin = () => {
                 <CFormSelect
                   value={formData.bloodGroup}
                   onChange={(e) => handleInputChange('bloodGroup', e.target.value)}
-                  required
                 >
                   <option value="">Select Blood Group</option>
                   {bloodGroups.map((group) => (
@@ -1249,7 +1236,6 @@ const CreateFacultyAdmin = () => {
                 <CFormSelect
                   value={formData.nationality}
                   onChange={(e) => handleInputChange('nationality', e.target.value)}
-                  required
                 >
                   <option value="">Select Nationality</option>
                   <option value="Indian">Indian</option>
@@ -1261,7 +1247,6 @@ const CreateFacultyAdmin = () => {
                 <CFormSelect
                   value={formData.religion}
                   onChange={(e) => handleInputChange('religion', e.target.value)}
-                  required
                 >
                   <option value="">Select Religion</option>
                   {religions.map((religion) => (
@@ -1288,7 +1273,6 @@ const CreateFacultyAdmin = () => {
                 <CFormSelect
                   value={formData.category}
                   onChange={(e) => handleInputChange('category', e.target.value)}
-                  required
                 >
                   <option value="">Select Category</option>
                   {categories.map((category) => (
@@ -1410,7 +1394,6 @@ const CreateFacultyAdmin = () => {
                 value={formData.email}
                 onChange={(e) => handleInputChange('email', e.target.value)}
                 placeholder="Enter email address"
-                required
               />
             </div>
 
@@ -1438,7 +1421,6 @@ const CreateFacultyAdmin = () => {
                   value={formData.department}
                   onChange={(e) => handleInputChange('department', e.target.value)}
                   placeholder="Enter department"
-                  required
                 />
               </div>
             </div>

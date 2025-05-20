@@ -354,7 +354,7 @@ export const login = async (req, res) => {
     });
   } catch (error) {
     console.error('Login error:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       message: 'Server error',
       error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
@@ -364,9 +364,9 @@ export const login = async (req, res) => {
 export const refreshToken = async (req, res) => {
   try {
     const refreshToken = req.cookies.refreshToken;
-    
+
     if (!refreshToken) {
-      return res.status(401).json({ 
+      return res.status(401).json({
         message: "No refresh token provided",
         code: "TOKEN_MISSING"
       });
@@ -374,7 +374,7 @@ export const refreshToken = async (req, res) => {
 
     // Verify CSRF token
     if (!req.headers['x-xsrf-token']) {
-      return res.status(403).json({ 
+      return res.status(403).json({
         message: "CSRF token missing",
         code: "CSRF_MISSING"
       });
@@ -388,7 +388,7 @@ export const refreshToken = async (req, res) => {
 
       if (!user) {
         res.clearCookie('refreshToken');
-        return res.status(404).json({ 
+        return res.status(404).json({
           message: "User not found",
           code: "USER_NOT_FOUND"
         });
@@ -429,7 +429,7 @@ export const refreshToken = async (req, res) => {
   } catch (error) {
     console.error("Token refresh error:", error);
     res.clearCookie('refreshToken');
-    res.status(500).json({ 
+    res.status(500).json({
       message: "Server error",
       error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
@@ -586,17 +586,17 @@ export const createFaculty = async (req, res) => {
       department, designation_id
     } = req.body;
 
-    if (!firstName || !surName || !email || !password || !mobileNumber || !designation_id) {
+    if (!fullName || !password || !mobileNumber || !designation_id) {
       return res.status(400).json({ message: 'Missing required fields' });
-    };
+    }
 
     const existingFaculty = await Registers.findOne({
-      email,
+      mobileNumber,
       is_deleted: false
     });
 
     if (existingFaculty) {
-      return res.status(400).json({ message: 'Faculty with this email already exists' });
+      return res.status(400).json({ message: 'Faculty with this mobile number already exists' });
     }
 
     // Create the faculty with raw password, let the pre-save middleware handle hashing
@@ -2010,7 +2010,7 @@ export const updateStudentNumbers = async (req, res) => {
         // Also update related subject enrollments
         await SubjectEnrollment.updateMany(
           { student_id: id, is_deleted: false },
-          { 
+          {
             division_id,
             metadata: updateDocumentMetadata(req)
           }
@@ -2216,7 +2216,7 @@ export const getStudentSubjects = async (req, res) => {
 export const batchUpdateStudentSubjects = async (req, res) => {
   try {
     const { updates } = req.body;
-    
+
     if (!updates || !Array.isArray(updates)) {
       return res.status(400).json({
         message: 'Invalid request format - updates array required'
@@ -2229,7 +2229,7 @@ export const batchUpdateStudentSubjects = async (req, res) => {
       errors: [],
       updatedEnrollments: {}
     };
-    
+
     for (const update of updates) {
       try {
         const { studentId, subjects } = update;
@@ -2244,20 +2244,20 @@ export const batchUpdateStudentSubjects = async (req, res) => {
 
         // Mark existing enrollments as deleted
         await SubjectEnrollment.updateMany(
-          { 
-            student_id: studentId, 
+          {
+            student_id: studentId,
             is_deleted: false,
             year_id: student.year_id
           },
-          { 
+          {
             is_deleted: true,
             is_disabled: true,
             metadata: updateDocumentMetadata(req)
           }
         );
-        
+
         const newEnrollments = [];
-        
+
         // Process main subjects
         if (subjects.main?.length > 0) {
           newEnrollments.push(...subjects.main.map(subject => ({
@@ -2276,7 +2276,7 @@ export const batchUpdateStudentSubjects = async (req, res) => {
             is_deleted: false
           })));
         }
-        
+
         // Process elective subjects
         if (subjects.elective?.length > 0) {
           newEnrollments.push(...subjects.elective.map(subject => ({
@@ -2295,29 +2295,29 @@ export const batchUpdateStudentSubjects = async (req, res) => {
             is_deleted: false
           })));
         }
-        
+
         if (newEnrollments.length > 0) {
           await SubjectEnrollment.insertMany(newEnrollments);
-          
+
           // Update subject_ids in student record
           await Registers.findByIdAndUpdate(studentId, {
             subject_ids: newEnrollments.map(e => e.subject_id),
             metadata: updateDocumentMetadata(req)
           });
         }
-        
+
         results.updatedEnrollments[studentId] = subjects;
         results.successCount++;
-        
+
       } catch (error) {
         console.error(`Error updating student ${update.studentId}:`, error);
         results.errors.push({ studentId: update.studentId, error: error.message });
         results.failCount++;
       }
     }
-    
+
     res.json(results);
-    
+
   } catch (error) {
     console.error('Batch update error:', error);
     res.status(500).json({
@@ -2441,11 +2441,9 @@ export const handleFacultyImport = async (req, res) => {
     }
 
     const duplicateTracker = {
-      email: new Map(),
       mobileNumber: new Map()
     };
 
-    // Validate all records first
     for (let rowIndex = 0; rowIndex < data.length; rowIndex++) {
       const row = data[rowIndex];
       const rowNumber = rowIndex + 2;
@@ -2459,10 +2457,9 @@ export const handleFacultyImport = async (req, res) => {
         return obj;
       }, {});
 
-      // Validate required fields
-      const requiredFields = ['firstName', 'surName', 'email', 'password', 'mobileNumber', 'designation'];
+      const requiredFields = ['password', 'mobileNumber', 'designation', 'fullName'];
       const missingFields = requiredFields.filter(field => !rowData[field]);
-      
+
       if (missingFields.length > 0) {
         results.errors.push({
           row: rowNumber,
@@ -2471,16 +2468,6 @@ export const handleFacultyImport = async (req, res) => {
         continue;
       }
 
-      // Validate email format
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rowData.email)) {
-        results.errors.push({
-          row: rowNumber,
-          error: 'Invalid email format'
-        });
-        continue;
-      }
-
-      // Validate mobile number
       if (!/^91[0-9]{10}$/.test(rowData.mobileNumber)) {
         results.errors.push({
           row: rowNumber,
@@ -2489,8 +2476,7 @@ export const handleFacultyImport = async (req, res) => {
         continue;
       }
 
-      // Check for duplicates within the file
-      for (const field of ['email', 'mobileNumber']) {
+      for (const field of ['mobileNumber']) {
         const value = rowData[field];
         if (duplicateTracker[field].has(value)) {
           results.errors.push({
@@ -2502,7 +2488,6 @@ export const handleFacultyImport = async (req, res) => {
         }
       }
 
-      // Check for existing faculty in database
       const existingFaculty = await Registers.findOne({
         $or: [
           { email: rowData.email },
@@ -2527,7 +2512,6 @@ export const handleFacultyImport = async (req, res) => {
       });
     }
 
-    // Import validated records
     for (const row of data) {
       try {
         if (!row || row.length === 0 || row.every(cell => !cell)) {
@@ -2542,8 +2526,8 @@ export const handleFacultyImport = async (req, res) => {
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(rowData.password, salt);
 
-        const designation = rowData.designation.toLowerCase() === 'admin' 
-          ? adminDesignation 
+        const designation = rowData.designation.toLowerCase() === 'admin'
+          ? adminDesignation
           : facultyDesignation;
 
         const facultyData = {

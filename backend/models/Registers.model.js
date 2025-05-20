@@ -5,17 +5,15 @@ const Schema = mongoose.Schema;
 
 const registerSchema = new Schema({
   name: { type: String },
-  email: { type: String, required: true, unique: true },
+  email: { type: String, unique: true },
   alternateEmails: {
     type: [String],
   },
   password: { type: String },
   designation_id: { type: Schema.Types.ObjectId, ref: 'Designation', required: true },
-
-  // Faculty/Admin specific fields
   firstName: { type: String, sparse: true },
   surName: { type: String, sparse: true },
-  fullName: { type: String, sparse: true },
+  fullName: { type: String, sparse: true ,required: true},
   dob: { type: Date, sparse: true },
   gender: { type: String, sparse: true },
   age: { type: Number, sparse: true },
@@ -43,8 +41,6 @@ const registerSchema = new Schema({
   permanentAddress: { type: String, sparse: true },
   temporaryAddress: { type: String, sparse: true },
   department: { type: String, sparse: true },
-
-  // Student specific fields
   fatherName: { type: String, sparse: true },
   motherName: { type: String, sparse: true },
   placeOfBirth: { type: String, sparse: true },
