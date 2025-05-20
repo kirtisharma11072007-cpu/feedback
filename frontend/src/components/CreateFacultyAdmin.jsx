@@ -25,6 +25,10 @@ import {
 } from '@coreui/react'
 import { toast } from 'react-toastify'
 import Select from 'react-select'
+import { useDropzone } from 'react-dropzone'
+import * as XLSX from 'xlsx'
+import CIcon from '@coreui/icons-react'
+import { cilCloudDownload, cilCloudUpload } from '@coreui/icons'
 
 const CreateFacultyAdmin = () => {
   const [isLoading, setIsLoading] = useState(false)
@@ -60,6 +64,8 @@ const CreateFacultyAdmin = () => {
     department: '',
     password: '',
   })
+  const [isImporting, setIsImporting] = useState(false)
+  const [selectedFile, setSelectedFile] = useState(null)
 
   const getAuthHeaders = () => {
     const token = localStorage.getItem('token')?.trim()
@@ -233,8 +239,9 @@ const CreateFacultyAdmin = () => {
       const headers = getAuthHeaders()
       if (!headers) return
 
-      let response;
-      if (editModal.faculty) { // Changed from editMode to editModal
+      let response
+      if (editModal.faculty) {
+        // Changed from editMode to editModal
         response = await axios.put(`/api/faculty/${editModal.faculty._id}`, formData, headers)
         toast.success('Faculty updated successfully')
         setEditModal({ show: false, faculty: null }) // Close modal after update
@@ -276,7 +283,8 @@ const CreateFacultyAdmin = () => {
       setFacultyList(updatedList.data)
     } catch (error) {
       console.error('Registration error:', error)
-      const errorMessage = error.response?.data?.details?.map((err) => err.message).join(', ') ||
+      const errorMessage =
+        error.response?.data?.details?.map((err) => err.message).join(', ') ||
         error.response?.data?.message ||
         'Registration failed'
       toast.error('Registration error: ' + errorMessage)
@@ -297,11 +305,11 @@ const CreateFacultyAdmin = () => {
       alternateEmails: faculty.alternateEmails || [],
       smsNumbers: faculty.smsNumbers || [],
       dob: faculty.dob ? new Date(faculty.dob).toISOString().split('T')[0] : '',
-      password: '' // Clear password field for security
-    });
-    setEditModal({ show: true, faculty });
+      password: '', // Clear password field for security
+    })
+    setEditModal({ show: true, faculty })
     // Close view modal if it's open
-    setViewModal({ show: false, faculty: null });
+    setViewModal({ show: false, faculty: null })
   }
 
   const handleDelete = async (facultyId) => {
@@ -315,7 +323,7 @@ const CreateFacultyAdmin = () => {
 
       await axios.delete(`/api/faculty/${deleteModal.facultyId}`, headers)
       toast.success('Faculty deleted successfully')
-      setFacultyList(facultyList.filter(f => f._id !== deleteModal.facultyId))
+      setFacultyList(facultyList.filter((f) => f._id !== deleteModal.facultyId))
       setDeleteModal({ show: false, facultyId: null })
     } catch (error) {
       console.error('Error deleting faculty:', error)
@@ -323,8 +331,255 @@ const CreateFacultyAdmin = () => {
     }
   }
 
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop: (acceptedFiles) => {
+      setSelectedFile(acceptedFiles[0])
+      toast.success(`File "${acceptedFiles[0].name}" selected successfully`)
+    },
+    accept: {
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+      'application/vnd.ms-excel': ['.xls'],
+    },
+    multiple: false,
+  })
+
+  const generateFacultyTemplate = () => {
+    try {
+      const headers = [
+        'firstName',
+        'surName',
+        'fullName',
+        'email',
+        'password',
+        'dob',
+        'gender',
+        'age',
+        'motherTongue',
+        'bloodGroup',
+        'nationality',
+        'religion',
+        'caste',
+        'category',
+        'aadharNumber',
+        'panNumber',
+        'mobileNumber',
+        'alternateNumbers',
+        'alternateEmails',
+        'smsNumbers',
+        'permanentAddress',
+        'temporaryAddress',
+        'department',
+        'designation',
+      ]
+
+      const sampleData = [
+        'John',
+        'Doe',
+        'John Doe',
+        'john.doe@example.com',
+        'password123',
+        '1980-01-01',
+        'Male',
+        '43',
+        'English',
+        'O+',
+        'Indian',
+        'Hinduism',
+        'General',
+        'General',
+        '123456789012',
+        'ABCDE1234F',
+        '919876543210',
+        '919876543211,919876543212',
+        'john.alt@example.com,john.other@example.com',
+        '919876543210',
+        '123 Main St, City',
+        '456 Second St, City',
+        'Computer Science',
+        'Faculty',
+      ]
+
+      const workbook = XLSX.utils.book_new()
+
+      // Template worksheet
+      const templateWS = XLSX.utils.aoa_to_sheet([headers, sampleData])
+      XLSX.utils.book_append_sheet(workbook, templateWS, 'Template')
+
+      // Instructions worksheet
+      const instructions = [
+        ['Faculty/Admin Import Instructions'],
+        [''],
+        ['1. All fields marked with * are required'],
+        ['2. Required fields: firstName, surName, email, password, mobileNumber, designation'],
+        ['3. Date format should be YYYY-MM-DD'],
+        ['4. Mobile numbers should start with 91'],
+        ['5. Multiple values (like alternate numbers) should be comma-separated'],
+        ['6. Valid designations: Faculty, Admin'],
+        ['7. Password will be hashed automatically'],
+      ]
+      const instructionsWS = XLSX.utils.aoa_to_sheet(instructions)
+      XLSX.utils.book_append_sheet(workbook, instructionsWS, 'Instructions')
+
+      XLSX.writeFile(workbook, 'faculty_import_template.xlsx')
+      toast.success('Template downloaded successfully')
+    } catch (error) {
+      console.error('Error generating template:', error)
+      toast.error('Error generating template')
+    }
+  }
+
+  const handleImportSubmit = async () => {
+    if (!selectedFile) {
+      toast.error('Please select a file first')
+      return
+    }
+
+    setIsImporting(true)
+    const formData = new FormData()
+    formData.append('file', selectedFile)
+
+    try {
+      const headers = getAuthHeaders()
+      if (!headers) return
+
+      delete headers.headers['Content-Type']
+
+      const response = await axios.post('/api/faculty/import', formData, headers)
+
+      if (response.data) {
+        const summary = response.data.summary
+        toast.success(
+          <div>
+            <p>Import completed successfully!</p>
+            <ul className="mt-2 mb-0 ps-3">
+              <li>Total records: {summary.total}</li>
+              <li>Successfully imported: {summary.successful}</li>
+              <li>Failed: {summary.failed}</li>
+            </ul>
+          </div>,
+          { autoClose: 5000 },
+        )
+
+        // Show any validation errors as warnings
+        if (response.data.errors && response.data.errors.length > 0) {
+          response.data.errors.forEach((error) => {
+            toast.warning(`Row ${error.row}: ${error.error}`, { autoClose: 4000 })
+          })
+        }
+
+        setSelectedFile(null)
+
+        // Refresh faculty list
+        const updatedList = await axios.get('/api/faculty', headers)
+        setFacultyList(updatedList.data)
+      }
+    } catch (error) {
+      console.error('Import error:', error)
+      if (error.response?.data?.errors) {
+        error.response.data.errors.forEach((err) => {
+          toast.error(`Row ${err.row}: ${err.error}`, { autoClose: 4000 })
+        })
+      } else {
+        toast.error(error.response?.data?.message || 'Error importing faculty')
+      }
+    } finally {
+      setIsImporting(false)
+    }
+  }
+
   return (
     <div className="p-4">
+      <CCard className="mb-4">
+        <CCardHeader className="d-flex justify-content-between align-items-center">
+          <strong>Import Faculty/Admin</strong>
+          <div className="d-flex gap-2">
+            <CButton
+              color="primary"
+              variant="outline"
+              onClick={generateFacultyTemplate}
+              className="d-flex align-items-center gap-2"
+            >
+              <CIcon icon={cilCloudDownload} />
+              Download Template
+            </CButton>
+          </div>
+        </CCardHeader>
+        <CCardBody>
+          <div className="d-flex justify-content-between mb-4">
+            <div>
+              <h5>Before importing:</h5>
+              <ul className="text-muted">
+                <li>Download the template for correct format</li>
+                <li>Required fields: Email, Mobile Number, First Name, Surname, Designation</li>
+                <li>Follow the sample data format in the template</li>
+              </ul>
+            </div>
+          </div>
+
+          <div
+            {...getRootProps()}
+            className={`
+              import-box
+              d-flex flex-column align-items-center justify-content-center
+              border-2 border-dashed rounded-3 p-5
+              ${isDragActive ? 'active' : ''}
+              ${selectedFile ? 'has-file' : ''}
+            `}
+            style={{
+              minHeight: '200px',
+              cursor: 'pointer',
+              transition: 'all 0.3s ease',
+              background: isDragActive ? 'rgba(50, 31, 219, 0.05)' : 'rgba(0, 0, 0, 0.02)',
+              borderColor: selectedFile ? '#2eb85c' : isDragActive ? '#321fdb' : '#999',
+            }}
+          >
+            <input {...getInputProps()} />
+            <div className="text-center">
+              <CIcon
+                icon={cilCloudUpload}
+                size="3xl"
+                className={`mb-3 ${selectedFile ? 'text-success' : isDragActive ? 'text-primary' : 'text-secondary'}`}
+                style={{ width: '48px', height: '48px' }}
+              />
+
+              {selectedFile ? (
+                <>
+                  <h4 className="text-success mb-3">Ready to Import</h4>
+                  <p className="mb-1">
+                    <strong>File:</strong> {selectedFile.name}
+                  </p>
+                  <p className="mb-0 text-muted">
+                    {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h4 className={isDragActive ? 'text-primary mb-3' : 'mb-3'}>
+                    {isDragActive ? 'Drop your file here' : 'Upload Excel File'}
+                  </h4>
+                  <p className="text-muted">Drag & drop your Excel file here or click to browse</p>
+                </>
+              )}
+            </div>
+          </div>
+
+          {selectedFile && (
+            <div className="d-flex justify-content-center mt-4">
+              <CButton color="primary" onClick={handleImportSubmit} disabled={isImporting}>
+                {isImporting ? (
+                  <>
+                    <CSpinner size="sm" className="me-2" />
+                    Importing...
+                  </>
+                ) : (
+                  'Import Faculty/Admin'
+                )}
+              </CButton>
+            </div>
+          )}
+        </CCardBody>
+      </CCard>
+
       <CCard>
         <CCardHeader>
           <strong>{editModal.show ? 'View' : 'Create'} Faculty/Admin</strong>
@@ -373,7 +628,13 @@ const CreateFacultyAdmin = () => {
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>Date of Birth</CFormLabel>
-                <CFormInput type="date" value={formData.dob} onChange={handleDOBChange} required disabled={editModal.show} />
+                <CFormInput
+                  type="date"
+                  value={formData.dob}
+                  onChange={handleDOBChange}
+                  required
+                  disabled={editModal.show}
+                />
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>Gender</CFormLabel>
@@ -690,7 +951,7 @@ const CreateFacultyAdmin = () => {
               <CTableRow>
                 <CTableHeaderCell>Designation</CTableHeaderCell>
                 <CTableHeaderCell>Full Name</CTableHeaderCell>
-                <CTableHeaderCell>Email</CTableHeaderCell>
+                <CTableHeaderCell>Mobile Number</CTableHeaderCell>
                 <CTableHeaderCell>Actions</CTableHeaderCell>
               </CTableRow>
             </CTableHead>
@@ -698,8 +959,10 @@ const CreateFacultyAdmin = () => {
               {facultyList.map((faculty) => (
                 <CTableRow key={faculty._id}>
                   <CTableDataCell>{faculty.designation_id?.name}</CTableDataCell>
-                  <CTableDataCell>{faculty.fullName || `${faculty.firstName} ${faculty.surName}`.trim()}</CTableDataCell>
-                  <CTableDataCell>{faculty.email}</CTableDataCell>
+                  <CTableDataCell>
+                    {faculty.fullName || `${faculty.firstName} ${faculty.surName}`.trim()}
+                  </CTableDataCell>
+                  <CTableDataCell>{faculty.mobileNumber || 'Not provided'}</CTableDataCell>
                   <CTableDataCell>
                     <div className="d-flex gap-2">
                       <CButton color="info" size="sm" onClick={() => handleViewDetails(faculty)}>
@@ -721,7 +984,11 @@ const CreateFacultyAdmin = () => {
       </CCard>
 
       {/* View Details Modal */}
-      <CModal visible={viewModal.show} onClose={() => setViewModal({ show: false, faculty: null })} size="lg">
+      <CModal
+        visible={viewModal.show}
+        onClose={() => setViewModal({ show: false, faculty: null })}
+        size="lg"
+      >
         <CModalHeader closeButton>
           <strong>View Faculty Details</strong>
         </CModalHeader>
@@ -739,10 +1006,13 @@ const CreateFacultyAdmin = () => {
                 <strong>Surname:</strong> {viewModal.faculty.surName}
               </div>
               <div className="col-md-4">
-                <strong>Full Name:</strong> {viewModal.faculty.fullName || `${viewModal.faculty.firstName} ${viewModal.faculty.surName}`.trim()}
+                <strong>Full Name:</strong>{' '}
+                {viewModal.faculty.fullName ||
+                  `${viewModal.faculty.firstName} ${viewModal.faculty.surName}`.trim()}
               </div>
               <div className="col-md-4">
-                <strong>Date of Birth:</strong> {new Date(viewModal.faculty.dob).toLocaleDateString()}
+                <strong>Date of Birth:</strong>{' '}
+                {new Date(viewModal.faculty.dob).toLocaleDateString()}
               </div>
               <div className="col-md-4">
                 <strong>Gender:</strong> {viewModal.faculty.gender}
@@ -796,10 +1066,12 @@ const CreateFacultyAdmin = () => {
                 <strong>Email:</strong> {viewModal.faculty.email}
               </div>
               <div className="col-12">
-                <strong>Alternate Numbers:</strong> {viewModal.faculty.alternateNumbers?.join(', ') || 'N/A'}
+                <strong>Alternate Numbers:</strong>{' '}
+                {viewModal.faculty.alternateNumbers?.join(', ') || 'N/A'}
               </div>
               <div className="col-12">
-                <strong>Alternate Emails:</strong> {viewModal.faculty.alternateEmails?.join(', ') || 'N/A'}
+                <strong>Alternate Emails:</strong>{' '}
+                {viewModal.faculty.alternateEmails?.join(', ') || 'N/A'}
               </div>
               <div className="col-12">
                 <strong>SMS Numbers:</strong> {viewModal.faculty.smsNumbers?.join(', ') || 'N/A'}
@@ -1183,11 +1455,7 @@ const CreateFacultyAdmin = () => {
             </div>
 
             <div className="d-flex justify-content-end gap-2">
-              <CButton
-                type="submit"
-                color="primary"
-                disabled={isLoading}
-              >
+              <CButton type="submit" color="primary" disabled={isLoading}>
                 {isLoading ? (
                   <>
                     <CSpinner size="sm" className="me-2" />
@@ -1200,7 +1468,7 @@ const CreateFacultyAdmin = () => {
               <CButton
                 color="secondary"
                 onClick={() => {
-                  setEditModal({ show: false, faculty: null });
+                  setEditModal({ show: false, faculty: null })
                   setFormData({
                     firstName: '',
                     surName: '',
@@ -1226,7 +1494,7 @@ const CreateFacultyAdmin = () => {
                     designation_id: '',
                     department: '',
                     password: '',
-                  });
+                  })
                 }}
               >
                 Cancel
@@ -1237,7 +1505,11 @@ const CreateFacultyAdmin = () => {
       </CModal>
 
       {/* Delete Confirmation Modal */}
-      <CModal visible={deleteModal.show} onClose={() => setDeleteModal({ show: false, facultyId: null })} alignment="center">
+      <CModal
+        visible={deleteModal.show}
+        onClose={() => setDeleteModal({ show: false, facultyId: null })}
+        alignment="center"
+      >
         <CModalHeader closeButton>
           <strong>Confirm Delete</strong>
         </CModalHeader>

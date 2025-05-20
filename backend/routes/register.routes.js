@@ -23,6 +23,7 @@ import {
   updateStudent,
   deleteStudentRegistration,
   handleStudentImport,
+  handleFacultyImport, // Add this line
   updateStudentNumbers,
   searchStudents,
   getRegisters,
@@ -314,5 +315,20 @@ router.get('/student/subjects', authenticate, async (req, res) => {
     });
   }
 });
+
+router.post("/faculty/import",
+  authenticate,
+  upload.single('file'),
+  async (req, res, next) => {
+    if (!req.file) {
+      return res.status(400).json({ message: 'No file uploaded' });
+    }
+    try {
+      await handleFacultyImport(req, res);
+    } catch (error) {
+      next(error);
+    }
+  }
+);
 
 export default router;

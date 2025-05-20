@@ -657,10 +657,9 @@ export const getAllFaculty = async (req, res) => {
     })
       .populate('designation_id', 'name')
       .populate('subject_ids', 'name subject_code')
-      .select('fullName name subject_ids')
+      .select('fullName firstName surName name subject_ids mobileNumber') // Added mobileNumber
       .lean();
 
-    // Add debug logging
     console.log('Faculty found:', faculty.length);
     console.log('Sample faculty data:', faculty[0]);
 
@@ -1456,7 +1455,7 @@ export const handleStudentImport = async (req, res) => {
       }, {});
 
       const requiredFields = [
-        'firstName', 'surName', 'email', 'password', 'mobileNumber', 'designation_id',
+        'firstName', 'surName', 'email', 'password', 'mobileNumber', 'designation',
         'branch', 'year', 'division', 'mainSubjects', 'gender', 'dob', 'fullName',
         'permanentAddress', 'temporaryAddress', 'nationality',
         'bloodGroup', 'religion', 'category'
@@ -1601,7 +1600,7 @@ export const handleStudentImport = async (req, res) => {
         }
 
         const rowData = headers.reduce((obj, header, index) => {
-          obj[header] = row[index];
+          obj[header] = row[index]?.toString().trim() || '';
           return obj;
         }, {});
 
@@ -2395,6 +2394,217 @@ export const updatePhoneNumbers = async (req, res) => {
     console.error('Error updating phone numbers:', error);
     res.status(500).json({
       message: 'Error updating phone numbers',
+      error: error.message
+    });
+  }
+};
+
+export const handleFacultyImport = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: 'No file uploaded' });
+    }
+
+    const results = {
+      success: [],
+      errors: [],
+      validRecords: 0,
+      failedRecords: 0
+    };
+
+    // Validate file type
+    const allowedTypes = [
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'application/vnd.ms-excel'
+    ];
+    if (!allowedTypes.includes(req.file.mimetype)) {
+      return res.status(400).json({ message: 'Invalid file type. Please upload an Excel file.' });
+    }
+
+    const workbook = XLSX.read(req.file.buffer, { type: 'buffer' });
+    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+    const data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+    const headers = data.shift();
+
+    const facultyDesignation = await Designation.findOne({
+      name: { $regex: new RegExp('^faculty$', 'i') },
+      is_deleted: false
+    });
+
+    const adminDesignation = await Designation.findOne({
+      name: { $regex: new RegExp('^admin$', 'i') },
+      is_deleted: false
+    });
+
+    if (!facultyDesignation || !adminDesignation) {
+      return res.status(400).json({ message: 'Required designations not found' });
+    }
+
+    const duplicateTracker = {
+      email: new Map(),
+      mobileNumber: new Map()
+    };
+
+    // Validate all records first
+    for (let rowIndex = 0; rowIndex < data.length; rowIndex++) {
+      const row = data[rowIndex];
+      const rowNumber = rowIndex + 2;
+
+      if (!row || row.length === 0 || row.every(cell => !cell)) {
+        continue;
+      }
+
+      const rowData = headers.reduce((obj, header, index) => {
+        obj[header] = row[index]?.toString().trim() || '';
+        return obj;
+      }, {});
+
+      // Validate required fields
+      const requiredFields = ['firstName', 'surName', 'email', 'password', 'mobileNumber', 'designation'];
+      const missingFields = requiredFields.filter(field => !rowData[field]);
+      
+      if (missingFields.length > 0) {
+        results.errors.push({
+          row: rowNumber,
+          error: `Missing required fields: ${missingFields.join(', ')}`
+        });
+        continue;
+      }
+
+      // Validate email format
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rowData.email)) {
+        results.errors.push({
+          row: rowNumber,
+          error: 'Invalid email format'
+        });
+        continue;
+      }
+
+      // Validate mobile number
+      if (!/^91[0-9]{10}$/.test(rowData.mobileNumber)) {
+        results.errors.push({
+          row: rowNumber,
+          error: 'Mobile number must start with 91 followed by 10 digits'
+        });
+        continue;
+      }
+
+      // Check for duplicates within the file
+      for (const field of ['email', 'mobileNumber']) {
+        const value = rowData[field];
+        if (duplicateTracker[field].has(value)) {
+          results.errors.push({
+            row: rowNumber,
+            error: `Duplicate ${field}: ${value}`
+          });
+        } else {
+          duplicateTracker[field].set(value, rowNumber);
+        }
+      }
+
+      // Check for existing faculty in database
+      const existingFaculty = await Registers.findOne({
+        $or: [
+          { email: rowData.email },
+          { mobileNumber: rowData.mobileNumber }
+        ],
+        is_deleted: false
+      });
+
+      if (existingFaculty) {
+        results.errors.push({
+          row: rowNumber,
+          error: `Faculty already exists with this email or mobile number`
+        });
+        continue;
+      }
+    }
+
+    if (results.errors.length > 0) {
+      return res.status(400).json({
+        message: 'Validation failed. No records were imported.',
+        errors: results.errors
+      });
+    }
+
+    // Import validated records
+    for (const row of data) {
+      try {
+        if (!row || row.length === 0 || row.every(cell => !cell)) {
+          continue;
+        }
+
+        const rowData = headers.reduce((obj, header, index) => {
+          obj[header] = row[index]?.toString().trim() || '';
+          return obj;
+        }, {});
+
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(rowData.password, salt);
+
+        const designation = rowData.designation.toLowerCase() === 'admin' 
+          ? adminDesignation 
+          : facultyDesignation;
+
+        const facultyData = {
+          firstName: rowData.firstName,
+          surName: rowData.surName,
+          fullName: rowData.fullName || `${rowData.firstName} ${rowData.surName}`,
+          email: rowData.email,
+          password: hashedPassword,
+          designation_id: designation._id,
+          mobileNumber: rowData.mobileNumber,
+          dob: rowData.dob ? new Date(rowData.dob) : undefined,
+          gender: rowData.gender,
+          age: rowData.age,
+          motherTongue: rowData.motherTongue,
+          bloodGroup: rowData.bloodGroup,
+          nationality: rowData.nationality || 'Indian',
+          religion: rowData.religion,
+          caste: rowData.caste,
+          category: rowData.category,
+          aadharNumber: rowData.aadharNumber,
+          panNumber: rowData.panNumber,
+          alternateNumbers: rowData.alternateNumbers ? rowData.alternateNumbers.split(',').map(n => n.trim()) : [],
+          alternateEmails: rowData.alternateEmails ? rowData.alternateEmails.split(',').map(e => e.trim()) : [],
+          smsNumbers: rowData.smsNumbers ? rowData.smsNumbers.split(',').map(n => n.trim()) : [],
+          permanentAddress: rowData.permanentAddress,
+          temporaryAddress: rowData.temporaryAddress,
+          department: rowData.department,
+          metadata: initializeMetadata(req),
+          is_disabled: false,
+          is_deleted: false
+        };
+
+        const newFaculty = await Registers.create(facultyData);
+        results.validRecords++;
+        results.success.push(newFaculty._id);
+
+      } catch (error) {
+        console.error('Error creating faculty:', error);
+        results.errors.push({
+          row: data.indexOf(row) + 2,
+          error: error.message
+        });
+        results.failedRecords++;
+      }
+    }
+
+    res.status(200).json({
+      message: 'Import process completed',
+      summary: {
+        total: data.length,
+        successful: results.validRecords,
+        failed: results.failedRecords
+      },
+      errors: results.errors,
+      success: results.success
+    });
+
+  } catch (error) {
+    console.error('Error importing faculty:', error);
+    res.status(500).json({
+      message: 'Error importing faculty',
       error: error.message
     });
   }
