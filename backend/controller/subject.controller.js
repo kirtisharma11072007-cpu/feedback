@@ -22,7 +22,28 @@ export const createSubject = async (req, res) => {
 
 export const getSubjects = async (req, res) => {
   try {
-    const subjects = await Subject.find({ is_deleted: false });
+    const { branchId } = req.query;
+    const query = { is_deleted: false };
+    
+    if (branchId) {
+      query.branch = branchId;
+    }
+    
+    const subjects = await Subject.find(query).populate('branch', 'name');
+    res.status(200).json(subjects);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+export const getSubjectsByBranch = async (req, res) => {
+  try {
+    const { branchId } = req.params;
+    const subjects = await Subject.find({ 
+      branch: branchId,
+      is_deleted: false 
+    }).populate('branch', 'name');
+    
     res.status(200).json(subjects);
   } catch (err) {
     res.status(500).json({ error: err.message });

@@ -344,7 +344,6 @@ const AllNumberUpdate = () => {
               <CTableHead>
                 <CTableRow>
                   <CTableHeaderCell>Name</CTableHeaderCell>
-                  <CTableHeaderCell>Branch</CTableHeaderCell>
                   <CTableHeaderCell>Roll Number</CTableHeaderCell>
                   <CTableHeaderCell>Mobile Number</CTableHeaderCell>
                   <CTableHeaderCell>Alternate Numbers</CTableHeaderCell>
@@ -358,7 +357,6 @@ const AllNumberUpdate = () => {
                   return (
                     <CTableRow key={student._id}>
                       <CTableDataCell>{student.fullName}</CTableDataCell>
-                      <CTableDataCell>{student.branch_id?.name || 'N/A'}</CTableDataCell>
                       <CTableDataCell>
                         <input
                           type="text"

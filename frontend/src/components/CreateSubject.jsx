@@ -27,6 +27,7 @@ import {
 import { toast } from 'react-toastify'
 
 const CreateSubject = () => {
+  const [branches, setBranches] = useState([])
   const [subjects, setSubjects] = useState([])
   const [newSubject, setNewSubject] = useState({
     name: '',
@@ -35,7 +36,8 @@ const CreateSubject = () => {
     part: '',
     subjects_abbr: '',
     subject_code: '',
-    category: 'theory', // new field for theory/practical
+    category: 'theory',
+    branch: '', // Add branch field
   })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -63,21 +65,25 @@ const CreateSubject = () => {
   }
 
   useEffect(() => {
-    const fetchSubjects = async () => {
+    const fetchData = async () => {
       try {
-        const response = await axios.get('/api/subjects', getAuthHeaders())
-        const sortedSubjects = response.data.sort((a, b) => a.name.localeCompare(b.name))
-        setSubjects(sortedSubjects)
+        const [subjectsRes, branchesRes] = await Promise.all([
+          axios.get('/api/subjects', getAuthHeaders()),
+          axios.get('/api/branches', getAuthHeaders())
+        ]);
+        const sortedSubjects = subjectsRes.data.sort((a, b) => a.name.localeCompare(b.name));
+        setSubjects(sortedSubjects);
+        setBranches(branchesRes.data);
       } catch (error) {
-        const errorMsg = error.response?.data?.message || 'Error fetching subjects'
-        setError(errorMsg)
-        toast.error(errorMsg)
+        const errorMsg = error.response?.data?.message || 'Error fetching data';
+        setError(errorMsg);
+        toast.error(errorMsg);
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
-    }
+    };
 
-    fetchSubjects()
+    fetchData();
   }, [])
 
   const handleCreateSubject = async (e) => {
@@ -89,6 +95,11 @@ const CreateSubject = () => {
 
     if (!newSubject.subjects_abbr.trim()) {
       toast.error('Subject abbreviation cannot be empty')
+      return
+    }
+
+    if (!newSubject.branch) {
+      toast.error('Please select a branch')
       return
     }
 
@@ -127,6 +138,7 @@ const CreateSubject = () => {
         subjects_abbr: '',
         subject_code: '',
         category: 'theory',
+        branch: '',
       })
       toast.success('Subject created successfully')
     } catch (error) {
@@ -265,6 +277,21 @@ const CreateSubject = () => {
                     <option value="false">Optional</option>
                   </CFormSelect>
                 </div>
+                <div className="col-md-6">
+                  <CFormSelect
+                    value={newSubject.branch}
+                    onChange={(e) => setNewSubject({ ...newSubject, branch: e.target.value })}
+                    label="Branch"
+                    required
+                  >
+                    <option value="">Select Branch</option>
+                    {branches.map((branch) => (
+                      <option key={branch._id} value={branch._id}>
+                        {branch.name}
+                      </option>
+                    ))}
+                  </CFormSelect>
+                </div>
               </div>
             </div>
             <CButton type="submit" color="primary" className="mt-3" disabled={isSubmitting}>
@@ -293,6 +320,7 @@ const CreateSubject = () => {
                   <CTableHeaderCell>Type</CTableHeaderCell>
                   <CTableHeaderCell>Category</CTableHeaderCell>
                   <CTableHeaderCell>Part</CTableHeaderCell>
+                  <CTableHeaderCell>Branch</CTableHeaderCell>
                   <CTableHeaderCell>Actions</CTableHeaderCell>
                 </CTableRow>
               </CTableHead>
@@ -316,6 +344,11 @@ const CreateSubject = () => {
                     </CTableDataCell>
                     <CTableDataCell>
                       <CBadge color="secondary">{subject.part || 'N/A'}</CBadge>
+                    </CTableDataCell>
+                    <CTableDataCell>
+                      <CBadge color="dark">
+                        {branches.find(b => b._id === subject.branch)?.name || 'N/A'}
+                      </CBadge>
                     </CTableDataCell>
                     <CTableDataCell>
                       <CButton
@@ -428,6 +461,20 @@ const CreateSubject = () => {
               >
                 <option value="true">Required</option>
                 <option value="false">Optional</option>
+              </CFormSelect>
+            </div>
+            <div className="col-md-6">
+              <CFormSelect
+                value={editSubjectData.branch}
+                onChange={(e) => setEditSubjectData({ ...editSubjectData, branch: e.target.value })}
+                label="Branch"
+              >
+                <option value="">Select Branch</option>
+                {branches.map((branch) => (
+                  <option key={branch._id} value={branch._id}>
+                    {branch.name}
+                  </option>
+                ))}
               </CFormSelect>
             </div>
           </div>

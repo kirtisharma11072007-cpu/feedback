@@ -6,9 +6,13 @@ import {
   getSubjectById,
   updateSubject,
   deleteSubject,
+  getSubjectsByBranch,
 } from '../controller/subject.controller.js';
 
 const router = express.Router();
+
+// Get subjects by branch
+router.get('/branch/:branchId', authenticate, getSubjectsByBranch);
 
 // Public route
 router.get('/', getSubjects);
