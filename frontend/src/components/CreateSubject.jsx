@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import Select, { components } from 'react-select'
 import axios from 'axios'
 import {
   CCard,
@@ -26,6 +27,31 @@ import {
 } from '@coreui/react'
 import { toast } from 'react-toastify'
 
+// Add these custom components for Select
+const Option = (props) => {
+  return (
+    <div>
+      <components.Option {...props}>
+        <input
+          type="checkbox"
+          checked={props.isSelected}
+          onChange={() => null}
+          className="me-2"
+        />
+        <label>{props.label}</label>
+      </components.Option>
+    </div>
+  )
+}
+
+const MultiValue = (props) => {
+  return (
+    <components.MultiValue {...props}>
+      <span>{props.data.label}</span>
+    </components.MultiValue>
+  )
+}
+
 const CreateSubject = () => {
   const [branches, setBranches] = useState([])
   const [subjects, setSubjects] = useState([])
@@ -37,14 +63,24 @@ const CreateSubject = () => {
     subjects_abbr: '',
     subject_code: '',
     category: 'theory',
-    branch: '', // Add branch field
+    branch: [],
   })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [editModal, setEditModal] = useState({ show: false, subject: null })
   const [deleteModal, setDeleteModal] = useState({ show: false, subject: null })
-  const [editSubjectData, setEditSubjectData] = useState({ name: '', type: 'main' })
+  const [editSubjectData, setEditSubjectData] = useState({
+    name: '',
+    type: 'main',
+    subjects_abbr: '',
+    subject_code: '',
+    category: 'theory',
+    part: '',
+    compulsion: true,
+    branch: [],
+  })
+  const [expandedBranches, setExpandedBranches] = useState(null)
 
   const formatSubjectType = (type) => {
     const validType = type || 'main'
@@ -98,15 +134,14 @@ const CreateSubject = () => {
       return
     }
 
-    if (!newSubject.branch) {
-      toast.error('Please select a branch')
+    if (newSubject.branch.length === 0) {
+      toast.error('Please select at least one branch')
       return
     }
 
     setIsSubmitting(true)
     try {
       const headers = getAuthHeaders()
-      // Check if subject already exists
       const existingSubject = subjects.find(
         (s) => s.name.toLowerCase() === newSubject.name.toLowerCase(),
       )
@@ -138,7 +173,7 @@ const CreateSubject = () => {
         subjects_abbr: '',
         subject_code: '',
         category: 'theory',
-        branch: '',
+        branch: [],
       })
       toast.success('Subject created successfully')
     } catch (error) {
@@ -149,7 +184,6 @@ const CreateSubject = () => {
           : 'Error creating subject')
       toast.error(errorMsg)
       if (error.response?.status === 401) {
-        // Handle unauthorized - perhaps redirect to login
         console.log('Unauthorized - redirect to login')
       }
     } finally {
@@ -164,6 +198,7 @@ const CreateSubject = () => {
         {
           ...editSubjectData,
           name: editSubjectData.name.trim(),
+          branch: editSubjectData.branch,
         },
         getAuthHeaders(),
       )
@@ -188,6 +223,93 @@ const CreateSubject = () => {
       toast.error(error.response?.data?.message || 'Error deleting subject')
     }
   }
+
+  const getBranchOptions = () => {
+    return branches.map((branch) => ({
+      value: branch._id,
+      label: branch.name,
+    }))
+  }
+
+  const getSelectedBranchValues = () => {
+    return newSubject.branch
+      .map((branchId) => {
+        const branch = branches.find((b) => b._id === branchId)
+        return {
+          value: branch?._id,
+          label: branch?.name,
+        }
+      })
+      .filter(Boolean)
+  }
+
+  const customStyles = {
+    option: (provided, state) => ({
+      ...provided,
+      backgroundColor: state.isSelected ? '#d1e7ff' : 'white',
+      color: '#333',
+      '&:hover': {
+        backgroundColor: '#f0f7ff',
+      },
+      padding: '8px 12px',
+    }),
+    multiValue: (provided) => ({
+      ...provided,
+      backgroundColor: '#e9ecef',
+      margin: '2px',
+    }),
+    control: (provided) => ({
+      ...provided,
+      minHeight: '38px',
+      width: '100%',
+    }),
+    valueContainer: (provided) => ({
+      ...provided,
+      padding: '2px 8px',
+    }),
+    menu: (provided) => ({
+      ...provided,
+      zIndex: 9999,
+    }),
+  }
+
+  const branchCellStyles = {
+    maxWidth: '200px',
+    overflow: 'hidden',
+  }
+
+  const branchListPopoverStyles = {
+    position: 'absolute',
+    backgroundColor: 'white',
+    border: '1px solid #ddd',
+    borderRadius: '4px',
+    padding: '8px',
+    boxShadow: '0 4px 8px rgba(0,0,0,0.2)',
+    zIndex: 1000,
+    maxWidth: '300px',
+    maxHeight: '200px',
+    overflowY: 'auto',
+    left: '0',
+    top: '100%',
+    marginTop: '4px',
+    minWidth: '150px',
+    // Add these styles for better visibility
+    backgroundColor: '#fff',
+    listStyle: 'none'
+  }
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (expandedBranches && !event.target.closest('td')) {
+        setExpandedBranches(null)
+      }
+    }
+
+    document.addEventListener('click', handleClickOutside)
+    return () => {
+      document.removeEventListener('click', handleClickOutside)
+    }
+  }, [expandedBranches])
 
   return (
     <div className="p-4">
@@ -275,19 +397,24 @@ const CreateSubject = () => {
                   </CFormSelect>
                 </div>
                 <div className="col-md-6">
-                  <CFormSelect
-                    value={newSubject.branch}
-                    onChange={(e) => setNewSubject({ ...newSubject, branch: e.target.value })}
-                    label="Branch"
+                  <label className="form-label">Branch</label>
+                  <Select
+                    isMulti
+                    name="branches"
+                    options={getBranchOptions()}
+                    className="basic-multi-select"
+                    classNamePrefix="select"
+                    value={getSelectedBranchValues()}
+                    onChange={(selected) => {
+                      const selectedBranches = selected ? selected.map((option) => option.value) : []
+                      setNewSubject({ ...newSubject, branch: selectedBranches })
+                    }}
+                    components={{ Option, MultiValue }}
+                    closeMenuOnSelect={false}
+                    hideSelectedOptions={false}
+                    styles={customStyles}
                     required
-                  >
-                    <option value="">Select Branch</option>
-                    {branches.map((branch) => (
-                      <option key={branch._id} value={branch._id}>
-                        {branch.name}
-                      </option>
-                    ))}
-                  </CFormSelect>
+                  />
                 </div>
               </div>
             </div>
@@ -342,10 +469,42 @@ const CreateSubject = () => {
                     <CTableDataCell>
                       <CBadge color="secondary">{subject.part || 'N/A'}</CBadge>
                     </CTableDataCell>
-                    <CTableDataCell>
-                      <CBadge color="primary" shape="pill">
-                        {subject.branch?.name || 'N/A'}
-                      </CBadge>
+                    <CTableDataCell style={branchCellStyles}>
+                      <div style={{ position: 'relative' }}>
+                        {subject.branch?.slice(0, 2).map((b) => (
+                          <CBadge key={b._id} color="primary" shape="pill" className="me-1 mb-1">
+                            {b.name}
+                          </CBadge>
+                        ))}
+                        {subject.branch?.length > 2 && (
+                          <CBadge
+                            color="secondary"
+                            shape="pill"
+                            className="cursor-pointer"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setExpandedBranches(expandedBranches === subject._id ? null : subject._id)
+                            }}
+                            style={{ cursor: 'pointer' }}
+                          >
+                            +{subject.branch.length - 2}
+                          </CBadge>
+                        )}
+                        {expandedBranches === subject._id && (
+                          <div
+                            style={branchListPopoverStyles}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {subject.branch?.map((b) => (
+                              <div key={b._id} className="p-1 hover-bg-light">
+                                <CBadge color="light" className="w-100 text-dark">
+                                  {b.name}
+                                </CBadge>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </CTableDataCell>
                     <CTableDataCell>
                       <CButton
@@ -362,6 +521,7 @@ const CreateSubject = () => {
                             category: subject.category,
                             part: subject.part,
                             compulsion: subject.compulsion,
+                            branch: subject.branch.map((b) => b._id),
                           })
                         }}
                       >
@@ -460,19 +620,26 @@ const CreateSubject = () => {
                 <option value="false">Optional</option>
               </CFormSelect>
             </div>
-            <div className="col-md-6">
-              <CFormSelect
-                value={editSubjectData.branch}
-                onChange={(e) => setEditSubjectData({ ...editSubjectData, branch: e.target.value })}
-                label="Branch"
-              >
-                <option value="">Select Branch</option>
-                {branches.map((branch) => (
-                  <option key={branch._id} value={branch._id}>
-                    {branch.name}
-                  </option>
-                ))}
-              </CFormSelect>
+            <div className="col-12">
+              <label className="form-label">Branch</label>
+              <Select
+                isMulti
+                name="branches"
+                options={getBranchOptions()}
+                className="basic-multi-select"
+                classNamePrefix="select"
+                value={getBranchOptions().filter((option) =>
+                  editSubjectData.branch.includes(option.value),
+                )}
+                onChange={(selected) => {
+                  const selectedBranches = selected ? selected.map((option) => option.value) : []
+                  setEditSubjectData({ ...editSubjectData, branch: selectedBranches })
+                }}
+                components={{ Option, MultiValue }}
+                closeMenuOnSelect={false}
+                hideSelectedOptions={false}
+                styles={customStyles}
+              />
             </div>
           </div>
         </CModalBody>

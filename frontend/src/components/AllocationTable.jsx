@@ -69,6 +69,7 @@ const AllocationTable = () => {
     branch: '',
   })
   const [hasSearched, setHasSearched] = useState(false)
+  const [editFilteredSubjects, setEditFilteredSubjects] = useState([]) // New state for filtered subjects in edit mode
   const navigate = useNavigate()
 
   const getAuthHeaders = () => {
@@ -178,7 +179,11 @@ const AllocationTable = () => {
 
       setOptions({
         branches: branchRes.data.map((item) => ({ value: item._id, label: item.name })),
-        subjects: subjectRes.data.map((item) => ({ value: item._id, label: item.name })),
+        subjects: subjectRes.data.map((item) => ({
+          value: item._id,
+          label: item.name,
+          original: item, // Store the complete subject data
+        })),
         faculties: teacherRes.data.map((item) => ({
           value: item._id,
           label: item.fullName || `${item.firstName} ${item.surName}`.trim(),
@@ -476,7 +481,7 @@ const AllocationTable = () => {
       return (
         register_ids?.displayName ||
         register_ids?.name ||
-        (register_ids?.firstName && `${register_ids.firstName} ${register_ids.surName}`.trim()) ||
+        (register_ids?.firstName && `${register_ids.firstName} ${registerIds.surName}`.trim()) ||
         'Unknown Faculty'
       )
     }
@@ -641,6 +646,23 @@ const AllocationTable = () => {
   RequiredLabel.propTypes = {
     children: PropTypes.node.isRequired,
   }
+  useEffect(() => {
+    if (editFormData.branch && options.subjects.length > 0) {
+      const subjectsForBranch = options.subjects.filter((subject) => {
+        const subjectData = subject.original || {}
+        return subjectData.branch?.some((b) => b._id === editFormData.branch)
+      })
+      setEditFilteredSubjects(subjectsForBranch)
+      if (
+        editFormData.subject &&
+        !subjectsForBranch.some((s) => s.value === editFormData.subject)
+      ) {
+        setEditFormData((prev) => ({ ...prev, subject: '' }))
+      }
+    } else {
+      setEditFilteredSubjects([])
+    }
+  }, [editFormData.branch, options.subjects])
 
   return (
     <div className="p-4">
@@ -736,7 +758,7 @@ const AllocationTable = () => {
 
       {(hasSearched || userRole !== 'admin') && (
         <CCard>
-    <CCardHeader className="d-flex justify-content-between align-items-center">
+          <CCardHeader className="d-flex justify-content-between align-items-center">
             <strong>Allocation List</strong>
             <div className="d-flex gap-2">
               <CButton
@@ -886,11 +908,14 @@ const AllocationTable = () => {
                           subject: e.target.value,
                         }))
                       }
+                      disabled={!editFormData.branch}
                     >
-                      <option value="">Select Subject</option>
-                      {options.subjects.map((s) => (
-                        <option key={s.value} value={s.value}>
-                          {s.label}
+                      <option value="">
+                        {!editFormData.branch ? 'Select Branch First' : 'Select Subject'}
+                      </option>
+                      {editFilteredSubjects.map((subject) => (
+                        <option key={subject.value} value={subject.value}>
+                          {subject.label}
                         </option>
                       ))}
                     </CFormSelect>

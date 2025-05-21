@@ -54,6 +54,8 @@ const AllocationForm = () => {
     years: [],
   })
 
+  const [filteredSubjects, setFilteredSubjects] = useState([])
+
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -69,7 +71,7 @@ const AllocationForm = () => {
     }
     return {
       headers: {
-         Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${token}`,
       },
     }
   }
@@ -102,10 +104,18 @@ const AllocationForm = () => {
 
         setOptions({
           branches: branchRes.data.map((item) => ({ value: item._id, label: item.name })),
-          subjects: subjectRes.data.map((item) => ({ value: item._id, label: item.name })),
+          subjects: subjectRes.data.map((item) => ({
+            value: item._id,
+            label: item.name,
+            original: item, // Store the complete subject data
+          })),
           faculties: teacherRes.data.map((item) => ({
             value: item._id,
-            label: item.name || item.fullName || `${item.firstName || ''} ${item.surName || ''}`.trim() || 'Unknown Faculty'
+            label:
+              item.name ||
+              item.fullName ||
+              `${item.firstName || ''} ${item.surName || ''}`.trim() ||
+              'Unknown Faculty',
           })),
           batches: batchRes.data.map((item) => ({ value: item._id, label: item.name })),
           divisions: divisionRes.data.map((item) => ({ value: item._id, label: item.name })),
@@ -152,6 +162,23 @@ const AllocationForm = () => {
 
     fetchData()
   }, [editMode, id, navigate])
+
+  useEffect(() => {
+    if (formData.branch && options.subjects.length > 0) {
+      const subjectsForBranch = options.subjects.filter((subject) => {
+        const subjectData = subject.original || {}
+        return subjectData.branch?.some((b) => b._id === formData.branch)
+      })
+      setFilteredSubjects(subjectsForBranch)
+
+      // Clear subject selection if current subject doesn't belong to selected branch
+      if (formData.subject && !subjectsForBranch.some((s) => s.value === formData.subject)) {
+        setFormData((prev) => ({ ...prev, subject: '' }))
+      }
+    } else {
+      setFilteredSubjects([])
+    }
+  }, [formData.branch, options.subjects])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -595,9 +622,12 @@ const AllocationForm = () => {
                   name="subject"
                   value={formData.subject}
                   onChange={(e) => handleSelectChange('subject', { value: e.target.value })}
+                  disabled={!formData.branch} // Disable if no branch selected
                 >
-                  <option value="">Select Subject</option>
-                  {options.subjects.map((subject) => (
+                  <option value="">
+                    {!formData.branch ? 'Select Branch First' : 'Select Subject'}
+                  </option>
+                  {filteredSubjects.map((subject) => (
                     <option key={subject.value} value={subject.value}>
                       {subject.label}
                     </option>

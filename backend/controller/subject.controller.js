@@ -26,11 +26,11 @@ export const getSubjects = async (req, res) => {
     const query = { is_deleted: false };
     
     if (branchId) {
-      query.branch = branchId;
+      query.branch = branchId;  // MongoDB will match if branchId exists in the array
     }
     
     const subjects = await Subject.find(query)
-      .populate('branch', 'name _id') // Ensure we populate both name and _id
+      .populate('branch', 'name _id')
       .sort({ name: 1 });
 
     res.status(200).json(subjects);
@@ -43,7 +43,7 @@ export const getSubjectsByBranch = async (req, res) => {
   try {
     const { branchId } = req.params;
     const subjects = await Subject.find({ 
-      branch: branchId,
+      branch: branchId,  // MongoDB will match if branchId exists in the array
       is_deleted: false 
     }).populate('branch', 'name');
     
