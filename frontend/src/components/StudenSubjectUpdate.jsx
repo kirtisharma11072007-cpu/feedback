@@ -56,23 +56,43 @@ const StudentSubjectUpdate = () => {
     const fetchData = async () => {
       try {
         setLoading(true)
-        const [yearResponse, divisionResponse, branchResponse, subjectsResponse, institutionResponse] =
-          await Promise.all([
-            axios.get('/api/years'),
-            axios.get('/api/divisions'),
-            axios.get('/api/branches'),
-            axios.get('/api/subjects'),
-            axios.get('/api/institution'),
-          ])
+        const [
+          yearResponse,
+          divisionResponse,
+          branchResponse,
+          subjectsResponse,
+          institutionResponse,
+        ] = await Promise.all([
+          axios.get('/api/years'),
+          axios.get('/api/divisions'),
+          axios.get('/api/branches'),
+          axios.get('/api/subjects'),
+          axios.get('/api/institution'),
+        ])
 
         setYears(yearResponse.data)
         setDivisions(divisionResponse.data)
         setBranches(branchResponse.data)
-        const mainSubjects = subjectsResponse.data.filter((s) => s.type === 'main')
-        const electiveSubjects = subjectsResponse.data.filter((s) => s.type === 'elective')
-        setMainSubjectColumns(mainSubjects)
-        setElectiveSubjectColumns(electiveSubjects)
-        setSubjects(subjectsResponse.data)
+
+        const filterSubjectsByBranch = (subjects, branchId) => {
+          return subjects.filter(
+            (subject) => subject.branch && subject.branch.some((b) => b._id === branchId),
+          )
+        }
+
+        const allSubjects = subjectsResponse.data
+        setSubjects(allSubjects) // Store all subjects
+
+        const updateSubjectColumns = (branchId) => {
+          const branchSubjects = filterSubjectsByBranch(allSubjects, branchId)
+          const mainSubjects = branchSubjects.filter((s) => s.type === 'main')
+          const electiveSubjects = branchSubjects.filter((s) => s.type === 'elective')
+          setMainSubjectColumns(mainSubjects)
+          setElectiveSubjectColumns(electiveSubjects)
+        }
+
+        setMainSubjectColumns([])
+        setElectiveSubjectColumns([])
         setInstitution(institutionResponse.data)
       } catch (error) {
         setError(error.response?.data?.message || 'Error loading form options')
@@ -86,6 +106,26 @@ const StudentSubjectUpdate = () => {
 
     fetchData()
   }, [navigate])
+
+  const handleBranchChange = (branchId) => {
+    setSelectedBranch(branchId)
+
+    const filterSubjectsByBranch = (subjects, branchId) => {
+      return subjects.filter(
+        (subject) => subject.branch && subject.branch.some((b) => b._id === branchId),
+      )
+    }
+
+    const branchSubjects = filterSubjectsByBranch(subjects, branchId)
+    const mainSubjects = branchSubjects.filter((s) => s.type === 'main')
+    const electiveSubjects = branchSubjects.filter((s) => s.type === 'elective')
+
+    setMainSubjectColumns(mainSubjects)
+    setElectiveSubjectColumns(electiveSubjects)
+
+    setStudentSubjects({})
+    setShowResults(false)
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -111,7 +151,6 @@ const StudentSubjectUpdate = () => {
         return
       }
 
-      // Sort students by roll number
       const sortedStudents = response.data.students.sort((a, b) => {
         return (a.rollNumber || '').localeCompare(b.rollNumber || '')
       })
@@ -152,7 +191,6 @@ const StudentSubjectUpdate = () => {
         ? subjectList.filter((s) => s.subject_id !== subject._id)
         : [...subjectList, { subject_id: subject._id, subject_name: subject.name }]
 
-      // Track which students have changes
       setPendingChanges((prev) => ({
         ...prev,
         [studentId]: true,
@@ -211,7 +249,9 @@ const StudentSubjectUpdate = () => {
       })
 
       toast.update(toastId, {
-        render: `Updated ${response.data.successCount} students${response.data.failCount > 0 ? `, failed: ${response.data.failCount}` : ''}`,
+        render: `Updated ${response.data.successCount} students${
+          response.data.failCount > 0 ? `, failed: ${response.data.failCount}` : ''
+        }`,
         type: response.data.failCount === 0 ? 'success' : 'warning',
         isLoading: false,
         autoClose: 3000,
@@ -302,7 +342,7 @@ const StudentSubjectUpdate = () => {
               <div className="col-md-3 mb-3">
                 <CFormSelect
                   value={selectedBranch}
-                  onChange={(e) => setSelectedBranch(e.target.value)}
+                  onChange={(e) => handleBranchChange(e.target.value)}
                   required
                   label="Select Branch"
                 >
