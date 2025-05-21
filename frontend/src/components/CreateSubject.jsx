@@ -275,7 +275,8 @@ const CreateSubject = () => {
 
   const branchCellStyles = {
     maxWidth: '200px',
-    overflow: 'hidden',
+    overflow: 'visible', // Changed from 'hidden' to allow popover to show
+    position: 'relative'
   }
 
   const branchListPopoverStyles = {
@@ -285,7 +286,7 @@ const CreateSubject = () => {
     borderRadius: '4px',
     padding: '8px',
     boxShadow: '0 4px 8px rgba(0,0,0,0.2)',
-    zIndex: 1000,
+    zIndex: 9999, // Increased z-index to appear above table
     maxWidth: '300px',
     maxHeight: '200px',
     overflowY: 'auto',
@@ -293,9 +294,9 @@ const CreateSubject = () => {
     top: '100%',
     marginTop: '4px',
     minWidth: '150px',
-    // Add these styles for better visibility
     backgroundColor: '#fff',
-    listStyle: 'none'
+    listStyle: 'none',
+    cursor: 'default'
   }
 
   useEffect(() => {
@@ -470,39 +471,47 @@ const CreateSubject = () => {
                       <CBadge color="secondary">{subject.part || 'N/A'}</CBadge>
                     </CTableDataCell>
                     <CTableDataCell style={branchCellStyles}>
-                      <div style={{ position: 'relative' }}>
-                        {subject.branch?.slice(0, 2).map((b) => (
-                          <CBadge key={b._id} color="primary" shape="pill" className="me-1 mb-1">
-                            {b.name}
-                          </CBadge>
-                        ))}
-                        {subject.branch?.length > 2 && (
-                          <CBadge
-                            color="secondary"
-                            shape="pill"
-                            className="cursor-pointer"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setExpandedBranches(expandedBranches === subject._id ? null : subject._id)
-                            }}
-                            style={{ cursor: 'pointer' }}
-                          >
-                            +{subject.branch.length - 2}
-                          </CBadge>
-                        )}
-                        {expandedBranches === subject._id && (
-                          <div
-                            style={branchListPopoverStyles}
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {subject.branch?.map((b) => (
-                              <div key={b._id} className="p-1 hover-bg-light">
-                                <CBadge color="light" className="w-100 text-dark">
-                                  {b.name}
-                                </CBadge>
+                      <div style={{ position: 'relative', zIndex: expandedBranches === subject._id ? 9999 : 1 }}>
+                        {subject.branch?.length > 0 && (
+                          <>
+                            <CBadge color="primary" shape="pill" className="me-1">
+                              {subject.branch[0].name}
+                            </CBadge>
+                            {subject.branch.length > 1 && (
+                              <CBadge
+                                color="secondary"
+                                shape="pill"
+                                className="cursor-pointer"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setExpandedBranches(expandedBranches === subject._id ? null : subject._id)
+                                }}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                +{subject.branch.length - 1}
+                              </CBadge>
+                            )}
+                            {expandedBranches === subject._id && (
+                              <div
+                                style={branchListPopoverStyles}
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {subject.branch?.map((b) => (
+                                  <div key={b._id} className="p-1" style={{
+                                    borderBottom: '1px solid #eee',
+                                    padding: '8px',
+                                    '&:last-child': {
+                                      borderBottom: 'none'
+                                    }
+                                  }}>
+                                    <CBadge color="light" className="w-100 text-dark">
+                                      {b.name}
+                                    </CBadge>
+                                  </div>
+                                ))}
                               </div>
-                            ))}
-                          </div>
+                            )}
+                          </>
                         )}
                       </div>
                     </CTableDataCell>
