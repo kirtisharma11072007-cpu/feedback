@@ -29,7 +29,10 @@ export const getSubjects = async (req, res) => {
       query.branch = branchId;
     }
     
-    const subjects = await Subject.find(query).populate('branch', 'name');
+    const subjects = await Subject.find(query)
+      .populate('branch', 'name _id') // Ensure we populate both name and _id
+      .sort({ name: 1 });
+
     res.status(200).json(subjects);
   } catch (err) {
     res.status(500).json({ error: err.message });

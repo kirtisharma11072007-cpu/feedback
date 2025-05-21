@@ -192,21 +192,41 @@ const CreateStudent = () => {
     fetchMentors();
   }, [])
 
+  // Replace the existing subjects useEffect with this one
   useEffect(() => {
     const fetchSubjects = async () => {
-      const data = await makeAuthenticatedRequest('/api/subjects')
-      if (data) {
-        // Filter subjects by type
-        const mainSubjects = data.filter(subject => subject.type === 'main')
-        const electiveSubjects = data.filter(subject => subject.type === 'elective')
+      try {
+        if (!formData.branch_id) {
+          setSubjects({ main: [], elective: [] });
+          setSelectedMainSubjects([]);
+          setSelectedElectiveSubjects([]);
+          return;
+        }
+
+        const headers = getAuthHeaders();
+        if (!headers) return;
+
+        const response = await axios.get(`/api/subjects?branchId=${formData.branch_id}`, headers);
+        const subjectData = response.data;
+
+        const mainSubjects = subjectData.filter(subject => subject.type === 'main');
+        const electiveSubjects = subjectData.filter(subject => subject.type === 'elective');
+
         setSubjects({
           main: mainSubjects,
           elective: electiveSubjects
-        })
+        });
+
+        // Clear selected subjects when branch changes
+        setSelectedMainSubjects([]);
+        setSelectedElectiveSubjects([]);
+      } catch (err) {
+        console.error('Error fetching subjects:', err);
+        toast.error('Failed to fetch subjects');
       }
     }
-    fetchSubjects()
-  }, [])
+    fetchSubjects();
+  }, [formData.branch_id]); // Add branch_id as dependency
 
   useEffect(() => {
     const fetchBranches = async () => {
@@ -837,7 +857,7 @@ const CreateStudent = () => {
                   value={formData.firstName}
                   onChange={(e) => handleInputChange('firstName', e.target.value)}
                   placeholder="Enter first name"
-                  required />
+                   />
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>Surname</CFormLabel>
@@ -846,7 +866,7 @@ const CreateStudent = () => {
                   value={formData.surName}
                   onChange={(e) => handleInputChange('surName', e.target.value)}
                   placeholder="Enter Surname name"
-                  required />
+                   />
               </div>
             </div>
 
@@ -870,7 +890,7 @@ const CreateStudent = () => {
             </div>
 
             <div className="mb-3">
-              <CFormLabel>Full Name (As per Marksheet or TC/LC)</CFormLabel>
+              <CFormLabel>Full Name (As per Marksheet or TC/LC) *</CFormLabel>
               <CFormInput
                 type="text"
                 value={formData.fullName}
@@ -887,14 +907,14 @@ const CreateStudent = () => {
                     type="date"
                     value={formData.dob}
                     onChange={handleDOBChange}
-                    required />
+                     />
                 </div>
                 <div style={{ flex: 1 }}>
                   <CFormLabel>Gender</CFormLabel>
                   <CFormSelect
                     value={formData.gender}
                     onChange={(e) => handleInputChange('gender', e.target.value)}
-                    required
+
                   >
                     <option value="">Select Gender</option>
                     <option value="Male">Male</option>
@@ -920,7 +940,7 @@ const CreateStudent = () => {
                     value={formData.placeOfBirth}
                     onChange={(e) => handleInputChange('placeOfBirth', e.target.value)}
                     placeholder="Enter place of birth"
-                    required />
+                     />
                 </div>
                 <div style={{ flex: 1 }}>
                   <CFormLabel>Mother Tongue</CFormLabel>
@@ -938,7 +958,7 @@ const CreateStudent = () => {
                   <CFormSelect
                     value={formData.bloodGroup}
                     onChange={(e) => handleInputChange('bloodGroup', e.target.value)}
-                    required
+
                   >
                     <option value="">Select Blood Group</option>
                     {bloodGroups.map((group) => (
@@ -953,7 +973,7 @@ const CreateStudent = () => {
                   <CFormSelect
                     value={formData.nationality}
                     onChange={(e) => handleInputChange('nationality', e.target.value)}
-                    required
+
                   >
                     <option value="">Select Nationality</option>
                     <option value="Indian">Indian</option>
@@ -967,7 +987,7 @@ const CreateStudent = () => {
                   <CFormSelect
                     value={formData.religion}
                     onChange={(e) => handleInputChange('religion', e.target.value)}
-                    required
+
                   >
                     <option value="">Select Religion</option>
                     {religions.map((religion) => (
@@ -990,7 +1010,7 @@ const CreateStudent = () => {
                   <CFormSelect
                     value={formData.category}
                     onChange={(e) => handleInputChange('category', e.target.value)}
-                    required
+
                   >
                     <option value="">Select Category</option>
                     {categories.map((category) => (
@@ -1031,7 +1051,7 @@ const CreateStudent = () => {
             </div>
 
             <div className="mb-3">
-              <CFormLabel>Student Mobile Number</CFormLabel>
+              <CFormLabel>Student Mobile Number *</CFormLabel>
               <CFormInput
                 type="text"
                 value={formData.mobileNumber}
@@ -1117,7 +1137,7 @@ const CreateStudent = () => {
                 value={formData.email}
                 onChange={(e) => handleInputChange('email', e.target.value)}
                 placeholder="Enter email address"
-                required />
+                 />
             </div>
             <div className="mb-3">
               <CFormLabel>Alternate Emails</CFormLabel>
@@ -1175,7 +1195,7 @@ const CreateStudent = () => {
                   value={formData.universityRollNumber}
                   onChange={(e) => handleInputChange('universityRollNumber', e.target.value)}
                   placeholder="Enter university roll number"
-                  required />
+                   />
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>University Additional Number</CFormLabel>
@@ -1192,13 +1212,13 @@ const CreateStudent = () => {
                   value={formData.rollNumber}
                   onChange={handleRollNumberChange}
                   placeholder="Enter roll number"
-                  required />
+                   />
               </div>
             </div>
 
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
-                <CFormLabel>Password</CFormLabel>
+                <CFormLabel>Password *</CFormLabel>
                 <CFormInput
                   type="password"
                   value={formData.password}
@@ -1210,24 +1230,26 @@ const CreateStudent = () => {
 
             <div className=" gap-3 mb-3">
               <div style={{ flex: 1 }}>
-                <CFormLabel>Branch</CFormLabel>
+                <CFormLabel>Branch *</CFormLabel>
                 <Select
                   value={branchOptions.find((option) => option.value === formData.branch_id)}
                   onChange={(selected) => handleInputChange('branch_id', selected?.value || '')}
                   options={branchOptions}
                   isClearable
                   isSearchable
+                  required
                   placeholder="Search branch..."
                   components={{ NoOptionsMessage }} />
               </div>
               <div style={{ flex: 1 }}>
-                <CFormLabel>Year</CFormLabel>
+                <CFormLabel>Year *</CFormLabel>
                 <Select
                   value={yearOptions.find((option) => option.value === formData.year_id)}
                   onChange={(selected) => handleInputChange('year_id', selected?.value || '')}
                   options={yearOptions}
                   isClearable
                   isSearchable
+                  required
                   placeholder="Search year..."
                   components={{ NoOptionsMessage }} />
               </div>
@@ -1246,13 +1268,14 @@ const CreateStudent = () => {
                   components={{ NoOptionsMessage }} />
               </div>
               <div style={{ flex: 1 }}>
-                <CFormLabel>Division</CFormLabel>
+                <CFormLabel>Division *</CFormLabel>
                 <Select
                   value={divisionOptions.find((option) => option.value === formData.division_id)}
                   onChange={(selected) => handleInputChange('division_id', selected?.value || '')}
                   options={divisionOptions}
                   isClearable
                   isSearchable
+                  required
                   placeholder="Search division..."
                   components={{ NoOptionsMessage }} />
               </div>
@@ -1285,7 +1308,6 @@ const CreateStudent = () => {
                 <CFormSelect
                   value={formData.documentsComplete}
                   onChange={(e) => handleInputChange('documentsComplete', e.target.value)}
-                  required
                 >
                   <option value="completed">Completed</option>
                   <option value="pending">Pending</option>
@@ -1338,7 +1360,10 @@ const CreateStudent = () => {
               />
             </div>
 
-            <div className="d-flex justify-content-end">
+            <div className="d-flex justify-content-between align-items-center">
+              <div className="text-muted small">
+                * Required fields: Full Name, Mobile Number, Branch, Year, Division, Password, Designation
+              </div>
               <CButton
                 type="submit"
                 color="primary"

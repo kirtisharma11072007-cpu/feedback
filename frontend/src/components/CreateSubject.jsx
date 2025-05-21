@@ -58,7 +58,7 @@ const CreateSubject = () => {
     }
     return {
       headers: {
-         Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
     }
@@ -69,21 +69,21 @@ const CreateSubject = () => {
       try {
         const [subjectsRes, branchesRes] = await Promise.all([
           axios.get('/api/subjects', getAuthHeaders()),
-          axios.get('/api/branches', getAuthHeaders())
-        ]);
-        const sortedSubjects = subjectsRes.data.sort((a, b) => a.name.localeCompare(b.name));
-        setSubjects(sortedSubjects);
-        setBranches(branchesRes.data);
+          axios.get('/api/branches', getAuthHeaders()),
+        ])
+        const sortedSubjects = subjectsRes.data.sort((a, b) => a.name.localeCompare(b.name))
+        setSubjects(sortedSubjects)
+        setBranches(branchesRes.data)
       } catch (error) {
-        const errorMsg = error.response?.data?.message || 'Error fetching data';
-        setError(errorMsg);
-        toast.error(errorMsg);
+        const errorMsg = error.response?.data?.message || 'Error fetching data'
+        setError(errorMsg)
+        toast.error(errorMsg)
       } finally {
-        setLoading(false);
+        setLoading(false)
       }
-    };
+    }
 
-    fetchData();
+    fetchData()
   }, [])
 
   const handleCreateSubject = async (e) => {
@@ -180,10 +180,7 @@ const CreateSubject = () => {
 
   const handleDelete = async () => {
     try {
-      await axios.delete(
-        `/api/subjects/${deleteModal.subject._id}`,
-        getAuthHeaders(),
-      )
+      await axios.delete(`/api/subjects/${deleteModal.subject._id}`, getAuthHeaders())
       setSubjects(subjects.filter((s) => s._id !== deleteModal.subject._id))
       setDeleteModal({ show: false, subject: null })
       toast.success('Subject deleted successfully')
@@ -346,8 +343,8 @@ const CreateSubject = () => {
                       <CBadge color="secondary">{subject.part || 'N/A'}</CBadge>
                     </CTableDataCell>
                     <CTableDataCell>
-                      <CBadge color="dark">
-                        {branches.find(b => b._id === subject.branch)?.name || 'N/A'}
+                      <CBadge color="primary" shape="pill">
+                        {subject.branch?.name || 'N/A'}
                       </CBadge>
                     </CTableDataCell>
                     <CTableDataCell>

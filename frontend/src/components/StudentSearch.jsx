@@ -133,7 +133,6 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
     }
   }
 
-
   const handleExamCategorySearch = async () => {
     try {
       if (!progressState.examCategory) {
@@ -174,7 +173,8 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
 
       // Check if we actually got valid marks data or just placeholders
       if (response.data && response.data.length > 0) {
-        const isEmptyPlaceholderData = response.data.length === 1 &&
+        const isEmptyPlaceholderData =
+          response.data.length === 1 &&
           response.data[0].subject_name === 'Unknown Subject' &&
           (!response.data[0].theory.marks || response.data[0].theory.marks === '') &&
           (!response.data[0].practical.marks || response.data[0].practical.marks === '') &&
@@ -188,7 +188,7 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
           ...prev,
           marksData: response.data,
           loadingMarks: false,
-          hasAnyMarksData: !isEmptyPlaceholderData
+          hasAnyMarksData: !isEmptyPlaceholderData,
         }))
       } else {
         toast.info('No marks data found for this exam category')
@@ -196,7 +196,7 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
           ...prev,
           marksData: [],
           loadingMarks: false,
-          hasAnyMarksData: false
+          hasAnyMarksData: false,
         }))
       }
     } catch (error) {
@@ -250,7 +250,7 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
       data.push(['Marks Report'])
       data.push([
         examCategories.find((cat) => cat._id === progressState.examCategory)?.category ||
-        'Selected Exam',
+          'Selected Exam',
       ])
 
       if (progressState.marksData.length === 0) {
@@ -434,9 +434,7 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
                 )
               </h6>
               {progressState.marksData.length === 0 ? (
-                <div className="alert alert-info">
-                  No marks data found for this exam category.
-                </div>
+                <div className="alert alert-info">No marks data found for this exam category.</div>
               ) : (
                 <div className="table-responsive">
                   <table className="table table-bordered">
@@ -454,14 +452,16 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
                         <tr key={`marks-${index}-${mark.subject_id}`}>
                           <td>{mark.subject_name}</td>
                           <td>{mark.theory?.isAbsent ? 'Absent' : mark.theory?.marks || ''}</td>
-                          <td>{mark.practical?.isAbsent ? 'Absent' : mark.practical?.marks || ''}</td>
+                          <td>
+                            {mark.practical?.isAbsent ? 'Absent' : mark.practical?.marks || ''}
+                          </td>
                           <td>
                             {mark.assignment?.isAbsent ? 'Absent' : mark.assignment?.marks || ''}
                           </td>
                           <td className="fw-bold">
                             {mark.theory?.isAbsent &&
-                              mark.practical?.isAbsent &&
-                              mark.assignment?.isAbsent
+                            mark.practical?.isAbsent &&
+                            mark.assignment?.isAbsent
                               ? 'Absent'
                               : mark.total_marks || '0'}
                           </td>
@@ -866,25 +866,60 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
   useEffect(() => {
     const fetchSubjects = async () => {
       try {
-        const response = await axios.get('/api/subjects', getAuthHeaders())
-        const mainSubjects = response.data
+        if (!student.branch_id?._id) {
+          setSubjectOptions({
+            main: [],
+            elective: [],
+          })
+          return
+        }
+
+        const response = await axios.get(
+          `/api/subjects?branchId=${student.branch_id._id}`,
+          getAuthHeaders(),
+        )
+        const subjects = response.data
+
+        const mainSubjects = subjects
           .filter((s) => s.type === 'main')
-          .map((s) => ({ value: s._id, label: s.name }))
-        const electiveSubjects = response.data
+          .map((s) => ({
+            value: s._id,
+            label: s.name,
+          }))
+
+        const electiveSubjects = subjects
           .filter((s) => s.type === 'elective')
-          .map((s) => ({ value: s._id, label: s.name }))
+          .map((s) => ({
+            value: s._id,
+            label: s.name,
+          }))
 
         setSubjectOptions({
           main: mainSubjects,
           elective: electiveSubjects,
         })
+
+        // Set initial selected subjects
+        if (student.subjects) {
+          setSelectedSubjects({
+            main: student.subjects.main.map((s) => ({
+              value: s.subject_id,
+              label: s.subject_name,
+            })),
+            elective: student.subjects.elective.map((s) => ({
+              value: s.subject_id,
+              label: s.subject_name,
+            })),
+          })
+        }
       } catch (error) {
         console.error('Error fetching subjects:', error)
         toast.error('Failed to load subjects')
       }
     }
+
     fetchSubjects()
-  }, [getAuthHeaders])
+  }, [student.branch_id?._id])
 
   const handleSubjectChange = (type, selected) => {
     setSelectedSubjects((prev) => ({
@@ -1425,10 +1460,11 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
               </CInputGroup>
               {isPasswordTouched && editData.password && editData.password !== '********' && (
                 <div
-                  className={`text-${editData.password.length >= 6 && editData.password.length <= 12
-                    ? 'success'
-                    : 'danger'
-                    } small mt-1`}
+                  className={`text-${
+                    editData.password.length >= 6 && editData.password.length <= 12
+                      ? 'success'
+                      : 'danger'
+                  } small mt-1`}
                 >
                   {editData.password.length >= 6 && editData.password.length <= 12
                     ? 'Password meets requirements'
@@ -1513,8 +1549,8 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
               value={selectedSubjects.main}
               onChange={(selected) => handleSubjectChange('main', selected)}
               options={subjectOptions.main}
-              styles={customStyles}
-              placeholder="Select main subjects..."
+              isClearable
+              placeholder="Select main subjects"
             />
           </div>
 
@@ -1525,8 +1561,8 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
               value={selectedSubjects.elective}
               onChange={(selected) => handleSubjectChange('elective', selected)}
               options={subjectOptions.elective}
-              styles={customStyles}
-              placeholder="Select elective subjects..."
+              isClearable
+              placeholder="Select elective subjects"
             />
           </div>
 

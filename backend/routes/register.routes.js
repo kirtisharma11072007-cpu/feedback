@@ -2,7 +2,6 @@ import express from "express";
 import authenticate, { adminOnly, facultyAndAdmin } from '../middleware/adminOnly.js';
 import multer from 'multer';
 import { updateDocumentMetadata } from "../controller/metadata.controller.js";
-import { validateStudentRegistration } from '../middleware/validateStudent.js';
 import SubjectEnrollment from '../models/SubjectEnrollment.model.js';
 import Registers from '../models/Registers.model.js';
 import {
@@ -70,9 +69,9 @@ router.put("/student-registration/:id/phone-numbers", authenticate, updatePhoneN
 
 router.get("/students", authenticate, getAllStudents);
 router.get("/students/:id", authenticate, getStudentById);
-router.put("/students/:id", authenticate, validateStudentRegistration, updateStudent);
+router.put("/students/:id", authenticate, updateStudent);
 router.put("/students/:id/subjects", updateStudentSubjects);
-router.post("/students/register", authenticate, validateStudentRegistration, registerStudent);
+router.post("/students/register", authenticate, registerStudent);
 router.delete("/student-registration/:id", authenticate, deleteStudentRegistration);
 router.put("/student-registration/:id/numbers", authenticate, updateStudentNumbers);
 router.put("/student-registration/:id", authenticate, async (req, res) => {

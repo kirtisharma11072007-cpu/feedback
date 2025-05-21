@@ -37,25 +37,12 @@ export const validateStudentRegistration = (req, res, next) => {
   }
 
   const schema = Joi.object({
-    firstName: Joi.string().trim().required()
-      .min(2).max(50)
-      .pattern(/^[a-zA-Z\s]*$/)
-      .messages({
-        'string.pattern.base': 'First name must contain only letters and spaces'
-      }),
-
-    surName: Joi.string().trim().required()
-      .min(2).max(50)
-      .pattern(/^[a-zA-Z\s]*$/)
-      .messages({
-        'string.pattern.base': 'Surname must contain only letters and spaces'
-      }),
 
     fatherName: Joi.string().allow(''),
     motherName: Joi.string().allow(''),
     fullName: Joi.string().required(),
-    dob: Joi.date().required(),
-    gender: Joi.string().valid('Male', 'Female', 'Transgender', 'Prefer_Not_To_Say').required(),
+    dob: Joi.date().allow(''),
+    gender: Joi.string().valid('Male', 'Female', 'Transgender', 'Prefer_Not_To_Say').allow(),
     age: Joi.number(),
     placeOfBirth: Joi.string(),
     motherTongue: Joi.string(),
@@ -116,7 +103,6 @@ export const validateStudentRegistration = (req, res, next) => {
 
     email: Joi.string()
       .email({ tlds: { allow: false } })
-      .required()
       .messages({
         'string.email': 'Please enter a valid email address'
       }),
@@ -139,17 +125,17 @@ export const validateStudentRegistration = (req, res, next) => {
     mentor_id: Joi.string().required(),
     universityRollNumber: Joi.string().required(),
     universityAdditionalNumber: Joi.string().allow(''),
-    rollNumber: Joi.string().required(),
+    rollNumber: Joi.string().allow(),
     branch_id: Joi.string().required(),
     year_id: Joi.string().required(),
-    batch_id: Joi.string().required(),
+    batch_id: Joi.string().allow(),
     division_id: Joi.string().required(),
     password: Joi.when('$isUpdate', {
       is: true,
       then: Joi.string().min(6).max(12).optional(),
       otherwise: Joi.string().min(6).max(12).required()
     }),
-    subject_ids: Joi.array().items(Joi.string()).required(),
+    subject_ids: Joi.array().items(Joi.string()).allow(),
     designation_id: Joi.string().required(),
     documentsComplete: Joi.string()
       .valid('completed', 'pending')

@@ -1568,9 +1568,7 @@ export const handleStudentImport = async (req, res) => {
 
       const existingStudent = await Registers.findOne({
         $or: [
-          { rollNumber: rowData.rollNumber },
-          { universityRollNumber: rowData.universityRollNumber },
-          { email: rowData.email }
+          { mobileNumber: rowData.mobileNumber }
         ],
         is_deleted: false
       });

@@ -68,9 +68,9 @@ const registerSchema = new Schema({
   universityAdditionalNumber: { type: String, sparse: true },
   rollNumber: { type: String, sparse: true },
   batch_id: { type: Schema.Types.ObjectId, ref: 'Batch', sparse: true },
-  branch_id: { type: Schema.Types.ObjectId, ref: 'Branch', sparse: true },
-  division_id: { type: Schema.Types.ObjectId, ref: 'Division', sparse: true },
-  year_id: { type: Schema.Types.ObjectId, ref: 'Year', sparse: true },
+  branch_id: { type: Schema.Types.ObjectId, ref: 'Branch', sparse: true, required: true },
+  division_id: { type: Schema.Types.ObjectId, ref: 'Division', sparse: true , required: true },
+  year_id: { type: Schema.Types.ObjectId, ref: 'Year', sparse: true, required: true },
   subject_ids: {
     type: [{
       type: Schema.Types.ObjectId,
