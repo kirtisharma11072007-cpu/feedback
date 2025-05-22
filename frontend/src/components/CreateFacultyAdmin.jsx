@@ -582,7 +582,7 @@ const CreateFacultyAdmin = () => {
 
       <CCard>
         <CCardHeader>
-          <strong>{editModal.show ? 'View' : 'Create'} Faculty/Admin</strong>
+          <strong>{editModal.show ? 'Edit' : 'Create'} Faculty/Admin</strong>
         </CCardHeader>
         <CCardBody>
           <CForm onSubmit={handleSubmit}>
@@ -596,7 +596,6 @@ const CreateFacultyAdmin = () => {
                   value={formData.firstName}
                   onChange={(e) => handleInputChange('firstName', e.target.value)}
                   placeholder="Enter first name"
-                  disabled={editModal.show}
                 />
               </div>
               <div style={{ flex: 1 }}>
@@ -606,20 +605,20 @@ const CreateFacultyAdmin = () => {
                   value={formData.surName}
                   onChange={(e) => handleInputChange('surName', e.target.value)}
                   placeholder="Enter surname"
-                  disabled={editModal.show}
                 />
               </div>
             </div>
 
             <div className="mb-3">
-              <CFormLabel>Full Name</CFormLabel>
+              <CFormLabel>
+                Full Name <span className="text-danger">*</span>
+              </CFormLabel>
               <CFormInput
                 type="text"
                 value={formData.fullName}
                 onChange={(e) => handleInputChange('fullName', e.target.value)}
                 placeholder="Enter full name"
                 required
-                disabled={editModal.show}
               />
             </div>
 
@@ -783,7 +782,9 @@ const CreateFacultyAdmin = () => {
             {/* Contact Information */}
             <h5 className="mb-3 mt-4">Contact Information</h5>
             <div className="mb-3">
-              <CFormLabel>Mobile Number</CFormLabel>
+              <CFormLabel>
+                Mobile Number <span className="text-danger">*</span>
+              </CFormLabel>
               <CFormInput
                 type="text"
                 value={formData.mobileNumber}
@@ -865,13 +866,14 @@ const CreateFacultyAdmin = () => {
                 value={formData.email}
                 onChange={(e) => handleInputChange('email', e.target.value)}
                 placeholder="Enter email address"
-                disabled={editModal.show}
               />
             </div>
 
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
-                <CFormLabel>Designation</CFormLabel>
+                <CFormLabel>
+                  Designation <span className="text-danger">*</span>
+                </CFormLabel>
                 <Select
                   value={designationOptions.find(
                     (option) => option.value === formData.designation_id,
@@ -884,7 +886,6 @@ const CreateFacultyAdmin = () => {
                   required
                   placeholder="Select designation..."
                   styles={customStyles}
-                  isDisabled={editModal.show}
                 />
               </div>
               <div style={{ flex: 1 }}>
@@ -894,36 +895,39 @@ const CreateFacultyAdmin = () => {
                   value={formData.department}
                   onChange={(e) => handleInputChange('department', e.target.value)}
                   placeholder="Enter department"
-                  disabled={editModal.show}
                 />
               </div>
             </div>
 
             <div className="mb-3">
-              <CFormLabel>Password</CFormLabel>
+              <CFormLabel>
+                Password {!editModal.show && <span className="text-danger">*</span>}
+              </CFormLabel>
               <CFormInput
                 type="password"
                 value={formData.password}
                 onChange={(e) => handleInputChange('password', e.target.value)}
                 placeholder="Enter password"
-                required
-                disabled={editModal.show}
+                required={!editModal.show}
               />
+              {editModal.show && (
+                <CFormText>Leave blank to keep existing password</CFormText>
+              )}
             </div>
 
             <div className="d-flex justify-content-end">
               <CButton
                 type="submit"
                 color="primary"
-                disabled={isLoading || Object.keys(formErrors).length > 0 || editModal.show}
+                disabled={isLoading || Object.keys(formErrors).length > 0}
               >
                 {isLoading ? (
                   <>
                     <CSpinner size="sm" className="me-2" />
-                    Creating...
+                    {editModal.show ? 'Updating...' : 'Creating...'}
                   </>
                 ) : (
-                  'Create Faculty/Admin'
+                  editModal.show ? 'Update Faculty/Admin' : 'Create Faculty/Admin'
                 )}
               </CButton>
             </div>
@@ -1162,7 +1166,9 @@ const CreateFacultyAdmin = () => {
             </div>
 
             <div className="mb-3">
-              <CFormLabel>Full Name</CFormLabel>
+              <CFormLabel>
+                Full Name <span className="text-danger">*</span>
+              </CFormLabel>
               <CFormInput
                 type="text"
                 value={formData.fullName}
@@ -1318,7 +1324,9 @@ const CreateFacultyAdmin = () => {
             {/* Contact Information */}
             <h5 className="mb-3 mt-4">Contact Information</h5>
             <div className="mb-3">
-              <CFormLabel>Mobile Number</CFormLabel>
+              <CFormLabel>
+                Mobile Number <span className="text-danger">*</span>
+              </CFormLabel>
               <CFormInput
                 type="text"
                 value={formData.mobileNumber}
@@ -1399,7 +1407,9 @@ const CreateFacultyAdmin = () => {
 
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
-                <CFormLabel>Designation</CFormLabel>
+                <CFormLabel>
+                  Designation <span className="text-danger">*</span>
+                </CFormLabel>
                 <Select
                   value={designationOptions.find(
                     (option) => option.value === formData.designation_id,
@@ -1426,14 +1436,19 @@ const CreateFacultyAdmin = () => {
             </div>
 
             <div className="mb-3">
-              <CFormLabel>Password</CFormLabel>
+              <CFormLabel>
+                Password {!editModal.show && <span className="text-danger">*</span>}
+              </CFormLabel>
               <CFormInput
                 type="password"
                 value={formData.password}
                 onChange={(e) => handleInputChange('password', e.target.value)}
                 placeholder="Enter password"
+                required={!editModal.show}
               />
-              <CFormText>Leave blank to keep existing password</CFormText>
+              {editModal.show && (
+                <CFormText>Leave blank to keep existing password</CFormText>
+              )}
             </div>
 
             <div className="d-flex justify-content-end gap-2">
