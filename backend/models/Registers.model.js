@@ -63,11 +63,21 @@ const registerSchema = new Schema({
   fatherOccupation: { type: String, sparse: true },
   motherOccupation: { type: String, sparse: true },
   familyAnnualIncome: { type: Number, sparse: true },
-  mentor_id: { type: Schema.Types.ObjectId, ref: 'Registers', sparse: true },
+  mentor_id: { 
+    type: Schema.Types.ObjectId, 
+    ref: 'Registers', 
+    sparse: true,
+    required: false // Make mentor_id optional
+  },
   universityRollNumber: { type: String, sparse: true },
   universityAdditionalNumber: { type: String, sparse: true },
   rollNumber: { type: String, sparse: true },
-  batch_id: { type: Schema.Types.ObjectId, ref: 'Batch', sparse: true },
+  batch_id: { 
+    type: Schema.Types.ObjectId, 
+    ref: 'Batch', 
+    sparse: true,
+    required: false // Make batch_id optional
+  },
   branch_id: { type: Schema.Types.ObjectId, ref: 'Branch', sparse: true },
   division_id: { type: Schema.Types.ObjectId, ref: 'Division', sparse: true  },
   year_id: { type: Schema.Types.ObjectId, ref: 'Year', sparse: true },
@@ -92,30 +102,15 @@ registerSchema.index({ designation_id: 1 });
 
 registerSchema.pre('save', async function(next) {
   try {
-    // Hash password for all users if it's modified and not already hashed
     if (this.isModified('password') && this.password && !this.password.startsWith('$2a$')) {
       const salt = await bcrypt.genSalt(10);
       this.password = await bcrypt.hash(this.password, salt);
-      console.log('Password hashing in pre-save for user:', {
-        email: this.email,
-        passwordHashed: true,
-        prefix: this.password.substring(0, 4)
-      });
     }
 
-    // Student validation check
+    if (this.mentor_id === '') this.mentor_id = undefined;
+    if (this.batch_id === '') this.batch_id = undefined;
+
     const designation = await mongoose.model('Designation').findById(this.designation_id);
-    if (designation && designation.name.toLowerCase() === 'student') {
-      const hasRollNumber = this.rollNumber && this.rollNumber.toString().trim();
-      const hasUniversityRollNumber = this.universityRollNumber && this.universityRollNumber.toString().trim();
-      
-      if (!hasRollNumber || !hasUniversityRollNumber) {
-        const missingFields = [];
-        if (!hasRollNumber) missingFields.push('Roll Number');
-        if (!hasUniversityRollNumber) missingFields.push('University Roll Number');
-        throw new Error(`Missing required fields for student: ${missingFields.join(', ')}`);
-      }
-    }
     next();
   } catch (error) {
     next(error);

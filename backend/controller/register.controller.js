@@ -952,6 +952,8 @@ export const registerStudent = async (req, res) => {
 
     const studentData = {
       ...req.body,
+      mentor_id: req.body.mentor_id || null,
+      batch_id: req.body.batch_id || null,
       smsNumbers: Array.isArray(req.body.smsNumbers) ? req.body.smsNumbers.flat() : [],
       alternateNumbers: Array.isArray(req.body.alternateNumbers) ? req.body.alternateNumbers.flat() : [],
       fatherNumbers: Array.isArray(req.body.fatherNumbers) ? req.body.fatherNumbers.flat() : [],
@@ -960,23 +962,19 @@ export const registerStudent = async (req, res) => {
 
     const existingStudent = await Registers.findOne({
       $or: [
-        { email: studentData.email },
-        { rollNumber: studentData.rollNumber },
-        { universityRollNumber: studentData.universityRollNumber }
+        { mobileNumber: studentData.mobileNumber },
       ],
       is_deleted: false
     });
 
     if (existingStudent) {
       return res.status(400).json({
-        message: 'Student with this email, roll number, or university roll number already exists'
+        message: 'Student with this mobile number already exists'
       });
     }
 
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(studentData.password, salt);
-
-    // Create final student object
     const finalStudentData = {
       ...studentData,
       subject_ids: subject_ids.map(id =>
@@ -1455,10 +1453,8 @@ export const handleStudentImport = async (req, res) => {
       }, {});
 
       const requiredFields = [
-        'firstName', 'surName', 'email', 'password', 'mobileNumber', 'designation',
-        'branch', 'year', 'division', 'mainSubjects', 'gender', 'dob', 'fullName',
-        'permanentAddress', 'temporaryAddress', 'nationality',
-        'bloodGroup', 'religion', 'category'
+        'password', 'mobileNumber', 'designation',
+        'branch', 'year', 'division',  'fullName'
       ];
 
       const missingFields = requiredFields.filter(field => !rowData[field]);
