@@ -13,9 +13,13 @@ import {
   CInputGroup,
   CInputGroupText,
   CRow,
+  CToast,
+  CToastBody,
+  CToaster,
+  CToastHeader,
 } from '@coreui/react'
 import CIcon from '@coreui/icons-react'
-import { cilLockLocked, cilUser, cilPhone, cilAt, cilGlobeAlt } from '@coreui/icons'
+import { cilLockLocked, cilPhone, cilAt, cilGlobeAlt, cilCheck, cilX } from '@coreui/icons'
 
 const Login = () => {
   const [mobileNumber, setMobileNumber] = useState('')
@@ -25,6 +29,8 @@ const Login = () => {
   const [notifications, setNotifications] = useState([])
   const [userRole, setUserRole] = useState('')
   const [dateFrom, setDateFrom] = useState('')
+  const [toasts, setToasts] = useState([])
+  const [events, setEvents] = useState([])
   const navigate = useNavigate()
   const location = useLocation()
   const { login, isAuthenticated } = useAuth()
@@ -75,6 +81,44 @@ const Login = () => {
     fetchNotifications()
   }, [])
 
+  // Add this new useEffect for fetching events
+  useEffect(() => {
+    const fetchEvents = async () => {
+      try {
+        const response = await axios.get('/api/events')
+        setEvents(response.data)
+      } catch (err) {
+        console.error('Error fetching events:', err)
+      }
+    }
+    fetchEvents()
+  }, [])
+
+  // Replace the addToast function with this improved version
+  const addToast = (message, options = {}) => {
+    const {
+      color = 'success',
+      title = color === 'success' ? 'Success' : 'Error',
+      icon = color === 'success' ? cilCheck : cilX,
+      autohide = true,
+      delay = 4000,
+    } = options
+
+    const id = new Date().getTime() + Math.random()
+    setToasts((prevToasts) => [
+      ...prevToasts,
+      {
+        id,
+        message,
+        title,
+        color,
+        icon,
+        autohide,
+        delay,
+      },
+    ])
+  }
+
   const handleLogin = async (e) => {
     e.preventDefault()
     setError('')
@@ -88,11 +132,19 @@ const Login = () => {
         mobileNumber: 'guest',
         role: 'guest',
       })
+      addToast('Welcome Guest User! 👋', {
+        title: 'Guest Access',
+        color: 'info',
+      })
       return
     }
 
     if (!mobileNumber || !password) {
       setError('Both mobile number and password are required.')
+      addToast('Please fill in all required fields', {
+        color: 'danger',
+        title: 'Validation Error',
+      })
       return
     }
 
@@ -118,7 +170,10 @@ const Login = () => {
             id: response.data.userId,
           }),
         )
-
+        addToast(`Welcome back ${response.data.designation || ''}! 🎉`, {
+          title: 'Login Successful',
+          delay: 5000,
+        })
         login({
           token: response.data.accessToken, // Changed from token to accessToken
           mobileNumber: response.data.mobileNumber,
@@ -126,15 +181,42 @@ const Login = () => {
         })
       } else {
         setError('Invalid login response')
+        addToast('Login failed. Please try again', {
+          color: 'danger',
+          title: 'Authentication Error',
+        })
       }
     } catch (err) {
       console.error('Login error:', err.response?.data || err)
       setError(err.response?.data?.message || 'An error occurred. Please check your credentials.')
+      addToast(err.response?.data?.message || 'Login failed. Please check your credentials', {
+        color: 'danger',
+        title: 'Login Error',
+      })
     }
   }
 
   return (
     <div className="min-vh-100 d-flex flex-column bg-light">
+      <CToaster placement="top-end">
+        {toasts.map((toast) => (
+          <CToast
+            key={toast.id}
+            visible={true}
+            color={toast.color}
+            className="text-white"
+            autohide={toast.autohide}
+            delay={toast.delay}
+          >
+            <CToastHeader closeButton>
+              <CIcon icon={toast.icon} className="me-2" />
+              <strong className="me-auto">{toast.title}</strong>
+            </CToastHeader>
+            <CToastBody>{toast.message}</CToastBody>
+          </CToast>
+        ))}
+      </CToaster>
+
       {institution && (
         <div
           className="bg-primary text-white py-4"
@@ -397,7 +479,58 @@ const Login = () => {
   justify-content: center;
   background: linear-gradient(45deg, #1e4d8c, #2986cc);
 }
-        `}</style>
+
+.events-scroll::-webkit-scrollbar {
+  height: 6px;
+}
+
+.events-scroll::-webkit-scrollbar-track {
+  background: rgba(0,0,0,0.05);
+  border-radius: 10px;
+}
+
+.events-scroll::-webkit-scrollbar-thumb {
+  background: rgba(30,77,140,0.5);
+  border-radius: 10px;
+}
+
+.events-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(30,77,140,0.7);
+}
+
+.event-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(41,134,204,0.15);
+}
+
+.date-badge {
+  position: relative;
+  overflow: hidden;
+}
+
+.date-badge::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: linear-gradient(
+    45deg,
+    transparent,
+    rgba(255,255,255,0.1),
+    transparent
+  );
+  transform: rotate(45deg);
+  animation: shimmer 3s infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%) rotate(45deg); }
+  100% { transform: translateX(100%) rotate(45deg); }
+}
+
+      `}</style>
 
       <div className="flex-grow-1 d-flex align-items-center py-5">
         <CContainer className="position-relative">
@@ -569,6 +702,107 @@ const Login = () => {
           </CRow>
         </CContainer>
       </div>
+
+      {/* Add Events Section */}
+      {events.length > 0 && (
+        <div className="flex-grow-1 d-flex align-items-center py-5">
+          <CContainer className="position-relative">
+            <CRow>
+              <CCol xs={12} className="mt-5">
+                <div
+                  className="events-section py-4 px-3"
+                  style={{
+                    background: 'rgba(255, 255, 255, 0.95)',
+                    backdropFilter: 'blur(10px)',
+                    borderRadius: '15px',
+                    boxShadow: '0 10px 30px rgba(0,0,0,0.1)',
+                  }}
+                >
+                  <h3
+                    className="text-center mb-4"
+                    style={{
+                      background: 'linear-gradient(45deg, #1e4d8c, #2986cc)',
+                      WebkitBackgroundClip: 'text',
+                      WebkitTextFillColor: 'transparent',
+                      animation: 'titleGlow 2s ease-in-out infinite',
+                    }}
+                  >
+                    Upcoming Events
+                  </h3>
+                  <div className="events-container">
+                    <div
+                      className="events-scroll position-relative"
+                      style={{
+                        display: 'flex',
+                        overflowX: 'auto',
+                        gap: '20px',
+                        padding: '10px 5px',
+                        scrollBehavior: 'smooth',
+                      }}
+                    >
+                      {events.map((event, index) => (
+                        <div
+                          key={index}
+                          className="event-card"
+                          style={{
+                            minWidth: '300px',
+                            background: 'white',
+                            borderRadius: '12px',
+                            padding: '20px',
+                            boxShadow: '0 4px 15px rgba(0,0,0,0.05)',
+                            transition: 'all 0.3s ease',
+                            cursor: 'pointer',
+                            border: '1px solid rgba(41, 134, 204, 0.1)',
+                          }}
+                        >
+                          <div
+                            className="date-badge mb-3"
+                            style={{
+                              background: 'linear-gradient(135deg, #1e4d8c, #2986cc)',
+                              color: 'white',
+                              padding: '8px 15px',
+                              borderRadius: '8px',
+                              display: 'inline-block',
+                              fontSize: '0.9rem',
+                              fontWeight: 'bold',
+                            }}
+                          >
+                            {new Date(event.dateRange.startDate).toLocaleDateString('en-GB', {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </div>
+                          <h5
+                            className="mb-2"
+                            style={{
+                              color: '#1e4d8c',
+                              fontWeight: 'bold',
+                            }}
+                          >
+                            {event.activityName}
+                          </h5>
+                          <p
+                            className="mb-0"
+                            style={{
+                              color: '#666',
+                              fontSize: '0.9rem',
+                              lineHeight: '1.5',
+                            }}
+                          >
+                            {event.details}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </CCol>
+            </CRow>
+          </CContainer>
+        </div>
+      )}
+
       {institution && (
         <footer className="bg-dark text-white-50 py-4">
           <CContainer>

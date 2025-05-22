@@ -23,6 +23,7 @@ import notification from './routes/notification.routes.js';
 import leaveRoutes from './routes/leave.routes.js';
 import infractionRoutes from './routes/infraction.routes.js';
 import examTimeTableRouter from './routes/examTimeTable.routes.js';
+import eventRoutes from './routes/event.routes.js';
 import connectDB from "./config/db.js";
 
 dotenv.config();
@@ -64,6 +65,7 @@ app.use('/api/notifications', notification);
 app.use('/api/leaves', leaveRoutes);
 app.use('/api/infraction', infractionRoutes);
 app.use('/api/exam-timetable', examTimeTableRouter);
+app.use('/api/events', eventRoutes);
 
 connectDB();
 

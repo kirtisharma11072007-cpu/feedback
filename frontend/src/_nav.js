@@ -400,6 +400,12 @@ const _nav = () => {
     hallTicketGroup,
     SupplementaryGroup,
     masterGroup,
+    {
+      component: CNavItem,
+      name: 'Events Calendar',
+      to: '/event-calendar',
+      icon: <CIcon icon={cilCalendar} customClassName="nav-icon" />,
+    },
   ]
 
   switch (role) {

@@ -42,6 +42,7 @@ const SupplemenaryExam = React.lazy(() => import('./components/Supplementary'))
 const AllFacultyFeedback = React.lazy(() => import('./components/AllFacultyFeedback'))
 const PhoneNumberUpdate = React.lazy(() => import('./components/PhoneNumberUpdate'))
 const StudentSubjectUpdate = React.lazy(() => import('./components/StudenSubjectUpdate'))
+const EventCalender = React.lazy(() => import('./components/EventCalender'))
 // Feedback
 const FeedbackFormWrapper = React.lazy(() => import('./components/FeedbackFormWrapper'))
 const ThankYou = React.lazy(() => import('./components/ThankYou'))
@@ -161,6 +162,11 @@ const routes = [
     path: '/subject-update',
     name: 'Student Subject Update',
     element: StudentSubjectUpdate,
+  },
+  {
+    path: '/event-calendar',
+    name: 'Event Calendar',
+    element: EventCalender,
   },
   { path: '/base/accordion', name: 'Accordion', element: Accordion },
   { path: '/base/breadcrumbs', name: 'Breadcrumbs', element: Breadcrumbs },
