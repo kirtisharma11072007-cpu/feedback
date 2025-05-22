@@ -1477,20 +1477,20 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
               <h6 className="border-bottom pb-2">Additional Academic Information</h6>
             </div>
             <div className="col-md-4">
-              <CFormLabel>Designation</CFormLabel>
+              <CFormLabel>Designation *</CFormLabel>
               <CFormSelect
                 value={editData.designation_id}
-                onChange={(e) =>
-                  setEditData((prev) => ({ ...prev, designation_id: e.target.value }))
-                }
+                onChange={(e) => setEditData((prev) => ({ ...prev, designation_id: e.target.value }))}
                 required
               >
                 <option value="">Select Designation</option>
-                {options.designations.map((designation) => (
-                  <option key={designation.value} value={designation.value}>
-                    {designation.label}
-                  </option>
-                ))}
+                {options.designations
+                  .filter(d => ['guest', 'student'].includes(d.label.toLowerCase()))
+                  .map((designation) => (
+                    <option key={designation.value} value={designation.value}>
+                      {designation.label}
+                    </option>
+                  ))}
               </CFormSelect>
             </div>
 
@@ -2122,6 +2122,7 @@ const StudentSearch = ({
             </CPaginationItem>
 
             {[...Array(pagination.totalPages)].map((_, idx) => {
+
               const pageNumber = idx + 1
               // Show page numbers logic
               if (

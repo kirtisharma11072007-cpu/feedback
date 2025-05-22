@@ -302,10 +302,14 @@ const CreateStudent = () => {
         console.log('Raw designation data:', response.data);
 
         if (response.data && Array.isArray(response.data)) {
-          const formattedDesignations = response.data.map(designation => ({
-            value: designation._id,
-            label: designation.name.charAt(0).toUpperCase() + designation.name.slice(1).toLowerCase()
-          }))
+          // Filter to only include Guest and Student designations
+          const allowedDesignations = ['guest', 'student']
+          const formattedDesignations = response.data
+            .filter(d => allowedDesignations.includes(d.name.toLowerCase()))
+            .map(designation => ({
+              value: designation._id,
+              label: designation.name.charAt(0).toUpperCase() + designation.name.slice(1).toLowerCase()
+            }))
           setDesignationOptions(formattedDesignations);
         } else {
           toast.error('Failed to load designations properly');
