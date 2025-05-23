@@ -137,7 +137,7 @@ const CreateStudent = () => {
   const [mentorOptions, setMentorOptions] = useState([])
 
   const getAuthHeaders = () => {
-    const token = localStorage.getItem('token')?.trim() // Add trim() to remove any whitespace
+    const token = localStorage.getItem('token')?.trim()
     if (!token) {
       toast.error('Authentication token missing. Please login again.')
       return null
@@ -192,7 +192,6 @@ const CreateStudent = () => {
     fetchMentors();
   }, [])
 
-  // Replace the existing subjects useEffect with this one
   useEffect(() => {
     const fetchSubjects = async () => {
       try {
@@ -217,7 +216,6 @@ const CreateStudent = () => {
           elective: electiveSubjects
         });
 
-        // Clear selected subjects when branch changes
         setSelectedMainSubjects([]);
         setSelectedElectiveSubjects([]);
       } catch (err) {
@@ -226,7 +224,7 @@ const CreateStudent = () => {
       }
     }
     fetchSubjects();
-  }, [formData.branch_id]); // Add branch_id as dependency
+  }, [formData.branch_id]);
 
   useEffect(() => {
     const fetchBranches = async () => {
@@ -302,8 +300,7 @@ const CreateStudent = () => {
         console.log('Raw designation data:', response.data);
 
         if (response.data && Array.isArray(response.data)) {
-          // Filter to only include Guest and Student designations
-          const allowedDesignations = ['guest', 'student']
+          const allowedDesignations = [ 'student']
           const formattedDesignations = response.data
             .filter(d => allowedDesignations.includes(d.name.toLowerCase()))
             .map(designation => ({
@@ -661,7 +658,7 @@ const CreateStudent = () => {
         '500000',
         '123 Main St, City',
         '456 Second St, City',
-        'Anubha', // Changed from 'Mrs. Anubha' to just 'Anubha'
+        'Anubha',
         'UNI123456',
         'ADD123456',
         'CS001',
@@ -680,11 +677,9 @@ const CreateStudent = () => {
       const workbook = XLSX.utils.book_new();
       const templateWS = XLSX.utils.aoa_to_sheet([headers, sampleData]);
 
-      // Set column widths
       const colWidths = headers.map(() => ({ wch: 30 }));
       templateWS['!cols'] = colWidths;
 
-      // Add instructions worksheet
       const instructions = [
         ['Student Import Instructions'],
         [''],
@@ -706,7 +701,6 @@ const CreateStudent = () => {
       XLSX.utils.book_append_sheet(workbook, templateWS, 'Template');
       XLSX.utils.book_append_sheet(workbook, instructionsWS, 'Instructions');
 
-      // Save the workbook
       XLSX.writeFile(workbook, 'student_import_template.xlsx');
       toast.success('Template downloaded successfully');
 
@@ -716,7 +710,7 @@ const CreateStudent = () => {
     }
   };
 
-  const [showImport, setShowImport] = useState(false)  // Add this state
+  const [showImport, setShowImport] = useState(false)
 
   return (
     <div className="p-4">
@@ -1070,7 +1064,7 @@ const CreateStudent = () => {
               <CFormLabel>Student Alternate Mobile Numbers</CFormLabel>
               <CFormInput
                 type="text"
-                value={formData.alternateNumbers.join(', ')} // Join array with commas for display
+                value={formData.alternateNumbers.join(', ')}
                 onChange={(e) => handlePhoneNumberChange(e, 'alternateNumbers')}
                 placeholder="91XXXXXXXXXX, 91XXXXXXXXXX" />
             </div>

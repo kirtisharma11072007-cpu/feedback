@@ -646,26 +646,35 @@ export const getAllFaculty = async (req, res) => {
       is_deleted: false
     });
 
-    if (!facultyDesignation) {
-      return res.status(404).json({ message: 'Faculty designation not found' });
+    const adminDesignation = await Designation.findOne({
+      name: { $regex: new RegExp("admin", "i") },
+      is_deleted: false
+    });
+
+    if (!facultyDesignation && !adminDesignation) {
+      return res.status(404).json({ message: 'No valid designations found' });
     }
 
-    const faculty = await Registers.find({
-      designation_id: facultyDesignation._id,
+    const designationIds = [
+      facultyDesignation?._id,
+      adminDesignation?._id
+    ].filter(Boolean);
+
+    const facultyAndAdmin = await Registers.find({
+      designation_id: { $in: designationIds },
       is_deleted: false,
       is_disabled: false
     })
       .populate('designation_id', 'name')
       .populate('subject_ids', 'name subject_code')
-      .select('fullName firstName surName name subject_ids mobileNumber') // Added mobileNumber
       .lean();
 
-    console.log('Faculty found:', faculty.length);
-    console.log('Sample faculty data:', faculty[0]);
+    console.log('Faculty and admin found:', facultyAndAdmin.length);
+    console.log('Sample data:', facultyAndAdmin[0]);
 
-    res.json(faculty);
+    res.json(facultyAndAdmin);
   } catch (error) {
-    console.error('Get faculty error:', error);
+    console.error('Get faculty/admin error:', error);
     res.status(500).json({ message: error.message });
   }
 };
@@ -1642,10 +1651,10 @@ export const handleStudentImport = async (req, res) => {
           category: rowData.category,
           aadharNumber: rowData.aadharNumber || '',
           panNumber: rowData.panNumber || '',
-          alternateNumbers: [rowData.alternateNumbers],
-          smsNumbers: [rowData.smsNumbers],
-          fatherNumbers: [rowData.fatherNumbers],
-          motherNumbers: [rowData.motherNumbers],
+          fatherNumbers: rowData.fatherNumbers ? rowData.fatherNumbers.split(',').map(n => n.trim()) : [],
+          motherNumbers: rowData.motherNumbers ? rowData.motherNumbers.split(',').map(n => n.trim()) : [],
+          alternateNumbers: rowData.alternateNumbers ? rowData.alternateNumbers.split(',').map(n => n.trim()) : [],
+          smsNumbers: rowData.smsNumbers ? rowData.smsNumbers.split(',').map(n => n.trim()) : [],
           fatherOccupation: rowData.fatherOccupation || '',
           motherOccupation: rowData.motherOccupation || '',
           familyAnnualIncome: rowData.familyAnnualIncome || 0,

@@ -125,7 +125,13 @@ const CreateFacultyAdmin = () => {
 
         const response = await axios.get('/api/designations', headers)
         if (response.data && Array.isArray(response.data)) {
-          const formattedDesignations = response.data.map((designation) => ({
+          const filteredDesignations = response.data.filter(
+            (designation) =>
+              designation.name.toLowerCase() === 'faculty' ||
+              designation.name.toLowerCase() === 'admin',
+          )
+
+          const formattedDesignations = filteredDesignations.map((designation) => ({
             value: designation._id,
             label:
               designation.name.charAt(0).toUpperCase() + designation.name.slice(1).toLowerCase(),
@@ -242,16 +248,14 @@ const CreateFacultyAdmin = () => {
 
       let response
       if (editModal.faculty) {
-        // Changed from editMode to editModal
         response = await axios.put(`/api/faculty/${editModal.faculty._id}`, formData, headers)
         toast.success('Faculty updated successfully')
-        setEditModal({ show: false, faculty: null }) // Close modal after update
+        setEditModal({ show: false, faculty: null })
       } else {
         response = await axios.post('/api/faculty', formData, headers)
         toast.success('Registration successful')
       }
 
-      // Reset form
       setFormData({
         firstName: '',
         surName: '',
@@ -279,7 +283,6 @@ const CreateFacultyAdmin = () => {
         password: '',
       })
 
-      // Refresh faculty list
       const updatedList = await axios.get('/api/faculty', headers)
       setFacultyList(updatedList.data)
     } catch (error) {
@@ -306,10 +309,9 @@ const CreateFacultyAdmin = () => {
       alternateEmails: faculty.alternateEmails || [],
       smsNumbers: faculty.smsNumbers || [],
       dob: faculty.dob ? new Date(faculty.dob).toISOString().split('T')[0] : '',
-      password: '', // Clear password field for security
+      password: '',
     })
     setEditModal({ show: true, faculty })
-    // Close view modal if it's open
     setViewModal({ show: false, faculty: null })
   }
 
@@ -402,7 +404,6 @@ const CreateFacultyAdmin = () => {
 
       const workbook = XLSX.utils.book_new()
 
-      // Template worksheet
       const templateWS = XLSX.utils.aoa_to_sheet([headers, sampleData])
       XLSX.utils.book_append_sheet(workbook, templateWS, 'Template')
 
@@ -459,7 +460,6 @@ const CreateFacultyAdmin = () => {
           { autoClose: 5000 },
         )
 
-        // Show any validation errors as warnings
         if (response.data.errors && response.data.errors.length > 0) {
           response.data.errors.forEach((error) => {
             toast.warning(`Row ${error.row}: ${error.error}`, { autoClose: 4000 })
@@ -468,7 +468,6 @@ const CreateFacultyAdmin = () => {
 
         setSelectedFile(null)
 
-        // Refresh faculty list
         const updatedList = await axios.get('/api/faculty', headers)
         setFacultyList(updatedList.data)
       }
@@ -493,8 +492,22 @@ const CreateFacultyAdmin = () => {
       faculty.mobileNumber || '',
       faculty.email || '',
       faculty.department || '',
+      faculty.bloodGroup || '',
+      faculty.dob ? new Date(faculty.dob).toLocaleDateString() : '',
+      faculty.gender || '',
+      faculty.age || '',
+      faculty.motherTongue || '',
+      faculty.nationality || '',
+      faculty.religion || '',
+      faculty.caste || '',
+      faculty.category || '',
+      faculty.aadharNumber || '',
+      faculty.panNumber || '',
       faculty.alternateNumbers?.join(', ') || '',
       faculty.alternateEmails?.join(', ') || '',
+      faculty.smsNumbers?.join(', ') || '',
+      faculty.permanentAddress || '',
+      faculty.temporaryAddress || '',
     ])
   }
 
@@ -921,9 +934,7 @@ const CreateFacultyAdmin = () => {
                 placeholder="Enter password"
                 required={!editModal.show}
               />
-              {editModal.show && (
-                <CFormText>Leave blank to keep existing password</CFormText>
-              )}
+              {editModal.show && <CFormText>Leave blank to keep existing password</CFormText>}
             </div>
 
             <div className="d-flex justify-content-end">
@@ -937,8 +948,10 @@ const CreateFacultyAdmin = () => {
                     <CSpinner size="sm" className="me-2" />
                     {editModal.show ? 'Updating...' : 'Creating...'}
                   </>
+                ) : editModal.show ? (
+                  'Update Faculty/Admin'
                 ) : (
-                  editModal.show ? 'Update Faculty/Admin' : 'Create Faculty/Admin'
+                  'Create Faculty/Admin'
                 )}
               </CButton>
             </div>
@@ -954,8 +967,30 @@ const CreateFacultyAdmin = () => {
             filename="faculty-admin-list"
             reportTitle="Faculty and Admin List"
             excelData={[
-              ['Designation', 'Full Name', 'Mobile Number', 'Email', 'Department', 'Alternate Numbers', 'Alternate Emails'],
-              ...generateExcelData()
+              [
+                'Designation',
+                'Full Name',
+                'Mobile Number',
+                'Email',
+                'Department',
+                'Blood Group',
+                'Date of Birth',
+                'Gender',
+                'Age',
+                'Mother Tongue',
+                'Nationality',
+                'Religion',
+                'Caste',
+                'Category',
+                'Aadhar Number',
+                'PAN Number',
+                'Alternate Numbers',
+                'Alternate Emails',
+                'SMS Numbers',
+                'Permanent Address',
+                'Temporary Address',
+              ],
+              ...generateExcelData(),
             ]}
           />
         </CCardHeader>
@@ -1203,8 +1238,7 @@ const CreateFacultyAdmin = () => {
             <div className="d-flex gap-3 mb-3">
               <div style={{ flex: 1 }}>
                 <CFormLabel>Date of Birth</CFormLabel>
-                <CFormInput type="date" value={formData.dob} onChange={handleDOBChange}
-                 />
+                <CFormInput type="date" value={formData.dob} onChange={handleDOBChange} />
               </div>
               <div style={{ flex: 1 }}>
                 <CFormLabel>Gender</CFormLabel>
@@ -1468,9 +1502,7 @@ const CreateFacultyAdmin = () => {
                 placeholder="Enter password"
                 required={!editModal.show}
               />
-              {editModal.show && (
-                <CFormText>Leave blank to keep existing password</CFormText>
-              )}
+              {editModal.show && <CFormText>Leave blank to keep existing password</CFormText>}
             </div>
 
             <div className="d-flex justify-content-end gap-2">

@@ -84,7 +84,6 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
         const response = await axios.get('/api/examcategory', headers)
         setExamCategories(response.data)
       } catch (error) {
-        console.error('Error fetching exam categories:', error)
         toast.error('Failed to load exam categories')
       }
     }
@@ -120,14 +119,12 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
         },
       })
 
-      console.log('Attendance response:', response.data)
       setProgressState((prev) => ({
         ...prev,
         attendanceData: response.data,
         loading: false,
       }))
     } catch (error) {
-      console.error('Error fetching attendance:', error)
       toast.error('Failed to fetch attendance data')
       setProgressState((prev) => ({ ...prev, loading: false }))
     }
@@ -149,14 +146,6 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
       const headers = getAuthHeaders()
       if (!headers) return
 
-      // Explicitly log what we're sending to debug
-      console.log('Fetching marks with params:', {
-        examcategory: progressState.examCategory,
-        branch: student.branch_id._id,
-        year: student.year_id._id,
-        division: student.division_id._id,
-        student_id: student._id,
-      })
 
       const response = await axios.get('/api/marks/subject', {
         ...headers,
@@ -169,9 +158,6 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
         },
       })
 
-      console.log('Full marks response:', response)
-
-      // Check if we actually got valid marks data or just placeholders
       if (response.data && response.data.length > 0) {
         const isEmptyPlaceholderData =
           response.data.length === 1 &&
@@ -200,7 +186,6 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
         }))
       }
     } catch (error) {
-      console.error('Error fetching marks:', error)
       toast.error('Failed to fetch marks data')
       setProgressState((prev) => ({
         ...prev,
@@ -560,7 +545,7 @@ const StudentDetailsModal = ({ student, onClose }) => {
     children: PropTypes.node.isRequired,
   }
 
-  const DetailField = ({ label, value, isDate, col = "col-md-4" }) => (
+  const DetailField = ({ label, value, isDate, col = 'col-md-4' }) => (
     <div className={`${col} mb-2`}>
       <div className="d-flex">
         <strong className="me-2">{label}:</strong>
@@ -586,7 +571,7 @@ const StudentDetailsModal = ({ student, onClose }) => {
 
   DetailField.defaultProps = {
     isDate: false,
-    col: "col-md-4"
+    col: 'col-md-4',
   }
 
   const getMentorDisplayName = (mentor) => {
@@ -672,7 +657,10 @@ const StudentDetailsModal = ({ student, onClose }) => {
           <SubSection title="Academic Information">
             <DetailField label="Roll Number" value={student.rollNumber} />
             <DetailField label="University Roll Number" value={student.universityRollNumber} />
-            <DetailField label="University Additional Number" value={student.universityAdditionalNumber} />
+            <DetailField
+              label="University Additional Number"
+              value={student.universityAdditionalNumber}
+            />
             <DetailField label="Branch" value={student.branch_id?.name} />
             <DetailField label="Year" value={student.year_id?.name} />
             <DetailField label="Division" value={student.division_id?.name} />
@@ -711,7 +699,7 @@ const StudentDetailsModal = ({ student, onClose }) => {
           </SubSection>
 
           <SubSection title="Authentication & System Information">
-            <DetailField label="Email" value={student.email} />
+            <DetailField label="Mobile Number" value={student.mobileNumber} />
             <DetailField label="Designation" value={student.designation_id?.name} />
             <DetailField label="Documents Status" value={student.documentsComplete} />
             <DetailField label="Mentor Faculty" value={getMentorDisplayName(student.mentor_id)} />
@@ -866,7 +854,6 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
         const response = await axios.get('/api/faculty', getAuthHeaders())
         setMentors(response.data)
       } catch (error) {
-        console.error('Error fetching mentors:', error)
         toast.error('Failed to load mentors')
       }
     }
@@ -924,7 +911,6 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
           })
         }
       } catch (error) {
-        console.error('Error fetching subjects:', error)
         toast.error('Failed to load subjects')
       }
     }
@@ -994,7 +980,6 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
       onUpdate(response.data)
       onClose()
     } catch (error) {
-      console.error('Update error:', error)
       const errorMessage =
         error.response?.data?.details?.map((err) => err.message).join(', ') ||
         error.response?.data?.message ||
@@ -1436,11 +1421,11 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
               <h6 className="border-bottom pb-2">Authentication Details</h6>
             </div>
             <div className="col-md-6">
-              <CFormLabel>Email (Login ID)</CFormLabel>
+              <CFormLabel>Mobile Number (Login ID)</CFormLabel>
               <CFormInput
-                type="email"
-                value={editData.email}
-                onChange={(e) => setEditData((prev) => ({ ...prev, email: e.target.value }))}
+                type="tel"
+                value={editData.mobileNumber}
+                onChange={(e) => setEditData((prev) => ({ ...prev, mobileNumber: e.target.value }))}
                 required
               />
             </div>
@@ -1491,12 +1476,14 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
               <CFormLabel>Designation *</CFormLabel>
               <CFormSelect
                 value={editData.designation_id}
-                onChange={(e) => setEditData((prev) => ({ ...prev, designation_id: e.target.value }))}
+                onChange={(e) =>
+                  setEditData((prev) => ({ ...prev, designation_id: e.target.value }))
+                }
                 required
               >
                 <option value="">Select Designation</option>
                 {options.designations
-                  .filter(d => ['guest', 'student'].includes(d.label.toLowerCase()))
+                  .filter((d) => ['student'].includes(d.label.toLowerCase()))
                   .map((designation) => (
                     <option key={designation.value} value={designation.value}>
                       {designation.label}
@@ -1611,7 +1598,7 @@ const StudentSearch = ({
   const [loading, setLoading] = useState(false)
   const [filters, setFilters] = useState({
     fullName: '',
-    student_id: '', // Added student_id
+    student_id: '',
     rollNumber: '',
     universityRollNumber: '',
     branch_id: '',
@@ -1620,7 +1607,7 @@ const StudentSearch = ({
     batch_id: '',
   })
   const [options, setOptions] = useState({
-    students: [], // Add students to options
+    students: [],
     branches: [],
     years: [],
     divisions: [],
@@ -1630,7 +1617,7 @@ const StudentSearch = ({
   const [pagination, setPagination] = useState({
     currentPage: 1,
     totalPages: 1,
-    pageSize: 10, // Changed from 100 to 10 for better pagination
+    pageSize: 10,
     total: 0,
     pageSizeOptions: [5, 10, 25, 50, 100],
   })
@@ -1663,18 +1650,15 @@ const StudentSearch = ({
   const [filteredOptions, setFilteredOptions] = useState([])
 
   const handleFullNameSearch = (selected) => {
-    console.log('Search selection:', selected)
     setSearchText(selected ? selected.label : '')
     setFilters((prev) => ({
       ...prev,
       fullName: selected ? selected.label : '',
       student_id: selected ? selected.value : '',
     }))
-    // Remove automatic search trigger
   }
 
   const handleInputChange = (inputValue) => {
-    console.log('Input change:', inputValue)
     setSearchText(inputValue)
     setFilters((prev) => ({
       ...prev,
@@ -1736,7 +1720,6 @@ const StudentSearch = ({
           queryParams.append('limit', pageSize)
         }
 
-        console.log('Search params:', Object.fromEntries(queryParams.entries()))
         const response = await axios.get(`/api/student-registration/search?${queryParams}`, headers)
 
         if (response.data) {
@@ -1759,7 +1742,6 @@ const StudentSearch = ({
           }
         }
       } catch (error) {
-        console.error('Error searching students:', error)
         toast.error(error.response?.data?.message || 'Failed to search students')
       } finally {
         setLoading(false)
@@ -1799,11 +1781,9 @@ const StudentSearch = ({
           ...headers,
           params: {
             page: 1,
-            limit: 1000, // Large limit to get all students for dropdown
+            limit: 1000,
           },
         })
-
-        console.log('Fetched students:', studentsRes.data.students) // Debug log
 
         const studentOptions = (studentsRes.data.students || []).map((student) => ({
           value: student._id,
@@ -1819,7 +1799,6 @@ const StudentSearch = ({
           designations: designationsRes.data.map((d) => ({ value: d._id, label: d.name })),
         })
       } catch (error) {
-        console.error('Error fetching options:', error)
         toast.error('Failed to load options. Please try refreshing the page.')
       }
     }
@@ -1854,7 +1833,7 @@ const StudentSearch = ({
   const handleReset = () => {
     setFilters({
       fullName: '',
-      student_id: '', // Added student_id
+      student_id: '',
       rollNumber: '',
       universityRollNumber: '',
       branch_id: '',
@@ -1875,7 +1854,6 @@ const StudentSearch = ({
       await axios.delete(`/api/student-registration/${studentId}`, headers)
 
       toast.success('Student deleted successfully')
-      // Refresh the search results
       performSearch(pagination.currentPage)
       setDeleteModal({ show: false, studentId: null, studentName: '' })
     } catch (error) {
@@ -2124,7 +2102,6 @@ const StudentSearch = ({
               disabled={pagination.currentPage === 1}
             >
               «
-
             </CPaginationItem>
             <CPaginationItem
               onClick={() => handlePageChange(pagination.currentPage - 1)}
@@ -2134,9 +2111,7 @@ const StudentSearch = ({
             </CPaginationItem>
 
             {[...Array(pagination.totalPages)].map((_, idx) => {
-
               const pageNumber = idx + 1
-              // Show page numbers logic
               if (
                 pageNumber === 1 ||
                 pageNumber === pagination.totalPages ||
