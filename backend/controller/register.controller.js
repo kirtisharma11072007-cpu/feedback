@@ -1802,6 +1802,7 @@ export const searchStudents = async (req, res) => {
 
     const query = {
       is_deleted: false,
+      is_disabled: false, // Add this line to filter out disabled students
       designation_id: studentDesignation._id
     };
 
@@ -1834,9 +1835,8 @@ export const searchStudents = async (req, res) => {
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
-    const students = await Registers
+    let students = await Registers
       .find(query)
-      // .select(selectFields)
       .populate('branch_id', 'name')
       .populate('year_id', 'name')
       .populate('division_id', 'name')
@@ -1850,32 +1850,29 @@ export const searchStudents = async (req, res) => {
         }
       })
       .populate('designation_id', 'name')
-      .select('-password')
-      .populate({
-        path: 'mentor_id',
-        select: 'firstName surName fullName name designation_id',
-        populate: {
-          path: 'designation_id',
-          select: 'name'
-        }
-      })
-      .populate('designation_id', 'name')
-      .select('-password')
-      .populate({
-        path: 'mentor_id',
-        select: 'firstName surName fullName name designation_id',
-        populate: {
-          path: 'designation_id',
-          select: 'name'
-        }
-      })
-      .populate('designation_id', 'name')
-      .select('-password')
-      .skip(skip)
-      .limit(parseInt(limit))
-      .sort({ firstName: 1, surName: 1 });
+      .select('-password');
 
-    console.log(`Found ${students.length} students matching criteria`);
+    // Custom sorting function
+    const customSort = (a, b) => {
+      if (a.rollNumber && b.rollNumber) {
+        const aNum = parseInt(a.rollNumber);
+        const bNum = parseInt(b.rollNumber);
+        if (!isNaN(aNum) && !isNaN(bNum)) {
+          return aNum - bNum;
+        }
+        return a.rollNumber.localeCompare(b.rollNumber);
+      }
+      
+      if (a.rollNumber) return -1;
+      if (b.rollNumber) return 1;
+      
+      return a.fullName.localeCompare(b.fullName);
+    };
+
+    students.sort(customSort);
+
+    const total = students.length;
+    students = students.slice(skip, skip + parseInt(limit));
 
     const enrichedStudents = await Promise.all(students.map(async (student) => {
       const enrollments = await SubjectEnrollment.find({
@@ -1906,8 +1903,6 @@ export const searchStudents = async (req, res) => {
         }
       };
     }));
-
-    const total = await Registers.countDocuments(query);
 
     res.json({
       students: enrichedStudents,
@@ -1941,12 +1936,9 @@ export const updateStudentNumbers = async (req, res) => {
 
     let hasChanges = false;
 
-    // Only update fields that are marked as changed in changedFields
     if (changedFields) {
       if (changedFields.rollNumber) {
-        // Validate roll number if it's being changed
         if (rollNumber !== student.rollNumber) {
-          // Check for roll number uniqueness
           const existingStudent = await Registers.findOne({
             _id: { $ne: id },
             rollNumber,
@@ -1964,7 +1956,6 @@ export const updateStudentNumbers = async (req, res) => {
       }
 
       if (changedFields.universityRollNumber && universityRollNumber !== student.universityRollNumber) {
-        // Check for university roll number uniqueness
         const existingStudent = await Registers.findOne({
           _id: { $ne: id },
           universityRollNumber,
@@ -1986,7 +1977,6 @@ export const updateStudentNumbers = async (req, res) => {
       }
 
       if (changedFields.division_id && division_id !== student.division_id?.toString()) {
-        // Check if division exists
         const division = await Division.findById(division_id);
         if (!division) {
           return res.status(400).json({
@@ -1996,7 +1986,6 @@ export const updateStudentNumbers = async (req, res) => {
         updateData.division_id = division_id;
         hasChanges = true;
 
-        // Also update related subject enrollments
         await SubjectEnrollment.updateMany(
           { student_id: id, is_deleted: false },
           {
@@ -2046,7 +2035,6 @@ export const updateStudentNumbers = async (req, res) => {
   }
 };
 
-// Fix the export to make it available for import in routes file
 export const searchRegisters = async (req, res) => {
   try {
     const { query, role } = req.query;
