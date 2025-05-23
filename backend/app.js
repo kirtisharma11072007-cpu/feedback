@@ -25,6 +25,7 @@ import infractionRoutes from './routes/infraction.routes.js';
 import examTimeTableRouter from './routes/examTimeTable.routes.js';
 import eventRoutes from './routes/event.routes.js';
 import connectDB from "./config/db.js";
+import initSMSScheduler from './services/smsScheduler.js';
 
 dotenv.config();
 
@@ -68,6 +69,7 @@ app.use('/api/exam-timetable', examTimeTableRouter);
 app.use('/api/events', eventRoutes);
 
 connectDB();
+initSMSScheduler(); // Add this line after database connection
 
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`);
