@@ -29,6 +29,7 @@ import { useDropzone } from 'react-dropzone'
 import * as XLSX from 'xlsx'
 import CIcon from '@coreui/icons-react'
 import { cilCloudDownload, cilCloudUpload } from '@coreui/icons'
+import ExportButtons from './ExportButtons'
 
 const CreateFacultyAdmin = () => {
   const [isLoading, setIsLoading] = useState(false)
@@ -405,12 +406,10 @@ const CreateFacultyAdmin = () => {
       const templateWS = XLSX.utils.aoa_to_sheet([headers, sampleData])
       XLSX.utils.book_append_sheet(workbook, templateWS, 'Template')
 
-      // Instructions worksheet
       const instructions = [
         ['Faculty/Admin Import Instructions'],
-        [''],
         ['1. All fields marked with * are required'],
-        ['2. Required fields: firstName, surName, email, password, mobileNumber, designation'],
+        ['2. Required fields: Full Name, Mobile Number, Designation, Password'],
         ['3. Date format should be YYYY-MM-DD'],
         ['4. Mobile numbers should start with 91'],
         ['5. Multiple values (like alternate numbers) should be comma-separated'],
@@ -487,6 +486,18 @@ const CreateFacultyAdmin = () => {
     }
   }
 
+  const generateExcelData = () => {
+    return facultyList.map((faculty) => [
+      faculty.designation_id?.name || '',
+      faculty.fullName || `${faculty.firstName} ${faculty.surName}`.trim(),
+      faculty.mobileNumber || '',
+      faculty.email || '',
+      faculty.department || '',
+      faculty.alternateNumbers?.join(', ') || '',
+      faculty.alternateEmails?.join(', ') || '',
+    ])
+  }
+
   return (
     <div className="p-4">
       <CCard className="mb-4">
@@ -510,7 +521,7 @@ const CreateFacultyAdmin = () => {
               <h5>Before importing:</h5>
               <ul className="text-muted">
                 <li>Download the template for correct format</li>
-                <li>Required fields: Email, Mobile Number, First Name, Surname, Designation</li>
+                <li>Required fields: Full Name, Mobile Number, Designation, Password </li>
                 <li>Follow the sample data format in the template</li>
               </ul>
             </div>
@@ -936,44 +947,55 @@ const CreateFacultyAdmin = () => {
       </CCard>
 
       <CCard className="mt-4">
-        <CCardHeader>
+        <CCardHeader className="d-flex justify-content-between align-items-center">
           <strong>Faculty and Admin List</strong>
+          <ExportButtons
+            elementId="facultyAdminTable"
+            filename="faculty-admin-list"
+            reportTitle="Faculty and Admin List"
+            excelData={[
+              ['Designation', 'Full Name', 'Mobile Number', 'Email', 'Department', 'Alternate Numbers', 'Alternate Emails'],
+              ...generateExcelData()
+            ]}
+          />
         </CCardHeader>
         <CCardBody>
-          <CTable hover bordered>
-            <CTableHead>
-              <CTableRow>
-                <CTableHeaderCell>Designation</CTableHeaderCell>
-                <CTableHeaderCell>Full Name</CTableHeaderCell>
-                <CTableHeaderCell>Mobile Number</CTableHeaderCell>
-                <CTableHeaderCell>Actions</CTableHeaderCell>
-              </CTableRow>
-            </CTableHead>
-            <CTableBody>
-              {facultyList.map((faculty) => (
-                <CTableRow key={faculty._id}>
-                  <CTableDataCell>{faculty.designation_id?.name}</CTableDataCell>
-                  <CTableDataCell>
-                    {faculty.fullName || `${faculty.firstName} ${faculty.surName}`.trim()}
-                  </CTableDataCell>
-                  <CTableDataCell>{faculty.mobileNumber || 'Not provided'}</CTableDataCell>
-                  <CTableDataCell>
-                    <div className="d-flex gap-2">
-                      <CButton color="info" size="sm" onClick={() => handleViewDetails(faculty)}>
-                        View
-                      </CButton>
-                      <CButton color="warning" size="sm" onClick={() => handleEdit(faculty)}>
-                        Edit
-                      </CButton>
-                      <CButton color="danger" size="sm" onClick={() => handleDelete(faculty._id)}>
-                        Delete
-                      </CButton>
-                    </div>
-                  </CTableDataCell>
+          <div id="facultyAdminTable">
+            <CTable hover bordered>
+              <CTableHead>
+                <CTableRow>
+                  <CTableHeaderCell>Designation</CTableHeaderCell>
+                  <CTableHeaderCell>Full Name</CTableHeaderCell>
+                  <CTableHeaderCell>Mobile Number</CTableHeaderCell>
+                  <CTableHeaderCell>Actions</CTableHeaderCell>
                 </CTableRow>
-              ))}
-            </CTableBody>
-          </CTable>
+              </CTableHead>
+              <CTableBody>
+                {facultyList.map((faculty) => (
+                  <CTableRow key={faculty._id}>
+                    <CTableDataCell>{faculty.designation_id?.name}</CTableDataCell>
+                    <CTableDataCell>
+                      {faculty.fullName || `${faculty.firstName} ${faculty.surName}`.trim()}
+                    </CTableDataCell>
+                    <CTableDataCell>{faculty.mobileNumber || 'Not provided'}</CTableDataCell>
+                    <CTableDataCell>
+                      <div className="d-flex gap-2">
+                        <CButton color="info" size="sm" onClick={() => handleViewDetails(faculty)}>
+                          View
+                        </CButton>
+                        <CButton color="warning" size="sm" onClick={() => handleEdit(faculty)}>
+                          Edit
+                        </CButton>
+                        <CButton color="danger" size="sm" onClick={() => handleDelete(faculty._id)}>
+                          Delete
+                        </CButton>
+                      </div>
+                    </CTableDataCell>
+                  </CTableRow>
+                ))}
+              </CTableBody>
+            </CTable>
+          </div>
         </CCardBody>
       </CCard>
 

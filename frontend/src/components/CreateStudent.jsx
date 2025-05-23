@@ -627,7 +627,8 @@ const CreateStudent = () => {
         'electiveSubjects',
         'password',
         'documentsComplete',
-        'remarks'
+        'remarks',
+        'designation',
       ];
 
       const sampleData = [
@@ -668,11 +669,12 @@ const CreateStudent = () => {
         '1st Year',
         'A1',
         'A',
-        'Database Management System',
+        'Machine Learning',
         'Cloud Computing',
         'password123',
         'pending',
-        'Sample remarks'
+        'Sample remarks',
+        'student',
       ];
 
       const workbook = XLSX.utils.book_new();

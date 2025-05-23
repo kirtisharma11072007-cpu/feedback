@@ -749,6 +749,7 @@ export const deleteFaculty = async (req, res) => {
 
     const updateData = {
       is_deleted: true,
+      is_disabled:true,
       deletion_date: new Date(),
       metadata: updateDocumentMetadata(req, faculty.metadata)
     };
@@ -1486,14 +1487,21 @@ export const handleStudentImport = async (req, res) => {
 
       // Process and validate mentor
       if (rowData.mentor) {
-        const mentor = facultyMentors.find(m =>
-          m.name && rowData.mentor &&
-          m.name.toLowerCase() === rowData.mentor.toLowerCase()
-        );
+        const mentor = facultyMentors.find(m => {
+          if (!m.fullName && !rowData.mentor) return false;
+          
+          // Normalize names for comparison
+          const normalizedMentorName = m.fullName.toLowerCase().replace(/^mrs\.|^mr\.|^dr\.|^ms\.|\s+/g, ' ').trim();
+          const normalizedRowMentor = rowData.mentor.toLowerCase().replace(/^mrs\.|^mr\.|^dr\.|^ms\.|\s+/g, ' ').trim();
+          
+          // Check if names match after normalization
+          return normalizedMentorName.includes(normalizedRowMentor) || 
+                 normalizedRowMentor.includes(normalizedMentorName);
+        });
         if (!mentor) {
           results.errors.push({
             row: rowNumber,
-            error: `Mentor "${rowData.mentor}" not found or is not a faculty member`
+            error: `Mentor "${rowData.mentor}" not found or is not a faculty member. Available mentors: ${facultyMentors.map(m => m.fullName).join(', ')}`
           });
           continue;
         }
@@ -1541,19 +1549,6 @@ export const handleStudentImport = async (req, res) => {
       rowData.division_id = division._id;
       if (batch) rowData.batch_id = batch._id;
 
-      for (const field of ['rollNumber', 'universityRollNumber', 'email']) {
-        const value = rowData[field];
-        if (value) {
-          if (duplicateTracker[field].has(value)) {
-            results.errors.push({
-              row: rowNumber,
-              error: `Duplicate ${field}: ${value}`
-            });
-          } else {
-            duplicateTracker[field].set(value, rowNumber);
-          }
-        }
-      }
     }
 
     for (const row of data) {
@@ -1572,7 +1567,7 @@ export const handleStudentImport = async (req, res) => {
       if (existingStudent) {
         results.errors.push({
           row: data.indexOf(row) + 2,
-          error: `Student already exists with ${existingStudent.rollNumber || existingStudent.universityRollNumber}`
+          error: `Student already exists with ${existingStudent.mobileNumber}`
         });
       }
     }
@@ -2484,7 +2479,6 @@ export const handleFacultyImport = async (req, res) => {
 
       const existingFaculty = await Registers.findOne({
         $or: [
-          { email: rowData.email },
           { mobileNumber: rowData.mobileNumber }
         ],
         is_deleted: false
@@ -2493,7 +2487,7 @@ export const handleFacultyImport = async (req, res) => {
       if (existingFaculty) {
         results.errors.push({
           row: rowNumber,
-          error: `Faculty already exists with this email or mobile number`
+          error: `Faculty already exists with this  mobile number`
         });
         continue;
       }
