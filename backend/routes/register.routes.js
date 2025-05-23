@@ -32,6 +32,7 @@ import {
   updatePhoneNumbers,
   refreshToken
 } from "../controller/register.controller.js";
+import { verifyUserAndSendOTP, verifyOTP, resetPassword } from '../controller/forgotPassword.controller.js';
 
 const router = express.Router();
 
@@ -329,5 +330,10 @@ router.post("/faculty/import",
     }
   }
 );
+
+// Add these routes after login route
+router.post("/forgot-password/verify", verifyUserAndSendOTP);
+router.post("/forgot-password/verify-otp", verifyOTP);
+router.post("/forgot-password/reset", resetPassword);
 
 export default router;
