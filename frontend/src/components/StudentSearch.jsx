@@ -551,7 +551,7 @@ const StudentDetailsModal = ({ student, onClose }) => {
       <div className="col-12">
         <h6 className="border-bottom pb-2 mt-3">{title}</h6>
       </div>
-      {children}
+      <div className="row g-3">{children}</div>
     </>
   )
 
@@ -560,17 +560,19 @@ const StudentDetailsModal = ({ student, onClose }) => {
     children: PropTypes.node.isRequired,
   }
 
-  const DetailField = ({ label, value, isDate }) => (
-    <div className="col-md-4 mb-3">
-      <strong>{label}:</strong>
-      <div className="mt-1">
-        {isDate
-          ? value
-            ? formatDate(value)
-            : 'Not provided'
-          : value || value === 0
+  const DetailField = ({ label, value, isDate, col = "col-md-4" }) => (
+    <div className={`${col} mb-2`}>
+      <div className="d-flex">
+        <strong className="me-2">{label}:</strong>
+        <span>
+          {isDate
             ? value
-            : 'Not provided'}
+              ? formatDate(value)
+              : 'Not provided'
+            : value || value === 0
+              ? value
+              : 'Not provided'}
+        </span>
       </div>
     </div>
   )
@@ -579,10 +581,12 @@ const StudentDetailsModal = ({ student, onClose }) => {
     label: PropTypes.string.isRequired,
     value: PropTypes.any,
     isDate: PropTypes.bool,
+    col: PropTypes.string,
   }
 
   DetailField.defaultProps = {
     isDate: false,
+    col: "col-md-4"
   }
 
   const getMentorDisplayName = (mentor) => {
@@ -643,14 +647,24 @@ const StudentDetailsModal = ({ student, onClose }) => {
           <SubSection title="Address Information">
             <div className="col-md-6 mb-3">
               <strong>Permanent Address:</strong>
-              <div className="mt-1 border p-2 rounded">
-                {student.permanentAddress || 'Not provided'}
+              <div className="mt-2">
+                <textarea
+                  className="form-control"
+                  rows="3"
+                  value={student.permanentAddress || 'Not provided'}
+                  readOnly
+                />
               </div>
             </div>
             <div className="col-md-6 mb-3">
               <strong>Temporary Address:</strong>
-              <div className="mt-1 border p-2 rounded">
-                {student.temporaryAddress || 'Not provided'}
+              <div className="mt-2">
+                <textarea
+                  className="form-control"
+                  rows="3"
+                  value={student.temporaryAddress || 'Not provided'}
+                  readOnly
+                />
               </div>
             </div>
           </SubSection>
@@ -658,10 +672,7 @@ const StudentDetailsModal = ({ student, onClose }) => {
           <SubSection title="Academic Information">
             <DetailField label="Roll Number" value={student.rollNumber} />
             <DetailField label="University Roll Number" value={student.universityRollNumber} />
-            <DetailField
-              label="University Additional Number"
-              value={student.universityAdditionalNumber}
-            />
+            <DetailField label="University Additional Number" value={student.universityAdditionalNumber} />
             <DetailField label="Branch" value={student.branch_id?.name} />
             <DetailField label="Year" value={student.year_id?.name} />
             <DetailField label="Division" value={student.division_id?.name} />
@@ -1315,27 +1326,27 @@ const EditStudentModal = ({ student, onClose, onUpdate, options, getAuthHeaders 
             <div className="col-12">
               <h6 className="border-bottom pb-2">Address Information</h6>
             </div>
-            <div className="col-md-6">
-              <CFormLabel>Permanent Address</CFormLabel>
-              <CFormInput
-                as="textarea"
-                rows={3}
-                value={editData.permanentAddress}
-                onChange={(e) =>
-                  setEditData((prev) => ({ ...prev, permanentAddress: e.target.value }))
-                }
-              />
+            <div className="col-md-6 mb-4">
+              <strong>Permanent Address</strong>
+              <div className="mt-2">
+                <textarea
+                  className="form-control"
+                  rows="4"
+                  value={editData.permanentAddress || 'Not provided'}
+                  readOnly
+                />
+              </div>
             </div>
-            <div className="col-md-6">
-              <CFormLabel>Temporary Address</CFormLabel>
-              <CFormInput
-                as="textarea"
-                rows={3}
-                value={editData.temporaryAddress}
-                onChange={(e) =>
-                  setEditData((prev) => ({ ...prev, temporaryAddress: e.target.value }))
-                }
-              />
+            <div className="col-md-6 mb-4">
+              <strong>Temporary Address</strong>
+              <div className="mt-2">
+                <textarea
+                  className="form-control"
+                  rows="4"
+                  value={editData.temporaryAddress || 'Not provided'}
+                  readOnly
+                />
+              </div>
             </div>
 
             <div className="col-12">
@@ -2113,6 +2124,7 @@ const StudentSearch = ({
               disabled={pagination.currentPage === 1}
             >
               «
+
             </CPaginationItem>
             <CPaginationItem
               onClick={() => handlePageChange(pagination.currentPage - 1)}
