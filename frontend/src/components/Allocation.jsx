@@ -17,7 +17,7 @@ import {
 } from '@coreui/react'
 import { useDropzone } from 'react-dropzone'
 import CIcon from '@coreui/icons-react'
-import { cilCloudUpload, cilArrowCircleBottom, cilArrowCircleTop } from '@coreui/icons'
+import { cilCloudUpload, cilArrowCircleBottom, cilArrowCircleTop, cilCloudDownload } from '@coreui/icons'
 import { toast } from 'react-toastify'
 import * as XLSX from 'xlsx'
 
@@ -448,6 +448,68 @@ const AllocationForm = () => {
     }
   }
 
+  const generateImportTemplate = () => {
+    try {
+      const headers = [
+        'Branch',
+        'Subject',
+        'Category',
+        'Faculty',
+        'Batch',
+        'Division',
+        'Year',
+        'Day',
+        'StartTime',
+        'EndTime',
+        'MaxClasses',
+        'Hall',
+      ]
+
+      const sampleData = [
+        [
+          'Computer Science', // Branch name exactly as in system
+          'Data Structures', // Subject name exactly as in system
+          'Theory', // Theory or Practical
+          'John Doe', // Faculty full name exactly as in system
+          'A', // Batch name (optional)
+          'A', // Division name
+          'First Year', // Year name
+          'Monday', // Day (optional)
+          '09:00', // StartTime (optional, 24-hour format)
+          '10:00', // EndTime (optional, 24-hour format)
+          '30', // MaxClasses (optional)
+          'Room 101', // Hall (optional)
+        ],
+        [
+          'Computer Science',
+          'Programming Lab',
+          'Practical',
+          'Jane Smith',
+          'B1',
+          'A',
+          'First Year',
+          'Tuesday',
+          '14:00',
+          '16:00',
+          '15',
+          'Lab 2',
+        ],
+      ]
+
+      const ws = XLSX.utils.aoa_to_sheet([headers, ...sampleData])
+      const wb = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(wb, ws, 'Import Template')
+
+      // Add column widths
+      ws['!cols'] = headers.map(() => ({ wch: 15 }))
+
+      XLSX.writeFile(wb, 'allocation_import_template.xlsx')
+    } catch (error) {
+      console.error('Error generating template:', error)
+      toast.error('Error generating template file')
+    }
+  }
+
   if (loading) {
     return (
       <div
@@ -496,6 +558,52 @@ const AllocationForm = () => {
           }}
         >
           <CCardBody className="p-4">
+            <div className="mb-4 bg-light p-3 rounded">
+              <h6 className="mb-3">Import Instructions:</h6>
+              <ol className="mb-3">
+                <li>Download the template file using the button below</li>
+                <li>
+                  Fill in the data following these guidelines:
+                  <ul className="mt-2">
+                    <li>
+                      <strong>Branch, Subject, Faculty:</strong> Names must exactly match the system
+                    </li>
+                    <li>
+                      <strong>Category:</strong> Must be either "Theory" or "Practical"
+                    </li>
+                    <li>
+                      <strong>Division, Year:</strong> Required fields, must match system names
+                    </li>
+                    <li>
+                      <strong>Batch:</strong> Optional, leave empty for theory classes
+                    </li>
+                    <li>
+                      <strong>Day:</strong> Optional, must be full day name (Monday, Tuesday, etc.)
+                    </li>
+                    <li>
+                      <strong>StartTime, EndTime:</strong> Optional, use 24-hour format (HH:MM)
+                    </li>
+                    <li>
+                      <strong>MaxClasses:</strong> Optional, numeric value
+                    </li>
+                    <li>
+                      <strong>Hall:</strong> Optional, text value
+                    </li>
+                  </ul>
+                </li>
+                <li>Save the file and upload using the dropzone below</li>
+              </ol>
+              <CButton
+                color="primary"
+                variant="outline"
+                className="d-flex align-items-center gap-2"
+                onClick={generateImportTemplate}
+              >
+                <CIcon icon={cilCloudDownload} />
+                Download Import Template
+              </CButton>
+            </div>
+
             <div
               {...getRootProps()}
               className={`

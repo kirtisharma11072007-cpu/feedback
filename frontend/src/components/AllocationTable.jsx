@@ -31,6 +31,7 @@ import { toast } from 'react-toastify'
 import ExportButtons from './ExportButtons'
 
 const AllocationTable = () => {
+  // 1. Group all useState hooks together at the top
   const [allocations, setAllocations] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -44,8 +45,8 @@ const AllocationTable = () => {
     division: '',
     year: '',
     day: '',
-    startTime: { hours: '', minutes: '' },
-    endTime: { hours: '', minutes: '' },
+    startTime: { hours: '00', minutes: '00' },
+    endTime: { hours: '00', minutes: '00' },
     maxClasses: '',
     hall: '',
     category: 'Theory',
@@ -69,7 +70,13 @@ const AllocationTable = () => {
     branch: '',
   })
   const [hasSearched, setHasSearched] = useState(false)
-  const [editFilteredSubjects, setEditFilteredSubjects] = useState([]) // New state for filtered subjects in edit mode
+  const [editFilteredSubjects, setEditFilteredSubjects] = useState([])
+  const [filterData, setFilterData] = useState({
+    branch: '',
+    division: '',
+    faculty: '',
+  })
+
   const navigate = useNavigate()
 
   const getAuthHeaders = () => {
@@ -199,42 +206,68 @@ const AllocationTable = () => {
   }
 
   useEffect(() => {
-    fetchAllocations()
-    fetchOptions()
-  }, [])
+    const initialize = async () => {
+      const role = localStorage.getItem('userRole')
+      const token = localStorage.getItem('token')
+      setUserRole(role)
 
-  useEffect(() => {
-    const fetchInstitution = async () => {
+      if (!token || !role) {
+        navigate('/login')
+        return
+      }
+
       try {
-        const headers = getAuthHeaders()
-        const response = await axios.get('/api/institution', headers)
-        if (!response.data) {
-          throw new Error('Invalid institution data received')
-        }
-        setInstitution(response.data)
+        await Promise.all(
+          [
+            fetchAllocations(),
+            fetchOptions(),
+            fetchInstitutionData(),
+            role === 'student' && fetchStudentDetails(),
+          ].filter(Boolean),
+        )
       } catch (error) {
-        console.error('Error fetching institution:', error)
+        console.error('Initialization error:', error)
         if (error.response?.status === 401) {
-          toast.error('Please login to continue')
           navigate('/login')
         }
       }
     }
 
-    fetchInstitution()
-  }, [navigate])
+    initialize()
+  }, [navigate]) // Only include stable dependencies
 
+  // 3. Move edit form data effect outside of render
   useEffect(() => {
-    const checkAuth = () => {
-      const role = localStorage.getItem('userRole')
-      const token = localStorage.getItem('token')
-      setUserRole(role)
-      if (!token || !role) {
-        navigate('/login')
+    if (editFormData.branch && options.subjects.length > 0) {
+      const subjectsForBranch = options.subjects.filter((subject) => {
+        const subjectData = subject.original || {}
+        return subjectData.branch?.some((b) => b._id === editFormData.branch)
+      })
+      setEditFilteredSubjects(subjectsForBranch)
+
+      if (
+        editFormData.subject &&
+        !subjectsForBranch.some((s) => s.value === editFormData.subject)
+      ) {
+        setEditFormData((prev) => ({ ...prev, subject: '' }))
       }
+    } else {
+      setEditFilteredSubjects([])
     }
-    checkAuth()
-  }, [navigate])
+  }, [editFormData.branch, editFormData.subject, options.subjects])
+
+  // 4. Extract fetch functions to be called from effects
+  const fetchInstitutionData = async () => {
+    try {
+      const headers = getAuthHeaders()
+      const response = await axios.get('/api/institution', headers)
+      if (response.data) {
+        setInstitution(response.data)
+      }
+    } catch (error) {
+      console.error('Error fetching institution:', error)
+    }
+  }
 
   const fetchStudentDetails = async () => {
     try {
@@ -258,12 +291,6 @@ const AllocationTable = () => {
       console.error('Error fetching student details:', error)
     }
   }
-
-  useEffect(() => {
-    if (userRole === 'student') {
-      fetchStudentDetails()
-    }
-  }, [userRole])
 
   const handleEdit = (allocation) => {
     if (options.branches.length === 0) {
@@ -646,23 +673,6 @@ const AllocationTable = () => {
   RequiredLabel.propTypes = {
     children: PropTypes.node.isRequired,
   }
-  useEffect(() => {
-    if (editFormData.branch && options.subjects.length > 0) {
-      const subjectsForBranch = options.subjects.filter((subject) => {
-        const subjectData = subject.original || {}
-        return subjectData.branch?.some((b) => b._id === editFormData.branch)
-      })
-      setEditFilteredSubjects(subjectsForBranch)
-      if (
-        editFormData.subject &&
-        !subjectsForBranch.some((s) => s.value === editFormData.subject)
-      ) {
-        setEditFormData((prev) => ({ ...prev, subject: '' }))
-      }
-    } else {
-      setEditFilteredSubjects([])
-    }
-  }, [editFormData.branch, options.subjects])
 
   return (
     <div className="p-4">

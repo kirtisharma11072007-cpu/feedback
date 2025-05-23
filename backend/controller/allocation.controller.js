@@ -169,7 +169,6 @@ export const getAllocations = async (req, res) => {
             .populate('year_id', 'name')
             .lean();
 
-        console.log('Found allocations:', allocations.length);
 
         const processedAllocations = allocations.map(allocation => ({
             ...allocation,
