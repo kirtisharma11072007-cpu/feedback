@@ -207,7 +207,7 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
       `Division: ${student.division_id?.name}`,
       `Batch: ${student.batch_id?.name}`,
     ])
-    data.push([`Mentor: ${student.mentor_id?.name || 'Not Assigned'}`])
+    data.push([`Mentor: ${student.mentor_id?.name }`])
 
     if (
       progressState.attendanceData &&
@@ -370,7 +370,7 @@ const ProgressModal = ({ show, student, onClose, getAuthHeaders, institution }) 
                 <strong>Batch:</strong> {student.batch_id?.name}
               </div>
               <div className="col-md-4">
-                <strong>Mentor:</strong> {student.mentor_id?.name || 'Not Assigned'}
+                <strong>Mentor:</strong> {student.mentor_id?.name}
               </div>
             </div>
           </div>
@@ -529,7 +529,7 @@ ProgressModal.propTypes = {
 const StudentDetailsModal = ({ student, onClose }) => {
   if (!student) return null
 
-  const displayArray = (arr) => (Array.isArray(arr) && arr.length > 0 ? arr.join(', ') : 'None')
+  const displayArray = (arr) => (Array.isArray(arr) && arr.length > 0 ? arr.join(', ') : '')
 
   const SubSection = ({ title, children }) => (
     <>
@@ -553,10 +553,10 @@ const StudentDetailsModal = ({ student, onClose }) => {
           {isDate
             ? value
               ? formatDate(value)
-              : 'Not provided'
+              : ''
             : value || value === 0
               ? value
-              : 'Not provided'}
+              : ''}
         </span>
       </div>
     </div>
@@ -575,10 +575,10 @@ const StudentDetailsModal = ({ student, onClose }) => {
   }
 
   const getMentorDisplayName = (mentor) => {
-    if (!mentor) return 'Not assigned'
+    if (!mentor) return ''
     const mentorName =
       mentor.fullName || mentor.name || `${mentor.firstName || ''} ${mentor.surName || ''}`.trim()
-    return mentorName || 'Not assigned'
+    return mentorName
   }
 
   return (
@@ -636,7 +636,7 @@ const StudentDetailsModal = ({ student, onClose }) => {
                 <textarea
                   className="form-control"
                   rows="3"
-                  value={student.permanentAddress || 'Not provided'}
+                  value={student.permanentAddress }
                   readOnly
                 />
               </div>
@@ -647,7 +647,7 @@ const StudentDetailsModal = ({ student, onClose }) => {
                 <textarea
                   className="form-control"
                   rows="3"
-                  value={student.temporaryAddress || 'Not provided'}
+                  value={student.temporaryAddress }
                   readOnly
                 />
               </div>
