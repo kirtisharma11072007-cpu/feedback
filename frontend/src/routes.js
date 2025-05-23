@@ -43,6 +43,7 @@ const AllFacultyFeedback = React.lazy(() => import('./components/AllFacultyFeedb
 const PhoneNumberUpdate = React.lazy(() => import('./components/PhoneNumberUpdate'))
 const StudentSubjectUpdate = React.lazy(() => import('./components/StudenSubjectUpdate'))
 const EventCalender = React.lazy(() => import('./components/EventCalender'))
+const Designation = React.lazy(() => import('./components/CreateDesignation'))
 // Feedback
 const FeedbackFormWrapper = React.lazy(() => import('./components/FeedbackFormWrapper'))
 const ThankYou = React.lazy(() => import('./components/ThankYou'))
@@ -207,6 +208,7 @@ const routes = [
   { path: '/notifications/modals', name: 'Modals', element: Modals },
   { path: '/notifications/toasts', name: 'Toasts', element: Toasts },
   { path: '/widgets', name: 'Widgets', element: Widgets },
+  { path: '/designation', name: 'Designation', element: Designation },
 ]
 
 export default routes

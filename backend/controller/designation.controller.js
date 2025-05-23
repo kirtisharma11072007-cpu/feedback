@@ -40,3 +40,53 @@ export const createDesignation = async (req, res) => {
     });
   }
 };
+
+export const updateDesignation = async (req, res) => {
+  try {
+    const designation = await Designation.findOne({ 
+      _id: req.params.id,
+      is_deleted: false 
+    });
+
+    if (!designation) {
+      return res.status(404).json({ message: 'Designation not found' });
+    }
+
+    designation.name = req.body.name;
+    designation.metadata.updated_at = new Date();
+    designation.metadata.updated_by = req.user?._id || req.user?.id || 'system';
+
+    await designation.save();
+    res.json(designation);
+  } catch (error) {
+    res.status(500).json({
+      message: 'Error updating designation',
+      error: error.message
+    });
+  }
+};
+
+export const deleteDesignation = async (req, res) => {
+  try {
+    const designation = await Designation.findOne({ 
+      _id: req.params.id,
+      is_deleted: false 
+    });
+
+    if (!designation) {
+      return res.status(404).json({ message: 'Designation not found' });
+    }
+
+    designation.is_deleted = true;
+    designation.metadata.updated_at = new Date();
+    designation.metadata.updated_by = req.user?._id || req.user?.id || 'system';
+
+    await designation.save();
+    res.json({ message: 'Designation deleted successfully' });
+  } catch (error) {
+    res.status(500).json({
+      message: 'Error deleting designation',
+      error: error.message
+    });
+  }
+};

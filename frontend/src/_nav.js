@@ -252,6 +252,11 @@ const _nav = () => {
       },
       {
         component: CNavItem,
+        name: 'Designation',
+        to: '/designation',
+      },
+      {
+        component: CNavItem,
         name: 'Year',
         to: '/year',
       },
