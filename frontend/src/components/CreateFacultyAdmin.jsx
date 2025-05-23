@@ -1118,14 +1118,14 @@ const CreateFacultyAdmin = () => {
               </div>
               <div className="col-12">
                 <strong>Alternate Numbers:</strong>{' '}
-                {viewModal.faculty.alternateNumbers?.join(', ') || 'N/A'}
+                {viewModal.faculty.alternateNumbers?.join(', ')}
               </div>
               <div className="col-12">
                 <strong>Alternate Emails:</strong>{' '}
-                {viewModal.faculty.alternateEmails?.join(', ') || 'N/A'}
+                {viewModal.faculty.alternateEmails?.join(', ') }
               </div>
               <div className="col-12">
-                <strong>SMS Numbers:</strong> {viewModal.faculty.smsNumbers?.join(', ') || 'N/A'}
+                <strong>SMS Numbers:</strong> {viewModal.faculty.smsNumbers?.join(', ') }
               </div>
 
               {/* Address Information */}
@@ -1134,11 +1134,11 @@ const CreateFacultyAdmin = () => {
               </div>
               <div className="col-12">
                 <strong>Permanent Address:</strong>
-                <p className="mb-0">{viewModal.faculty.permanentAddress || 'N/A'}</p>
+                <p className="mb-0">{viewModal.faculty.permanentAddress }</p>
               </div>
               <div className="col-12">
                 <strong>Temporary Address:</strong>
-                <p className="mb-0">{viewModal.faculty.temporaryAddress || 'N/A'}</p>
+                <p className="mb-0">{viewModal.faculty.temporaryAddress }</p>
               </div>
 
               {/* Professional Information */}

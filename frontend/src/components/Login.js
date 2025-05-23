@@ -17,6 +17,7 @@ import {
   CToastBody,
   CToaster,
   CToastHeader,
+  CSpinner,
 } from '@coreui/react'
 import CIcon from '@coreui/icons-react'
 import { cilLockLocked, cilPhone, cilAt, cilGlobeAlt, cilCheck, cilX } from '@coreui/icons'
@@ -31,6 +32,7 @@ const Login = () => {
   const [dateFrom, setDateFrom] = useState('')
   const [toasts, setToasts] = useState([])
   const [events, setEvents] = useState([])
+  const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
   const { login, isAuthenticated } = useAuth()
@@ -149,6 +151,7 @@ const Login = () => {
     }
 
     try {
+      setLoading(true)
       const response = await axios.post('/api/login', {
         mobileNumber: mobileNumber.trim(),
         password: password,
@@ -193,6 +196,8 @@ const Login = () => {
         color: 'danger',
         title: 'Login Error',
       })
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -546,7 +551,7 @@ const Login = () => {
                 }}
               >
                 <CCardBody className="p-5">
-                  <CForm>
+                  <CForm onSubmit={handleLogin}>
                     <h3
                       className="text-center mb-4 fw-bold"
                       style={{
@@ -570,11 +575,11 @@ const Login = () => {
                       </div>
                     )}
                     <CInputGroup className="mb-4 input-group-hover">
-                      <CInputGroupText className=" border-0 text-primary">
+                      <CInputGroupText className="border-0 text-primary">
                         <CIcon icon={cilPhone} style={{ transition: 'transform 0.3s ease' }} />
                       </CInputGroupText>
                       <CFormInput
-                        placeholder="Mobile Number"
+                        placeholder="Mobile Number (91XXXXXXXXXX)"
                         autoComplete="tel"
                         value={mobileNumber}
                         onChange={(e) => setMobileNumber(e.target.value)}
@@ -585,8 +590,9 @@ const Login = () => {
                         }}
                       />
                     </CInputGroup>
-                    <CInputGroup className="mb-4 input-group-hover">
-                      <CInputGroupText className=" border-0 text-primary">
+
+                    <CInputGroup className="mb-3 input-group-hover">
+                      <CInputGroupText className="border-0 text-primary">
                         <CIcon icon={cilLockLocked} style={{ transition: 'transform 0.3s ease' }} />
                       </CInputGroupText>
                       <CFormInput
@@ -602,6 +608,17 @@ const Login = () => {
                         }}
                       />
                     </CInputGroup>
+
+                    <div className="d-flex justify-content-end mb-4">
+                      <CButton
+                        color="link"
+                        className="px-0 text-decoration-none"
+                        onClick={() => navigate('/forgot-password')}
+                      >
+                        Forgot password?
+                      </CButton>
+                    </div>
+
                     <CButton
                       color="primary"
                       className="px-4 w-100 py-3 text-uppercase fw-bold mb-3 btn-gradient"
@@ -614,7 +631,7 @@ const Login = () => {
                         overflow: 'hidden',
                       }}
                     >
-                      Sign In
+                      {loading ? <CSpinner size="sm" /> : 'Sign In'}
                     </CButton>
                   </CForm>
                 </CCardBody>
