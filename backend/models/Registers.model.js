@@ -94,6 +94,14 @@ const registerSchema = new Schema({
   },
   documentsComplete: { type: String, enum: ['completed', 'pending'], sparse: true },
   remarks: { type: String, sparse: true },
+  resetPasswordOTP: { 
+    type: String,
+    select: false 
+  },
+  resetPasswordExpiry: { 
+    type: Date,
+    select: false 
+  },
 
   ...commonOptionsSchema.obj
 });

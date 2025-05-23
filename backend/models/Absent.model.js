@@ -27,6 +27,10 @@ const absentSchema = new Schema({
     endTime: {
         hours: { type: Number, min: 0, max: 23, required: true },
         minutes: { type: Number, min: 0, max: 59, required: true }
+    },
+    notificationStatus: {
+        sent: { type: Boolean, default: false },
+        sentAt: Date
     }
 });
 
