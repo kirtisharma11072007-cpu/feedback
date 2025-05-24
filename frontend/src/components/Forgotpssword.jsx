@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import axios from '../../utils'
+import axios from '../utils' // Fix the import path
 import {
   CButton,
   CCard,
@@ -23,7 +23,6 @@ import {
 import { toast } from 'react-toastify'
 import CIcon from '@coreui/icons-react'
 import { cilAt, cilGlobeAlt, cilPhone, cilLockLocked, cilUser } from '@coreui/icons'
-import { getLogoUrl } from '../../utils/constants'
 
 const ForgotPassword = () => {
   const navigate = useNavigate()
@@ -73,33 +72,33 @@ const ForgotPassword = () => {
     e.preventDefault()
     setLoading(true)
 
-    if (!/^91[0-9]{10}$/.test(mobileNumber)) {
-      toast.error('Mobile number must start with 91 followed by 10 digits')
-      setLoading(false)
-      return
-    }
-
-    if (new Date(dob) > new Date()) {
-      toast.error('Date of birth cannot be in the future')
-      setLoading(false)
-      return
-    }
-
     try {
-      const response = await axios.post('/api/forgot-password/verify', {
-        mobileNumber: mobileNumber.trim(),
-        dob: new Date(dob).toISOString(),
-      })
-
-      if (process.env.NODE_ENV !== 'production' && response.data.otp) {
-        console.log('Development OTP:', response.data.otp)
+      if (!/^91[0-9]{10}$/.test(mobileNumber.trim())) {
+        toast.error('Mobile number must start with 91 followed by 10 digits')
+        setLoading(false)
+        return
       }
 
-      toast.success('OTP sent successfully')
-      setShowOtpField(true)
+      const response = await axios.post('/api/forgot-password/verify', {
+        mobileNumber: mobileNumber.trim(),
+        dob: dob,
+      })
+
+      if (response.data.success) {
+        toast.success('OTP sent successfully')
+        setShowOtpField(true)
+        if (process.env.NODE_ENV === 'development' && response.data.otp) {
+          console.info('Development OTP:', response.data.otp)
+        }
+      } else {
+        toast.error(response.data.message || 'Failed to send OTP')
+      }
     } catch (error) {
-      const errorMsg = error.response?.data?.message || 'Failed to send OTP'
-      console.error('OTP send error:', error)
+      console.error('Error sending OTP:', error)
+      const errorMsg = error.response?.data?.message
+        || error.response?.data?.error
+        || error.message
+        || 'Failed to send OTP'
       toast.error(errorMsg)
     } finally {
       setLoading(false)
@@ -116,18 +115,23 @@ const ForgotPassword = () => {
     }
 
     try {
-      await axios.post('/api/forgot-password/verify-otp', {
+      const response = await axios.post('/api/forgot-password/verify-otp', {
         mobileNumber: mobileNumber.trim(),
         otp: otp.trim(),
       })
 
-      toast.success('OTP verified successfully')
-      setShowPasswordFields(true)
+      if (response.data.success) {
+        toast.success('OTP verified successfully')
+        setShowPasswordFields(true)
+      } else {
+        toast.error(response.data.message || 'OTP verification failed')
+        setOtp('')
+      }
     } catch (error) {
       const errorMsg = error.response?.data?.message || 'Invalid OTP'
       console.error('OTP verification error:', error)
       toast.error(errorMsg)
-      setOtp('')  // Clear invalid OTP
+      setOtp('')
     } finally {
       setLoading(false)
     }
@@ -155,20 +159,32 @@ const ForgotPassword = () => {
       setShowConfirmModal(false)
 
       const response = await axios.post('/api/forgot-password/reset', {
-        mobileNumber,
-        otp,
-        newPassword,
+        mobileNumber: mobileNumber.trim(),
+        otp: otp.trim(),
+        newPassword
       })
 
-      if (response.data) {
+      if (response.data.success) {
         toast.success('Password reset successfully')
-        setTimeout(() => {
-          navigate('/login')
-        }, 1500)
+        setTimeout(() => navigate('/login'), 1500)
+      } else {
+        toast.error(response.data.message || 'Failed to reset password')
+        if (response.data.message.includes('OTP')) {
+          setOtp('')
+          setShowPasswordFields(false)
+          setShowOtpField(true)
+        }
       }
     } catch (error) {
       console.error('Password reset error:', error)
-      toast.error(error.response?.data?.message || 'Failed to reset password')
+      const errorMsg = error.response?.data?.message || 'Failed to reset password'
+      toast.error(errorMsg)
+
+      if (error.response?.status === 400) {
+        setOtp('')
+        setShowPasswordFields(false)
+        setShowOtpField(true)
+      }
     } finally {
       setLoading(false)
     }
@@ -342,7 +358,11 @@ const ForgotPassword = () => {
   )
 
   const renderConfirmModal = () => (
-    <CModal visible={showConfirmModal} onClose={() => setShowConfirmModal(false)} alignment="center">
+    <CModal
+      visible={showConfirmModal}
+      onClose={() => setShowConfirmModal(false)}
+      alignment="center"
+    >
       <CModalHeader closeButton>
         <CModalTitle>Confirm Password Reset</CModalTitle>
       </CModalHeader>
@@ -351,17 +371,10 @@ const ForgotPassword = () => {
         <p className="text-muted small mb-0">This action cannot be undone.</p>
       </CModalBody>
       <CModalFooter>
-        <CButton
-          color="secondary"
-          onClick={() => setShowConfirmModal(false)}
-        >
+        <CButton color="secondary" onClick={() => setShowConfirmModal(false)}>
           Cancel
         </CButton>
-        <CButton
-          color="primary"
-          onClick={confirmPasswordReset}
-          disabled={loading}
-        >
+        <CButton color="primary" onClick={confirmPasswordReset} disabled={loading}>
           {loading ? <CSpinner size="sm" /> : 'Confirm Reset'}
         </CButton>
       </CModalFooter>
@@ -448,7 +461,7 @@ const ForgotPassword = () => {
               >
                 <div className="shine-effect"></div>
                 <img
-                  src={getLogoUrl(institution.logo_path)}
+                  src={institution.logo_path}
                   alt="Primary Logo"
                   style={{
                     width: '85px',
@@ -458,11 +471,10 @@ const ForgotPassword = () => {
                     filter: 'drop-shadow(0 3px 6px rgba(0,0,0,0.15))',
                     animation: 'rotateLogo 30s linear infinite',
                     transformStyle: 'preserve-3d',
-                    backfaceVisibility: 'hidden'
+                    backfaceVisibility: 'hidden',
                   }}
                   onError={(e) => {
                     e.target.onerror = null
-                    e.target.src = getLogoUrl()
                   }}
                 />
               </div>
@@ -514,7 +526,7 @@ const ForgotPassword = () => {
               >
                 <div className="shine-effect"></div>
                 <img
-                  src={getLogoUrl(institution.secondary_logo_path)}
+                  src={institution.secondary_logo_path}
                   alt="Secondary Logo"
                   style={{
                     width: '85px',
@@ -524,11 +536,10 @@ const ForgotPassword = () => {
                     filter: 'drop-shadow(0 3px 6px rgba(0,0,0,0.15))',
                     animation: 'rotateLogo 30s linear infinite reverse',
                     transformStyle: 'preserve-3d',
-                    backfaceVisibility: 'hidden'
+                    backfaceVisibility: 'hidden',
                   }}
                   onError={(e) => {
                     e.target.onerror = null
-                    e.target.src = getLogoUrl()
                   }}
                 />
               </div>
