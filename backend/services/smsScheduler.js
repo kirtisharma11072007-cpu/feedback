@@ -1,7 +1,7 @@
 import cron from 'node-cron';
 import ScheduledSMS from '../models/ScheduledSMS.js';
-import Absent from '../models/Absent.js';
-import { sendSMS, generateAbsenteeMessage } from '../utils/smsUtils.js';
+import Absent from '../models/Absent.model.js'; // Fixed import path
+import { sendSMS, generateAbsenteeMessage } from '../utils/sms.utils.js';
 
 const processSMSQueue = async () => {
   try {

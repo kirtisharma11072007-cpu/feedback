@@ -9,14 +9,15 @@ const SMS_CONFIG = {
 };
 
 export const sendSMS = async (mobileNumber, content) => {
-  if (process.env.NODE_ENV === 'production') {
-    console.log('Production mode - SMS sent:', {
+  if (process.env.NODE_ENV !== 'production') {
+    console.log('Development mode - Simulating SMS:', {
       to: mobileNumber,
       content: content.substring(0, 30) + '...'
     });
     return {
       success: true,
-      simulated: false
+      simulated: true,
+      message: 'SMS simulated in development mode'
     };
   }
 
@@ -35,6 +36,9 @@ export const sendSMS = async (mobileNumber, content) => {
       throw new Error('Invalid mobile number format');
     }
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+
     const params = new URLSearchParams({
       method: 'sendMessage',
       mobileno: cleanMobileNumber,
@@ -46,48 +50,45 @@ export const sendSMS = async (mobileNumber, content) => {
     });
 
     const url = `${SMS_CONFIG.BASE_URL}?${params.toString()}`;
-    console.log('SMS API Request URL:', url);
+    
+    try {
+      const response = await fetch(url, {
+        signal: controller.signal,
+        headers: {
+          'Accept': 'text/plain',
+          'Cache-Control': 'no-cache'
+        }
+      });
 
-    const fetchPromise = fetch(url, {
-      headers: {
-        'Accept': 'text/plain',
-        'Cache-Control': 'no-cache'
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
       }
-    });
 
-    const timeoutPromise = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error('Request timed out after 3 seconds')), 3000);
-    });
+      const result = await response.text();
 
-    const response = await Promise.race([fetchPromise, timeoutPromise]);
-    const result = await response.text();
-
-    if (!response.ok) {
-      throw new Error(`SMS API error: ${response.statusText}`);
+      return {
+        success: true,
+        response: result,
+        sentTo: cleanMobileNumber
+      };
+    } catch (fetchError) {
+      if (fetchError.name === 'AbortError') {
+        throw new Error('SMS API request timed out');
+      }
+      throw fetchError;
+    } finally {
+      clearTimeout(timeoutId);
     }
-
-    return {
-      success: true,
-      response: result,
-      sentTo: cleanMobileNumber
-    };
 
   } catch (error) {
     console.error('SMS sending error:', error);
-    
-    if (process.env.NODE_ENV === 'production') {
-      console.log('Production mode - simulating success despite error');
-      return {
-        success: true,
-        simulated: true,
-        error: error.message
-      };
-    }
-
+    // In production, don't simulate success on error
     return {
       success: false,
       error: error.message || 'SMS sending failed',
-      details: error.cause || error
+      details: error
     };
   }
 };
@@ -144,16 +145,23 @@ export const generateAbsenteeMessage = (studentName, date, subjects) => {
 
 
 export const sendOTPMessage = async (mobileNumber, otp) => {
-  if (process.env.NODE_ENV === 'production') {
-    console.log('Production mode - OTP:', otp);
-    console.log('Would send to:', mobileNumber);
+  const message = `Your OTP for password reset is: ${otp}. Valid for 10 minutes. Please do not share this OTP with anyone.\nGREENWOOD`;
+
+  // Enhanced development mode logging
+  if (process.env.NODE_ENV !== 'production') {
+    console.log('\n=== Development Mode OTP Details ===');
+    console.log('📱 Mobile Number:', mobileNumber);
+    console.log('🔑 OTP:', otp);
+    console.log('📝 Message:', message);
+    console.log('==============================\n');
+    
     return { 
       success: true,
       simulated: true,
-      otp 
+      otp,
+      message
     };
   }
 
-  const message = `Your OTP for password reset is: ${otp}. Valid for 10 minutes. Please do not share this OTP with anyone.\nGREENWOOD`;
   return sendSMS(mobileNumber, message);
 };
