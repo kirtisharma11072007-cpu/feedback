@@ -1,57 +1,64 @@
+import dotenv from 'dotenv';
+
+dotenv.config();
+
 const SMS_CONFIG = {
-  BASE_URL: 'https://smsforall.com/portal/receive_api/api_request',
-  LOGIN_ID: 'yash5545',
-  PASSWORD: '2b69a5d9',
+  BASE_URL: process.env.SMS_API_URL || 'https://smsforall.com/portal/receive_api/api_request',
+  LOGIN_ID: process.env.SMS_LOGIN_ID,
+  PASSWORD: process.env.SMS_PASSWORD,
   AUTH_SCHEME: 'PLAIN',
   VERSION: '1.1',
-  SENDER_ID: 'KANBRO',
-  
+  SENDER_ID: process.env.SMS_SENDER_ID || 'KANBRO',
+  MAX_RETRIES: 3,
+  TIMEOUT: 10000, // 10 seconds
 };
 
-export const sendSMS = async (mobileNumber, content) => {
-  if (process.env.NODE_ENV !== 'production') {
-    console.log('Development mode - Simulating SMS:', {
-      to: mobileNumber,
-      content: content.substring(0, 30) + '...'
-    });
-    return {
-      success: true,
-      simulated: true,
-      message: 'SMS simulated in development mode'
-    };
+const validateResponse = (response) => {
+  // Add proper response validation based on SMS provider's documentation
+  if (response.includes('success') || response.includes('ok')) {
+    return true;
   }
+  return false;
+};
 
-  try {
-    console.log('Attempting to send SMS:', {
-      to: mobileNumber,
-      content: content.substring(0, 30) + '...'
-    });
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-    if (!mobileNumber || !content) {
-      throw new Error('Mobile number and content are required');
-    }
-
-    const cleanMobileNumber = mobileNumber.replace(/\D/g, '');
-    if (!cleanMobileNumber.match(/^91\d{10}$/)) {
-      throw new Error('Invalid mobile number format');
-    }
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
-
-    const params = new URLSearchParams({
-      method: 'sendMessage',
-      mobileno: cleanMobileNumber,
-      content: content,
-      loginid: SMS_CONFIG.LOGIN_ID,
-      auth_scheme: SMS_CONFIG.AUTH_SCHEME,
-      password: SMS_CONFIG.PASSWORD,
-      v: SMS_CONFIG.VERSION
-    });
-
-    const url = `${SMS_CONFIG.BASE_URL}?${params.toString()}`;
-    
+export const sendSMS = async (mobileNumber, content) => {
+  let attempts = 0;
+  
+  while (attempts < SMS_CONFIG.MAX_RETRIES) {
     try {
+      console.log(`Sending SMS attempt ${attempts + 1}/${SMS_CONFIG.MAX_RETRIES}`);
+
+      if (!SMS_CONFIG.LOGIN_ID || !SMS_CONFIG.PASSWORD) {
+        throw new Error('SMS credentials not configured');
+      }
+
+      if (!mobileNumber || !content) {
+        throw new Error('Mobile number and content are required');
+      }
+
+      const cleanMobileNumber = mobileNumber.replace(/\D/g, '');
+      if (!cleanMobileNumber.match(/^91\d{10}$/)) {
+        throw new Error('Invalid mobile number format');
+      }
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), SMS_CONFIG.TIMEOUT);
+
+      const params = new URLSearchParams({
+        method: 'sendMessage',
+        mobileno: cleanMobileNumber,
+        content: content,
+        loginid: SMS_CONFIG.LOGIN_ID,
+        auth_scheme: SMS_CONFIG.AUTH_SCHEME,
+        password: SMS_CONFIG.PASSWORD,
+        v: SMS_CONFIG.VERSION,
+        senderid: SMS_CONFIG.SENDER_ID
+      });
+
+      const url = `${SMS_CONFIG.BASE_URL}?${params.toString()}`;
+      
       const response = await fetch(url, {
         signal: controller.signal,
         headers: {
@@ -67,29 +74,52 @@ export const sendSMS = async (mobileNumber, content) => {
       }
 
       const result = await response.text();
+      
+      if (!validateResponse(result)) {
+        throw new Error(`Invalid SMS response: ${result}`);
+      }
+
+      console.log('SMS sent successfully:', {
+        to: cleanMobileNumber,
+        response: result,
+        attempt: attempts + 1
+      });
 
       return {
         success: true,
         response: result,
         sentTo: cleanMobileNumber
       };
-    } catch (fetchError) {
-      if (fetchError.name === 'AbortError') {
-        throw new Error('SMS API request timed out');
-      }
-      throw fetchError;
-    } finally {
-      clearTimeout(timeoutId);
-    }
 
-  } catch (error) {
-    console.error('SMS sending error:', error);
-    // In production, don't simulate success on error
-    return {
-      success: false,
-      error: error.message || 'SMS sending failed',
-      details: error
-    };
+    } catch (error) {
+      attempts++;
+      console.error('SMS sending error:', {
+        attempt: attempts,
+        error: error.message,
+        mobileNumber
+      });
+
+      if (attempts < SMS_CONFIG.MAX_RETRIES) {
+        // Exponential backoff
+        await delay(Math.pow(2, attempts) * 1000);
+        continue;
+      }
+
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Development mode - Simulating SMS success despite error');
+        return {
+          success: true,
+          simulated: true,
+          error: error.message
+        };
+      }
+
+      return {
+        success: false,
+        error: error.message,
+        attempts
+      };
+    }
   }
 };
 
@@ -147,7 +177,6 @@ export const generateAbsenteeMessage = (studentName, date, subjects) => {
 export const sendOTPMessage = async (mobileNumber, otp) => {
   const message = `Your OTP for password reset is: ${otp}. Valid for 10 minutes. Please do not share this OTP with anyone.\nGREENWOOD`;
 
-  // Enhanced development mode logging
   if (process.env.NODE_ENV !== 'production') {
     console.log('\n=== Development Mode OTP Details ===');
     console.log('📱 Mobile Number:', mobileNumber);
