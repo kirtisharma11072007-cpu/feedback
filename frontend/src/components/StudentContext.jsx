@@ -73,10 +73,10 @@ export const StudentProvider = ({ children }) => {
     })
   }
 
-  const [authState, setAuthState] = useState({
+  const [authState, setAuthState] = useState(() => ({
     token: localStorage.getItem('token') || null,
     email: null,
-  })
+  }))
 
   const login = ({ token, email }) => {
     setAuthState({ token, email })
@@ -86,10 +86,10 @@ export const StudentProvider = ({ children }) => {
   }
 
   const logout = () => {
-    setAuthState({ token: null, email: null })
     localStorage.removeItem('token')
     localStorage.removeItem('user')
     localStorage.removeItem('studentDetails')
+    setAuthState({ token: null, email: null })
     setIsAuthenticated(false)
     resetStudentDetails()
   }
@@ -103,6 +103,17 @@ export const StudentProvider = ({ children }) => {
     localStorage.removeItem('user')
     localStorage.removeItem('studentDetails')
   }
+
+  useEffect(() => {
+    const token = localStorage.getItem('token')
+    const storedUser = localStorage.getItem('user')
+
+    if (token && storedUser) {
+      setIsAuthenticated(true)
+    } else {
+      setIsAuthenticated(false)
+    }
+  }, []) // Only run once on mount
 
   return (
     <StudentContext.Provider

@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect } from 'react'
-import { BrowserRouter, Route, Routes, Navigate, useLocation } from 'react-router-dom'
+import { BrowserRouter, Route, Routes, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import { useAuth } from './components/StudentContext'
 import { useColorModes } from '@coreui/react'
@@ -16,6 +16,7 @@ const FeedbackFormWrapper = React.lazy(() => import('./components/FeedbackFormWr
 const StudentForm = React.lazy(() => import('./components/StudentDetails'))
 const SubjectSelection = React.lazy(() => import('./components/SubjectSelection'))
 const ThankYouPage = React.lazy(() => import('./components/ThankYou'))
+const ForgotPassword = React.lazy(() => import('./components/Forgotpssword'))
 
 // Direct imports for small components
 import TokenTester from './components/TokenTester'
@@ -28,26 +29,21 @@ const loading = (
 )
 
 const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated, logout } = useAuth()
+  const { isAuthenticated } = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
 
-  // Immediate token check
-  if (!localStorage.getItem('token')) {
-    logout()
+  useEffect(() => {
+    if (!localStorage.getItem('token')) {
+      navigate('/login', { state: { from: location } })
+    }
+  }, [location, navigate])
+
+  if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />
   }
 
-  useEffect(() => {
-    const tokenCheck = setInterval(() => {
-      if (!localStorage.getItem('token')) {
-        logout()
-      }
-    }, 60000)
-
-    return () => clearInterval(tokenCheck)
-  }, [logout])
-
-  return isAuthenticated ? children : <Navigate to="/login" state={{ from: location }} replace />
+  return children
 }
 
 const PublicRoute = ({ children }) => {
@@ -94,6 +90,7 @@ const App = () => {
                 </PublicRoute>
               }
             />
+            <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
             <Route path="/student-form" element={<StudentForm />} />
             <Route path="/subject-selection" element={<SubjectSelection />} />
             <Route path="/thank-you" element={<ThankYouPage />} />
