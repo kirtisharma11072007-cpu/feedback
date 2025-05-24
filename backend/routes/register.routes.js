@@ -331,8 +331,27 @@ router.post("/faculty/import",
   }
 );
 
-// Add these routes after login route
-router.post("/forgot-password/verify", verifyUserAndSendOTP);
+// Update the forgot password route with better error handling
+router.post("/forgot-password/verify", async (req, res) => {
+  try {
+    const { mobileNumber, dob } = req.body;
+    const result = await verifyUserAndSendOTP(mobileNumber, dob);
+    
+    if (!result.success) {
+      return res.status(400).json(result);
+    }
+    
+    return res.json(result);
+  } catch (error) {
+    console.error('Forgot password verification error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Error processing forgot password request',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+});
+
 router.post("/forgot-password/verify-otp", verifyOTP);
 router.post("/forgot-password/reset", resetPassword);
 
