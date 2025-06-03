@@ -31,10 +31,29 @@ const scheduledSMSSchema = new mongoose.Schema({
   metadata: {
     type: {
       type: String,
-      enum: ['OTP', 'ABSENCE_NOTIFICATION', 'GENERAL']
+      enum: ['OTP', 'ABSENCE_NOTIFICATION', 'GENERAL', 'FEE_RECEIPT'],
+      required: true
     },
-    studentId: mongoose.Schema.Types.ObjectId,
-    date: Date
+    studentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Registers',
+      required: function() {
+        return ['ABSENCE_NOTIFICATION', 'FEE_RECEIPT'].includes(this.metadata.type);
+      }
+    },
+    date: {
+      type: Date,
+      required: function() {
+        return this.metadata.type === 'ABSENCE_NOTIFICATION';
+      }
+    },
+    subjectId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Subject',
+      required: function() {
+        return this.metadata.type === 'ABSENCE_NOTIFICATION';
+      }
+    }
   }
 }, { timestamps: true });
 

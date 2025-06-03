@@ -12,16 +12,38 @@ export const sendAbsenteesSMS = async (req, res) => {
             return res.status(400).json({ message: 'No student IDs provided' });
         }
 
-        const studentIdArray = studentIds.split(',').filter(id => mongoose.Types.ObjectId.isValid(id));
+        const studentIdArray = studentIds.split(',')
+            .filter(id => mongoose.Types.ObjectId.isValid(id));
 
         if (studentIdArray.length === 0) {
             return res.status(400).json({ message: 'No valid student IDs provided' });
         }
 
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const tomorrow = new Date(today);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+
         const results = [];
         const errors = [];
-        for (const studentId of studentIdArray) {
+
+        for (const studentId of new Set(studentIdArray)) {
             try {
+                const existingNotification = await Absent.findOne({
+                    student_id: studentId,
+                    date: { $gte: today, $lt: tomorrow },
+                    'notificationStatus.sent': true
+                });
+
+                if (existingNotification) {
+                    errors.push({ 
+                        studentId, 
+                        error: 'Notification already sent today',
+                        lastSentAt: existingNotification.notificationStatus.sentAt
+                    });
+                    continue;
+                }
+
                 const absentData = await getTodayAbsenteesData(studentId);
 
                 if (!absentData) {

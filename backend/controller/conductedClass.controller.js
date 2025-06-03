@@ -1,9 +1,11 @@
 import mongoose from 'mongoose';
 import ConductedClass from '../models/ConductedClass.model.js';
 import Absent from '../models/Absent.model.js';
+import Registers from '../models/Registers.model.js';
 import SubjectEnrollment from '../models/SubjectEnrollment.model.js';
+import ScheduledSMS from '../models/ScheduledSMS.js';
 import { initializeMetadata, updateDocumentMetadata } from './metadata.controller.js';
-
+import { generateAbsenteeMessage } from '../utils/sms.utils.js';
 export const createConductedClass = async (req, res) => {
     try {
         const {
@@ -19,7 +21,7 @@ export const createConductedClass = async (req, res) => {
             presentStudentIds,
             startTime,
             endTime,
-            proctorNotes // Add this field
+            proctorNotes
         } = req.body;
 
         const enrolledStudents = await SubjectEnrollment.countDocuments({
@@ -35,9 +37,11 @@ export const createConductedClass = async (req, res) => {
         const presentPercentage = (presentCount / enrolledStudents) * 100;
         const dayName = new Date(date).toLocaleString('en-us', { weekday: 'long' });
 
+        const now = new Date();
         const metadata = {
             created: {
-                date: new Date(),
+                datetime: now.toISOString(),
+                date: now,
                 user_id: req.admin?.adminId || 'system',
                 ip: req.ip || 'unknown',
                 browser_name: req.headers['user-agent'] || 'unknown'
@@ -60,7 +64,7 @@ export const createConductedClass = async (req, res) => {
             presentPercentage,
             startTime,
             endTime,
-            proctorNotes, // Add proctor notes to the model
+            proctorNotes,
             metadata
         });
 
@@ -97,7 +101,8 @@ export const createConductedClass = async (req, res) => {
             endTime,
             metadata: {
                 created: {
-                    date: new Date(),
+                    datetime: now.toISOString(),
+                    date: now,
                     user_id: req.admin?.adminId || 'system',
                     ip: req.ip || 'unknown',
                     browser_name: req.headers['user-agent'] || 'unknown'
@@ -106,7 +111,43 @@ export const createConductedClass = async (req, res) => {
         }));
 
         if (absentRecords.length > 0) {
-            await Absent.insertMany(absentRecords);
+            // Create absent records
+            const createdAbsents = await Absent.insertMany(absentRecords);
+
+            // Schedule SMS notifications for each absent student
+            const smsPromises = createdAbsents.map(async (absent) => {
+                const student = await Registers.findById(absent.student_id)
+                    .select('firstName surName mobileNumber')
+                    .lean();
+
+                const subject = await mongoose.model('Subject').findById(absent.subject_id)
+                    .select('name subjects_abbr')
+                    .lean();
+
+                if (student?.mobileNumber) {
+                    const content = generateAbsenteeMessage(
+                        `${student.firstName} ${student.surName}`,
+                        absent.date,
+                        [{ name: subject.name, subjects_abbr: subject.subjects_abbr || subject.name }]
+                    );
+
+                    const scheduledSMS = new ScheduledSMS({
+                        mobileNumber: student.mobileNumber,
+                        content: content,
+                        scheduledTime: new Date(),
+                        status: 'PENDING',
+                        metadata: {
+                            type: 'ABSENCE_NOTIFICATION',
+                            studentId: student._id,
+                            date: absent.date,
+                            subjectId: absent.subject_id
+                        }
+                    });
+                    return scheduledSMS.save();
+                }
+            });
+
+            await Promise.all(smsPromises.filter(Boolean));
         }
 
         const populatedClass = await ConductedClass.findById(conductedClass._id)

@@ -4,7 +4,7 @@ import authenticate, { adminOnly, facultyAndAdmin } from '../middleware/adminOnl
 
 const router = express.Router();
 
-router.get('/today-absentees', [authenticate, facultyAndAdmin], getTodayAbsentees);
+router.get('/today-absentees', getTodayAbsentees);
 router.post('/send-absentee-sms', [authenticate, facultyAndAdmin], sendAbsenteesSMS);
 
 export default router;

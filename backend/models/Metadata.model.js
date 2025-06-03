@@ -14,9 +14,9 @@ const actionMetadataSchema = new mongoose.Schema({
     required: true
   },
   datetime: {
-    type: String, // Changed to String to store formatted date
+    type: String,
     required: true
-  }
+  },
 }, { _id: false });
 
 const commonOptionsSchema = new mongoose.Schema({

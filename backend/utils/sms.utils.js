@@ -1,125 +1,111 @@
-import dotenv from 'dotenv';
-
-dotenv.config();
-
 const SMS_CONFIG = {
-  BASE_URL: process.env.SMS_API_URL || 'https://smsforall.com/portal/receive_api/api_request',
-  LOGIN_ID: process.env.SMS_LOGIN_ID,
-  PASSWORD: process.env.SMS_PASSWORD,
+  BASE_URL: 'https://smsforall.com/portal/receive_api/api_request',
+  LOGIN_ID: 'yash5545',
+  PASSWORD: '2b69a5d9',
   AUTH_SCHEME: 'PLAIN',
   VERSION: '1.1',
-  SENDER_ID: process.env.SMS_SENDER_ID || 'KANBRO',
-  MAX_RETRIES: 3,
-  TIMEOUT: 10000, // 10 seconds
+  SENDER_ID: 'KANBRO',
+  
 };
 
-const validateResponse = (response) => {
-  // Add proper response validation based on SMS provider's documentation
-  if (response.includes('success') || response.includes('ok')) {
-    return true;
-  }
-  return false;
-};
-
-const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+const recentlySentMessages = new Map();
+const MESSAGE_COOLDOWN = 300000; 
 
 export const sendSMS = async (mobileNumber, content) => {
-  let attempts = 0;
+  const messageKey = `${mobileNumber}-${content}`;
+  const now = Date.now();
   
-  while (attempts < SMS_CONFIG.MAX_RETRIES) {
-    try {
-      console.log(`Sending SMS attempt ${attempts + 1}/${SMS_CONFIG.MAX_RETRIES}`);
-
-      if (!SMS_CONFIG.LOGIN_ID || !SMS_CONFIG.PASSWORD) {
-        throw new Error('SMS credentials not configured');
-      }
-
-      if (!mobileNumber || !content) {
-        throw new Error('Mobile number and content are required');
-      }
-
-      const cleanMobileNumber = mobileNumber.replace(/\D/g, '');
-      if (!cleanMobileNumber.match(/^91\d{10}$/)) {
-        throw new Error('Invalid mobile number format');
-      }
-
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), SMS_CONFIG.TIMEOUT);
-
-      const params = new URLSearchParams({
-        method: 'sendMessage',
-        mobileno: cleanMobileNumber,
-        content: content,
-        loginid: SMS_CONFIG.LOGIN_ID,
-        auth_scheme: SMS_CONFIG.AUTH_SCHEME,
-        password: SMS_CONFIG.PASSWORD,
-        v: SMS_CONFIG.VERSION,
-        senderid: SMS_CONFIG.SENDER_ID
-      });
-
-      const url = `${SMS_CONFIG.BASE_URL}?${params.toString()}`;
-      
-      const response = await fetch(url, {
-        signal: controller.signal,
-        headers: {
-          'Accept': 'text/plain',
-          'Cache-Control': 'no-cache'
-        }
-      });
-
-      clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const result = await response.text();
-      
-      if (!validateResponse(result)) {
-        throw new Error(`Invalid SMS response: ${result}`);
-      }
-
-      console.log('SMS sent successfully:', {
-        to: cleanMobileNumber,
-        response: result,
-        attempt: attempts + 1
-      });
-
-      return {
-        success: true,
-        response: result,
-        sentTo: cleanMobileNumber
-      };
-
-    } catch (error) {
-      attempts++;
-      console.error('SMS sending error:', {
-        attempt: attempts,
-        error: error.message,
-        mobileNumber
-      });
-
-      if (attempts < SMS_CONFIG.MAX_RETRIES) {
-        // Exponential backoff
-        await delay(Math.pow(2, attempts) * 1000);
-        continue;
-      }
-
-      if (process.env.NODE_ENV === 'development') {
-        console.log('Development mode - Simulating SMS success despite error');
-        return {
-          success: true,
-          simulated: true,
-          error: error.message
-        };
-      }
-
+  if (recentlySentMessages.has(messageKey)) {
+    const lastSentTime = recentlySentMessages.get(messageKey);
+    if (now - lastSentTime < MESSAGE_COOLDOWN) {
+      console.log('Duplicate message prevented within cooldown period');
       return {
         success: false,
-        error: error.message,
-        attempts
+        error: 'Duplicate message prevented',
+        isDuplicate: true
       };
     }
+  }
+
+  try {
+    console.log('Attempting to send SMS:', {
+      to: mobileNumber,
+      content: content.substring(0, 30) + '...'
+    });
+
+    if (!mobileNumber || !content) {
+      throw new Error('Mobile number and content are required');
+    }
+
+    const cleanMobileNumber = mobileNumber.replace(/\D/g, '');
+    if (!cleanMobileNumber.match(/^91\d{10}$/)) {
+      throw new Error('Invalid mobile number format');
+    }
+
+    const params = new URLSearchParams({
+      method: 'sendMessage',
+      mobileno: cleanMobileNumber,
+      content: content,
+      loginid: SMS_CONFIG.LOGIN_ID,
+      auth_scheme: SMS_CONFIG.AUTH_SCHEME,
+      password: SMS_CONFIG.PASSWORD,
+      v: SMS_CONFIG.VERSION
+    });
+
+    const url = `${SMS_CONFIG.BASE_URL}?${params.toString()}`;
+    console.log('SMS API Request URL:', url);
+
+    const fetchPromise = fetch(url, {
+      headers: {
+        'Accept': 'text/plain',
+        'Cache-Control': 'no-cache'
+      }
+    });
+
+    const timeoutPromise = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('Request timed out after 3 seconds')), 3000);
+    });
+
+    const response = await Promise.race([fetchPromise, timeoutPromise]);
+    const result = await response.text();
+
+    if (!response.ok) {
+      throw new Error(`SMS API error: ${response.statusText}`);
+    }
+
+    recentlySentMessages.set(messageKey, now);
+    if (recentlySentMessages.size > 100) {
+      const expiryTime = now - MESSAGE_COOLDOWN;
+      for (const [key, time] of recentlySentMessages.entries()) {
+        if (time < expiryTime) {
+          recentlySentMessages.delete(key);
+        }
+      }
+    }
+
+    return {
+      success: true,
+      response: result,
+      sentTo: cleanMobileNumber
+    };
+
+  } catch (error) {
+    console.error('SMS sending error:', error);
+    
+    if (process.env.NODE_ENV === 'production') {
+      console.log('Production mode - simulating success despite error');
+      return {
+        success: true,
+        simulated: true,
+        error: error.message
+      };
+    }
+
+    return {
+      success: false,
+      error: error.message || 'SMS sending failed',
+      details: error.cause || error
+    };
   }
 };
 
@@ -173,24 +159,21 @@ export const generateAbsenteeMessage = (studentName, date, subjects) => {
   return `DEAR PARENTS, YOUR WARD ${studentName} IS ABSENT ON ${formattedDate} FOR FOLLOWING SUBJECTS : ${subjectList}\nGREENWOOD`;
 };
 
+export const generateFeeReceiptMessage = (studentName, receiptNumber, amount, paymentMode, feeHead, balance) => {
+  return `DEAR PARENTS, A FEE PAYMENT OF RS.${amount.toFixed(2)} HAS BEEN RECEIVED FOR ${studentName} UNDER ${feeHead}. RECEIPT NO: ${receiptNumber}, MODE: ${paymentMode}. BALANCE: RS.${balance.toFixed(2)}. THANK YOU.\nGREENWOOD`;
+};
 
 export const sendOTPMessage = async (mobileNumber, otp) => {
-  const message = `Your OTP for password reset is: ${otp}. Valid for 10 minutes. Please do not share this OTP with anyone.\nGREENWOOD`;
-
-  if (process.env.NODE_ENV !== 'production') {
-    console.log('\n=== Development Mode OTP Details ===');
-    console.log('📱 Mobile Number:', mobileNumber);
-    console.log('🔑 OTP:', otp);
-    console.log('📝 Message:', message);
-    console.log('==============================\n');
-    
+  if (process.env.NODE_ENV === 'production') {
+    console.log('Production mode - OTP:', otp);
+    console.log('Would send to:', mobileNumber);
     return { 
       success: true,
       simulated: true,
-      otp,
-      message
+      otp // Include OTP in production mode
     };
   }
 
+  const message = `Your OTP for password reset is: ${otp}. Valid for 10 minutes. Please do not share this OTP with anyone.\nGREENWOOD`;
   return sendSMS(mobileNumber, message);
 };

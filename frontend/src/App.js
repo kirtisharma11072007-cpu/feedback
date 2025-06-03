@@ -1,16 +1,19 @@
-import React, { Suspense, useEffect } from 'react'
-import { BrowserRouter, Route, Routes, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import React, { Suspense, useEffect, useState } from 'react'
+import { BrowserRouter, Route, Routes, Navigate, useLocation } from 'react-router-dom'
 import { useSelector } from 'react-redux'
-import { useAuth } from './components/StudentContext'
+import { useAuth, StudentProvider } from './components/StudentContext'
 import { useColorModes } from '@coreui/react'
+
 import './scss/style.scss'
 import './scss/examples.scss'
-import { StudentProvider } from './components/StudentContext'
+
 import LoginSelection from './components/LoginSelection'
 import { ToastContainer } from 'react-toastify'
 
-// Lazy-loaded components
+// Containers
 const DefaultLayout = React.lazy(() => import('./layout/DefaultLayout'))
+
+// Pages
 const Login = React.lazy(() => import('./components/Login'))
 const FeedbackFormWrapper = React.lazy(() => import('./components/FeedbackFormWrapper'))
 const StudentForm = React.lazy(() => import('./components/StudentDetails'))
@@ -18,26 +21,28 @@ const SubjectSelection = React.lazy(() => import('./components/SubjectSelection'
 const ThankYouPage = React.lazy(() => import('./components/ThankYou'))
 const ForgotPassword = React.lazy(() => import('./components/Forgotpssword'))
 
-// Direct imports for small components
-import TokenTester from './components/TokenTester'
-import SessionMonitor from './components/SessionMonitor'
-
 const loading = (
   <div className="pt-3 text-center">
     <div className="sk-spinner sk-spinner-pulse"></div>
   </div>
 )
 
+// ✅ Updated ProtectedRoute using <Navigate />
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated } = useAuth()
   const location = useLocation()
-  const navigate = useNavigate()
+
+  // Add a short delay to ensure auth state is updated
+  const [checked, setChecked] = useState(false)
 
   useEffect(() => {
-    if (!localStorage.getItem('token')) {
-      navigate('/login', { state: { from: location } })
-    }
-  }, [location, navigate])
+    const timer = setTimeout(() => setChecked(true), 50)
+    return () => clearTimeout(timer)
+  }, [])
+
+  if (!checked) {
+    return loading
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />
@@ -46,38 +51,39 @@ const ProtectedRoute = ({ children }) => {
   return children
 }
 
+// PublicRoute stays the same
 const PublicRoute = ({ children }) => {
   const { isAuthenticated } = useAuth()
   const location = useLocation()
-  return isAuthenticated ? (
-    <Navigate to={location.state?.from?.pathname || '/dashboard'} replace />
-  ) : (
-    children
-  )
+
+  if (isAuthenticated) {
+    return <Navigate to={location.state?.from?.pathname || '/dashboard'} replace />
+  }
+
+  return children
 }
 
 const App = () => {
-  const { setColorMode } = useColorModes('coreui-free-react-admin-template-theme')
+  const { isColorModeSet, setColorMode } = useColorModes('coreui-free-react-admin-template-theme')
   const storedTheme = useSelector((state) => state.theme)
 
   useEffect(() => {
-    const theme = localStorage.getItem('theme') || storedTheme || 'light'
-    setColorMode(theme)
-
-    const handleThemeChange = (e) => {
-      if (e.key === 'theme') {
-        setColorMode(e.newValue || 'light')
-      }
+    const urlParams = new URLSearchParams(window.location.href.split('?')[1])
+    const theme = urlParams.get('theme') && urlParams.get('theme').match(/^[A-Za-z0-9\s]+/)[0]
+    if (theme) {
+      setColorMode(theme)
     }
 
-    window.addEventListener('storage', handleThemeChange)
-    return () => window.removeEventListener('storage', handleThemeChange)
-  }, [setColorMode, storedTheme])
+    if (isColorModeSet()) {
+      return
+    }
+
+    setColorMode(storedTheme)
+  }, [])
 
   return (
     <BrowserRouter>
       <StudentProvider>
-        <SessionMonitor />
         <Suspense fallback={loading}>
           <Routes>
             <Route path="/" element={<Navigate to="/login" />} />
@@ -90,24 +96,23 @@ const App = () => {
                 </PublicRoute>
               }
             />
-            <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
             <Route path="/student-form" element={<StudentForm />} />
             <Route path="/subject-selection" element={<SubjectSelection />} />
             <Route path="/thank-you" element={<ThankYouPage />} />
-            <Route path="/feedback" element={<FeedbackFormWrapper />} />
+            <Route
+              path="/feedback"
+              element={
+                <Suspense fallback={loading}>
+                  <FeedbackFormWrapper />
+                </Suspense>
+              }
+            />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route
               path="/*"
               element={
                 <ProtectedRoute>
                   <DefaultLayout />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/test-tokens"
-              element={
-                <ProtectedRoute>
-                  <TokenTester />
                 </ProtectedRoute>
               }
             />

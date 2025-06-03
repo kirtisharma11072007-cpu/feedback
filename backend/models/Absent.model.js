@@ -30,7 +30,13 @@ const absentSchema = new Schema({
     },
     notificationStatus: {
         sent: { type: Boolean, default: false },
-        sentAt: Date
+        sentAt: Date,
+        error: String,
+        recipients: [{
+            number: String,
+            status: { type: String, enum: ['SUCCESS', 'FAILED'] },
+            sentAt: Date
+        }]
     }
 });
 

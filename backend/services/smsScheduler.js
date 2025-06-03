@@ -1,141 +1,122 @@
 import cron from 'node-cron';
 import ScheduledSMS from '../models/ScheduledSMS.js';
-import Absent from '../models/Absent.model.js'; // Fixed import path
+import Absent from '../models/Absent.model.js';
 import { sendSMS, generateAbsenteeMessage } from '../utils/sms.utils.js';
 
-const processSMSQueue = async () => {
-  try {
-    const pendingSMS = await ScheduledSMS.find({
-      status: 'PENDING',
-      scheduledTime: { $lte: new Date() },
-      retryCount: { $lt: 3 }
-    }).lean();
+const initSMSScheduler = () => {
+    // Check for pending SMS every minute
+    cron.schedule('* * * * *', async () => {
+        try {
+            // Process scheduled SMS messages
+            await processScheduledSMS();
+            
+            // Process absent notifications
+            await processAbsentNotifications();
+        } catch (error) {
+            console.error('SMS scheduler error:', error);
+        }
+    });
+};
 
-    console.log(`Processing ${pendingSMS.length} pending SMS messages`);
+const processScheduledSMS = async () => {
+    const pendingSMS = await ScheduledSMS.find({
+        status: 'PENDING',
+        scheduledTime: { $lte: new Date() },
+        retryCount: { $lt: 3 }
+    });
 
     for (const sms of pendingSMS) {
-      try {
-        const result = await sendSMS(sms.mobileNumber, sms.content);
-        
-        const updateData = {
-          status: result.success ? 'SENT' : 'FAILED',
-          lastAttempt: new Date(),
-          $inc: { retryCount: 1 }
-        };
-
-        if (!result.success) {
-          updateData.lastError = result.error;
+        try {
+            const result = await sendSMS(sms.mobileNumber, sms.content);
+            
+            if (result.success) {
+                sms.status = 'SENT';
+            } else {
+                sms.status = 'FAILED';
+                sms.lastError = result.error;
+                sms.retryCount += 1;
+            }
+            
+            sms.lastAttempt = new Date();
+            await sms.save();
+        } catch (error) {
+            console.error(`Error processing scheduled SMS ${sms._id}:`, error);
         }
-
-        await ScheduledSMS.findByIdAndUpdate(sms._id, updateData);
-        
-      } catch (error) {
-        console.error(`Error processing SMS ${sms._id}:`, error);
-      }
     }
-  } catch (error) {
-    console.error('SMS queue processing error:', error);
-  }
 };
 
-const processAbsenteeNotifications = async () => {
-  try {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+const processAbsentNotifications = async () => {
+    try {
+        // Find only records that haven't been processed
+        const unnotifiedAbsences = await Absent.find({
+            'notificationStatus.sent': false,
+            is_deleted: false
+        })
+        .populate('student_id', 'firstName surName mobileNumber')
+        .populate('subject_id', 'name subjects_abbr')
+        .lean();
 
-    // Find today's absences that haven't been notified
-    const newAbsences = await Absent.find({
-      date: {
-        $gte: today,
-        $lt: new Date(today.getTime() + 24 * 60 * 60 * 1000)
-      },
-      'notificationStatus.sent': { $ne: true }
-    })
-    .populate('student_id', 'fullName mobileNumber smsNumbers')
-    .populate('subject_id', 'name subjects_abbr')
-    .lean();
-
-    console.log(`Processing ${newAbsences.length} new absences`);
-
-    // Group absences by student
-    const studentAbsences = new Map();
-    
-    for (const absence of newAbsences) {
-      const studentId = absence.student_id?._id.toString();
-      if (!studentAbsences.has(studentId)) {
-        studentAbsences.set(studentId, {
-          student: absence.student_id,
-          date: absence.date,
-          subjects: []
-        });
-      }
-      studentAbsences.get(studentId).subjects.push({
-        name: absence.subject_id?.name,
-        subjects_abbr: absence.subject_id?.subjects_abbr
-      });
-    }
-
-    // Process each student's absences
-    for (const [studentId, data] of studentAbsences) {
-      try {
-        const { student, date, subjects } = data;
-        const numbers = [
-          student.mobileNumber,
-          ...(student.smsNumbers || [])
-        ].filter(num => num && num.startsWith('91'));
-
-        if (numbers.length === 0) {
-          console.warn(`No valid numbers found for student ${studentId}`);
-          continue;
-        }
-
-        const message = generateAbsenteeMessage(student.fullName, date, subjects);
-
-        // Create SMS records for each number
-        for (const number of numbers) {
-          await ScheduledSMS.create({
-            mobileNumber: number,
-            content: message,
-            scheduledTime: new Date(),
-            status: 'PENDING',
-            metadata: {
-              type: 'ABSENCE_NOTIFICATION',
-              studentId,
-              date: date
+        const groupedAbsences = unnotifiedAbsences.reduce((acc, absence) => {
+            const studentId = absence.student_id?._id.toString();
+            const dateKey = new Date(absence.date).toISOString().split('T')[0];
+            const key = `${studentId}-${dateKey}`;
+            
+            if (!acc[key]) {
+                acc[key] = {
+                    studentId,
+                    date: absence.date,
+                    student: absence.student_id,
+                    subjects: [],
+                    absenceIds: []
+                };
             }
-          });
-        }
+            
+            acc[key].subjects.push({
+                name: absence.subject_id?.name,
+                subjects_abbr: absence.subject_id?.subjects_abbr
+            });
+            acc[key].absenceIds.push(absence._id);
+            
+            return acc;
+        }, {});
 
-        // Mark absences as notified
-        await Absent.updateMany(
-          { 
-            student_id: studentId,
-            date: {
-              $gte: today,
-              $lt: new Date(today.getTime() + 24 * 60 * 60 * 1000)
+        for (const [key, data] of Object.entries(groupedAbsences)) {
+            try {
+                if (!data.student?.mobileNumber) {
+                    console.log(`No mobile number found for student ${data.studentId}`);
+                    continue;
+                }
+
+                const message = generateAbsenteeMessage(
+                    `${data.student.firstName} ${data.student.surName}`,
+                    data.date,
+                    data.subjects
+                );
+                const result = await sendSMS(data.student.mobileNumber, message);
+
+                await Absent.updateMany(
+                    { _id: { $in: data.absenceIds } },
+                    {
+                        notificationStatus: {
+                            sent: true,
+                            sentAt: new Date(),
+                            error: result.success ? null : result.error,
+                            recipients: [{
+                                number: data.student.mobileNumber,
+                                status: result.success ? 'SUCCESS' : 'FAILED',
+                                sentAt: new Date()
+                            }]
+                        }
+                    }
+                );
+
+            } catch (error) {
+                console.error(`Error processing notifications for ${key}:`, error);
             }
-          },
-          { 
-            'notificationStatus.sent': true,
-            'notificationStatus.sentAt': new Date()
-          }
-        );
-
-      } catch (error) {
-        console.error(`Error processing absences for student ${studentId}:`, error);
-      }
+        }
+    } catch (error) {
+        console.error('Error processing absent notifications:', error);
     }
-  } catch (error) {
-    console.error('Absentee notification processing error:', error);
-  }
-};
-
-const initSMSScheduler = () => {
-  // Process SMS queue every minute
-  cron.schedule('* * * * *', processSMSQueue);
-
-  // Process absences hourly during college hours (8 AM to 5 PM)
-  cron.schedule('0 8-17 * * *', processAbsenteeNotifications);
 };
 
 export default initSMSScheduler;

@@ -32,8 +32,9 @@ import {
   updatePhoneNumbers,
   refreshToken
 } from "../controller/register.controller.js";
-import { verifyUserAndSendOTP, verifyOTP, resetPassword } from '../controller/forgotPassword.controller.js';
 
+import { sendOTPMessage } from "../utils/sms.utils.js";
+import bcrypt from 'bcryptjs';
 const router = express.Router();
 
 const storage = multer.memoryStorage();
@@ -331,28 +332,113 @@ router.post("/faculty/import",
   }
 );
 
-// Update the forgot password route with better error handling
 router.post("/forgot-password/verify", async (req, res) => {
   try {
     const { mobileNumber, dob } = req.body;
-    const result = await verifyUserAndSendOTP(mobileNumber, dob);
     
-    if (!result.success) {
-      return res.status(400).json(result);
+    // Find user by mobile and DOB
+    const user = await Registers.findOne({ 
+      mobileNumber,
+      dob: new Date(dob),
+      is_deleted: false 
+    });
+
+    if (!user) {
+      return res.status(404).json({ message: "No user found with these details" });
     }
+
+    // Generate OTP
+    const otp = Math.floor(100000 + Math.random() * 900000);
     
-    return res.json(result);
+    // Store OTP and expiry in user document
+    user.resetPasswordOTP = otp;
+    user.resetPasswordExpiry = Date.now() + 10 * 60 * 1000; // 10 minutes
+    await user.save();
+
+    const smsResult = await sendOTPMessage(mobileNumber, otp);
+
+    if (process.env.NODE_ENV === 'production') {
+      return res.json({
+        message: "OTP sent successfully (Production Mode)",
+        otp: otp,
+        simulated: true
+      });
+    }
+
+    // Production mode handling
+    if (!smsResult.success) {
+      // Reset OTP if SMS failed
+      user.resetPasswordOTP = undefined;
+      user.resetPasswordExpiry = undefined;
+      await user.save();
+      
+      return res.status(500).json({ 
+        message: "Failed to send OTP. Please try again.",
+        error: smsResult.error 
+      });
+    }
+
+    res.json({ message: "OTP sent successfully" });
+
   } catch (error) {
-    console.error('Forgot password verification error:', error);
-    return res.status(500).json({
-      success: false,
-      message: 'Error processing forgot password request',
-      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    console.error('Forgot password error:', error);
+    res.status(500).json({ 
+      message: "Error processing request",
+      error: error.message 
     });
   }
 });
 
-router.post("/forgot-password/verify-otp", verifyOTP);
-router.post("/forgot-password/reset", resetPassword);
+router.post("/forgot-password/verify-otp", async (req, res) => {
+  try {
+    const { mobileNumber, otp } = req.body;
+    
+    const user = await Registers.findOne({
+      mobileNumber,
+      resetPasswordOTP: otp,
+      resetPasswordExpiry: { $gt: Date.now() },
+      is_deleted: false
+    });
+
+    if (!user) {
+      return res.status(400).json({ message: "Invalid or expired OTP" });
+    }
+
+    // OTP verified successfully
+    res.json({ message: "OTP verified successfully" });
+
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+router.post("/forgot-password/reset", async (req, res) => {
+  try {
+    const { mobileNumber, otp, newPassword } = req.body;
+
+    const user = await Registers.findOne({
+      mobileNumber,
+      resetPasswordOTP: otp,
+      resetPasswordExpiry: { $gt: Date.now() },
+      is_deleted: false
+    });
+
+    if (!user) {
+      return res.status(400).json({ message: "Invalid or expired OTP" });
+    }
+
+    // Update password
+    const salt = await bcrypt.genSalt(10);
+    user.password = await bcrypt.hash(newPassword, salt);
+    user.resetPasswordOTP = undefined;
+    user.resetPasswordExpiry = undefined;
+    await user.save();
+
+    res.json({ message: "Password reset successfully" });
+
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
 
 export default router;
