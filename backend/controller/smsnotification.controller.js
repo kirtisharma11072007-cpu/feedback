@@ -1,8 +1,6 @@
 import mongoose from 'mongoose';
 import Absent from '../models/Absent.model.js';
-import Registers from '../models/Registers.model.js';
-import Subject from '../models/Subject.model.js';
-import { sendSMS, generateAbsenteeMessage, generateFeeReceiptMessage } from '../utils/smsUtils.js';
+import { sendSMS, generateAbsenteeMessage, generateFeeReceiptMessage, sendSMSBatch } from '../utils/sms.utils.js';
 
 export const sendAbsenteesSMS = async (req, res) => {
     try {
@@ -106,24 +104,22 @@ export const getTodayAbsentees = async (req, res) => {
     try {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
-
         const tomorrow = new Date(today);
         tomorrow.setDate(tomorrow.getDate() + 1);
 
         const absentRecords = await Absent.find({
-            date: {
-                $gte: today,
-                $lt: tomorrow
-            },
+            date: { $gte: today, $lt: tomorrow },
             is_deleted: false,
-            is_disabled: false
+            is_disabled: false,
+            'notificationStatus.sent': { $ne: true } // Only get records not yet notified
         })
         .populate('student_id', 'fullName mobileNumber fatherNumber motherNumber')
-        .populate('subject_id', 'name subjects_abbr')  // Changed to include subjects_abbr
+        .populate('subject_id', 'name subjects_abbr')
         .populate('year_id', 'name')
         .populate('division_id', 'name')
         .lean();
 
+        // Group by student
         const groupedByStudent = absentRecords.reduce((acc, record) => {
             const key = record.student_id?._id.toString();
             if (!acc[key]) {
@@ -147,22 +143,71 @@ export const getTodayAbsentees = async (req, res) => {
             return acc;
         }, {});
 
+        // Update batch processing logic
+        const smsQueue = [];
+        for (const studentData of Object.values(groupedByStudent)) {
+            if (!studentData.mobileNumber || studentData.subjects.length === 0) continue;
+
+            const uniqueSubjects = [...new Set(studentData.subjects.map(s => s.subjects_abbr || s.name))];
+            const message = generateAbsenteeMessage(
+                studentData.studentName,
+                studentData.date,
+                uniqueSubjects.join(', ')
+            );
+
+            smsQueue.push({
+                studentId: studentData.studentId,
+                mobileNumber: studentData.mobileNumber,
+                content: message
+            });
+        }
+
+        console.log(`Processing ${smsQueue.length} SMS messages...`);
+        const { results, errors } = await sendSMSBatch(smsQueue);
+
+        // Process successful SMS results
+        const successfulSends = results.filter(result => result.success);
+        if (successfulSends.length > 0) {
+            const updatePromises = successfulSends.map(async (result) => {
+                await Absent.updateMany(
+                    {
+                        student_id: result.studentId,
+                        date: { $gte: today, $lt: tomorrow }
+                    },
+                    {
+                        $set: {
+                            'notificationStatus.sent': true,
+                            'notificationStatus.sentAt': new Date(),
+                            'notificationStatus.recipients': [{
+                                number: result.mobileNumber,
+                                status: 'SUCCESS',
+                                sentAt: new Date()
+                            }]
+                        }
+                    }
+                );
+            });
+
+            await Promise.all(updatePromises);
+        }
+
         res.json({
             totalAbsentees: Object.keys(groupedByStudent).length,
             totalAbsences: absentRecords.length,
+            smsResults: results,
+            batchErrors: errors,
             data: Object.values(groupedByStudent)
         });
 
     } catch (error) {
         console.error('Error in getTodayAbsentees:', error);
         res.status(500).json({
-            message: 'Error fetching today\'s absentees',
+            message: 'Error processing absentee notifications',
             error: error.message
         });
     }
 };
 
-// Helper function to get absentee data for a specific student
 const getTodayAbsenteesData = async (studentId) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
