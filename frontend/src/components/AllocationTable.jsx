@@ -500,57 +500,120 @@ const AllocationTable = () => {
   const renderTimetableView = (allocations) => {
     const { timeSlots, allocationMap } = organizeAllocationsByTimeAndDay(allocations)
 
-    const getFacultyName = (register_ids) => {
-      if (Array.isArray(register_ids)) {
-        return register_ids.map((t) => t.name || t.displayName || 'Unknown').join(', ')
-      }
-      // Handle single object case
+    const renderAllocationCell = (allocation) => {
       return (
-        register_ids?.displayName ||
-        register_ids?.name ||
-        (register_ids?.firstName && `${register_ids.firstName} ${registerIds.surName}`.trim()) ||
-        'Unknown Faculty'
+        <div key={allocation._id} className="p-2 mb-1 border rounded bg-light">
+          <div className="fw-bold text-primary">{allocation.subject_name}</div>
+          <div className="text-muted small">
+            <span className="badge bg-secondary me-1">{allocation.category}</span>
+
+            <span className="badge bg-info me-1">
+             {allocation.branch_id?.name} | Div- {allocation.division_id?.name} | {allocation.year_id?.name}
+            </span>
+             {allocation.batch_id?.name && (
+              <span className="badge bg-light text-dark me-1">Batch-{allocation.batch_id.name}</span>
+            )}
+          </div>
+          <div className="text-muted small mt-1">
+            <i className="fas fa-user-tie me-1"></i>
+            {Array.isArray(allocation.register_ids)
+              ? allocation.register_ids.map((t) => t.displayName || t.name).join(', ')
+              : allocation.register_ids?.displayName ||
+                allocation.register_ids?.name ||
+                ''}
+          </div>
+          {allocation.hall && (
+            <div className="text-muted small">
+              <i className="fas fa-door-open me-1"></i>
+              {allocation.hall}
+            </div>
+          )}
+        </div>
       )
     }
 
     return (
       <div className="table-responsive">
-        <CTable hover bordered>
-          <CTableHead>
-            <CTableRow>
-              <CTableHeaderCell>Time</CTableHeaderCell>
-              <CTableHeaderCell>Monday</CTableHeaderCell>
-              <CTableHeaderCell>Tuesday</CTableHeaderCell>
-              <CTableHeaderCell>Wednesday</CTableHeaderCell>
-              <CTableHeaderCell>Thursday</CTableHeaderCell>
-              <CTableHeaderCell>Friday</CTableHeaderCell>
-              <CTableHeaderCell>Saturday</CTableHeaderCell>
-              <CTableHeaderCell>Sunday</CTableHeaderCell>
-            </CTableRow>
-          </CTableHead>
-          <CTableBody>
-            {timeSlots.map((timeSlot) => (
-              <CTableRow key={timeSlot}>
-                <CTableDataCell>{timeSlot}</CTableDataCell>
-                {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(
-                  (day) => (
-                    <CTableDataCell key={day}>
-                      {allocationMap.get(timeSlot)[day].map((allocation) => (
-                        <div key={allocation._id}>
-                          {allocation.subject_name} ({allocation.category}) -{' '}
-                          {getFacultyName(allocation.register_ids)}
-                        </div>
-                      ))}
+        <CCard>
+          <CCardHeader>
+            <div className="text-center mb-2">
+              <h5 className="mb-1 fw-bold text-primary">{institution?.college_name}</h5>
+              <p className="small text-muted mb-2">{institution?.college_address}</p>
+              <h6 className="mb-0 fw-bold">WEEKLY TIMETABLE</h6>
+            </div>
+          </CCardHeader>
+          <CCardBody className="p-0">
+            <CTable hover bordered className="timetable-view mb-0">
+              <CTableHead>
+                <CTableRow className="bg-light">
+                  <CTableHeaderCell className="text-center align-middle" style={{ width: '120px' }}>
+                    Time
+                  </CTableHeaderCell>
+                  {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(
+                    (day) => (
+                      <CTableHeaderCell key={day} className="text-center align-middle">
+                        <div className="fw-bold">{day}</div>
+                      </CTableHeaderCell>
+                    ),
+                  )}
+                </CTableRow>
+              </CTableHead>
+              <CTableBody>
+                {timeSlots.map((timeSlot) => (
+                  <CTableRow key={timeSlot}>
+                    <CTableDataCell className="text-center align-middle bg-light fw-bold">
+                      {timeSlot}
                     </CTableDataCell>
-                  ),
-                )}
-              </CTableRow>
-            ))}
-          </CTableBody>
-        </CTable>
+                    {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(
+                      (day) => (
+                        <CTableDataCell
+                          key={day}
+                          className={`align-top ${allocationMap.get(timeSlot)[day].length ? 'p-2' : ''}`}
+                        >
+                          {allocationMap
+                            .get(timeSlot)
+                            [day].map((allocation) => renderAllocationCell(allocation))}
+                        </CTableDataCell>
+                      ),
+                    )}
+                  </CTableRow>
+                ))}
+              </CTableBody>
+            </CTable>
+          </CCardBody>
+        </CCard>
       </div>
     )
   }
+
+  // Add this CSS class to your stylesheet
+  const styles = `
+.timetable-view {
+  border-collapse: collapse;
+  min-width: 1200px;
+}
+
+.timetable-view th,
+.timetable-view td {
+  border: 1px solid #dee2e6;
+}
+
+.timetable-view th {
+  background-color: #f8f9fa;
+}
+
+.timetable-view .badge {
+  font-weight: normal;
+}
+
+.timetable-view .allocation-cell {
+  transition: all 0.2s ease-in-out;
+}
+
+.timetable-view .allocation-cell:hover {
+  transform: scale(1.02);
+}
+`
 
   const handleSubmit = (e) => {
     e.preventDefault()

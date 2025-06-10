@@ -1453,10 +1453,9 @@ const CreateMarks = () => {
 
           // Process student data
           const importedData = {}
+          const newChangedFields = {}
           const errors = []
-          const dataRows = excelData
-            .slice(headerRowIndex + 1)
-            .filter((row) => row && row.length > 0)
+          const dataRows = excelData.slice(headerRowIndex + 1).filter(row => row && row.length > 0)
           let processedCount = 0
           let errorCount = 0
 
@@ -1470,7 +1469,7 @@ const CreateMarks = () => {
               errorCount++
               continue
             }
-            const student = students.find((s) => s.rollNumber.toString() === rollNumber)
+            const student = students.find(s => s.rollNumber.toString() === rollNumber)
             if (!student) {
               errors.push(`Invalid Roll Number ${rollNumber} at row ${rowNum}`)
               errorCount++
@@ -1516,33 +1515,62 @@ const CreateMarks = () => {
               continue
             }
 
-            importedData[student._id] = {
+            const studentId = student._id
+
+            // Compare with original data to track changes
+            const originalData = originalMarksData[studentId] || {
+              theory: { marks: '', isAbsent: false },
+              practical: { marks: '', isAbsent: false },
+              assignment: { marks: '', isAbsent: false }
+            }
+
+            const isTheoryChanged =
+              theory.marks !== originalData.theory.marks ||
+              theory.isAbsent !== originalData.theory.isAbsent
+
+            const isPracticalChanged =
+              practical.marks !== originalData.practical.marks ||
+              practical.isAbsent !== originalData.practical.isAbsent
+
+            const isAssignmentChanged =
+              assignment.marks !== originalData.assignment.marks ||
+              assignment.isAbsent !== originalData.assignment.isAbsent
+
+            if (isTheoryChanged || isPracticalChanged || isAssignmentChanged) {
+              newChangedFields[studentId] = {
+                theory: isTheoryChanged,
+                practical: isPracticalChanged,
+                assignment: isAssignmentChanged
+              }
+            }
+
+            importedData[studentId] = {
               theory,
               practical,
-              assignment,
+              assignment
             }
             processedCount++
           }
 
           if (errors.length > 0) {
-            const errorMessage = formatErrorMessage(
-              errors,
-              dataRows.length,
-              processedCount,
-              errorCount,
-            )
+            const errorMessage = formatErrorMessage(errors, dataRows.length, processedCount, errorCount)
             toast.error(errorMessage, {
               autoClose: 8000,
               position: 'top-center',
-              style: { maxWidth: '500px', whiteSpace: 'pre-line' },
+              style: { maxWidth: '500px', whiteSpace: 'pre-line' }
             })
             return
           }
 
-          // Update marks data
-          setMarksData((prevData) => ({
+          // Update marks data and changed fields
+          setMarksData(prevData => ({
             ...prevData,
-            ...importedData,
+            ...importedData
+          }))
+
+          setChangedFields(prevFields => ({
+            ...prevFields,
+            ...newChangedFields
           }))
 
           toast.success(`Successfully imported ${processedCount} student records`)
