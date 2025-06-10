@@ -382,6 +382,13 @@ const _nav = () => {
     },
     {
       component: CNavItem,
+      name: 'Create Marks',
+      to: '/marks',
+      icon: <CIcon icon={cilPencil} customClassName="nav-icon" />,
+    },
+    attendanceGroup, // Add attendance group for faculty
+    {
+      component: CNavItem,
       name: 'Notifications',
       to: '/notification-list',
       icon: <CIcon icon={cilList} customClassName="nav-icon" />,
