@@ -39,7 +39,7 @@ const StudentNameUpdate = () => {
   const [students, setStudents] = useState([])
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
-  const [itemsPerPage] = useState(10)
+  const [itemsPerPage] = useState(100)
   const [updatingAll, setUpdatingAll] = useState(false)
   const [changedFields, setChangedFields] = useState({})
   const [originalStudents, setOriginalStudents] = useState([])

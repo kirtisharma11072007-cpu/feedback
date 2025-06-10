@@ -38,7 +38,7 @@ const AllNumberUpdate = () => {
   const [students, setStudents] = useState([])
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
-  const [itemsPerPage] = useState(10)
+  const [itemsPerPage] = useState(100)
   const [updatingAll, setUpdatingAll] = useState(false)
   const [changedFields, setChangedFields] = useState({})
   const [originalStudents, setOriginalStudents] = useState([])
@@ -74,7 +74,7 @@ const AllNumberUpdate = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!selectedYear || !selectedDivision) {
+    if (!selectedYear || !selectedDivision || !selectedBranch) {
       toast.error('Please select all required fields')
       return
     }
@@ -274,6 +274,7 @@ const AllNumberUpdate = () => {
                   value={selectedBranch}
                   onChange={(e) => setSelectedBranch(e.target.value)}
                   label="Select Branch"
+                  required
                 >
                   <option value="">Choose Branch...</option>
                   {branches.map((branch) => (
