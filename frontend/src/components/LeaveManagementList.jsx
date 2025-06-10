@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import axios from 'axios'
 import Select from 'react-select'
-import ExportButtons from './ExportButtons'
 import * as XLSX from 'xlsx'
 import {
   CCard,
@@ -29,6 +28,7 @@ import {
   CButtonGroup,
 } from '@coreui/react'
 import { toast } from 'react-toastify'
+import { formatDate } from '../utils'
 
 const LeaveManagementList = () => {
   const [leaves, setLeaves] = useState([])
@@ -169,8 +169,10 @@ const LeaveManagementList = () => {
       const formattedLeaves = response.data.map((leave) => ({
         ...leave,
         appliedDate: leave.metadata?.created?.datetime
-          ? new Date(leave.metadata.created.datetime).toLocaleDateString('en-GB')
+          ? new Date(leave.metadata.created.datetime.split(' ')[0]).toLocaleDateString('en-GB')
           : 'N/A',
+        fromDateFormatted: new Date(leave.fromDate).toLocaleDateString('en-GB'),
+        toDateFormatted: new Date(leave.toDate).toLocaleDateString('en-GB'),
       }))
       setLeaves(formattedLeaves)
       setCurrentPage(1)
@@ -238,8 +240,10 @@ const LeaveManagementList = () => {
       const formattedLeaves = response.data.map((leave) => ({
         ...leave,
         appliedDate: leave.metadata?.created?.datetime
-          ? new Date(leave.metadata.created.datetime).toLocaleDateString('en-GB')
+          ? new Date(leave.metadata.created.datetime.split(' ')[0]).toLocaleDateString('en-GB')
           : 'N/A',
+        fromDateFormatted: new Date(leave.fromDate).toLocaleDateString('en-GB'),
+        toDateFormatted: new Date(leave.toDate).toLocaleDateString('en-GB'),
       }))
       setLeaves(formattedLeaves)
       setShowHeaders(true)
@@ -406,7 +410,9 @@ const LeaveManagementList = () => {
         new Date(leave.toDate).toLocaleDateString('en-GB'),
         leave.status,
         leave.leaveType,
-        leave.appliedDate,
+        leave.metadata?.created?.datetime
+          ? new Date(leave.metadata.created.datetime.split(' ')[0]).toLocaleDateString('en-GB')
+          : 'N/A',
         leave.content,
         leave.comments || 'No comments',
       ])
@@ -588,7 +594,13 @@ const LeaveManagementList = () => {
                         </CTableDataCell>
                         <CTableDataCell>{leave.status}</CTableDataCell>
                         <CTableDataCell>{leave.leaveType}</CTableDataCell>
-                        <CTableDataCell>{leave.appliedDate}</CTableDataCell>
+                        <CTableDataCell>
+                          {leave.metadata?.created?.datetime
+                            ? new Date(
+                                leave.metadata.created.datetime.split(' ')[0],
+                              ).toLocaleDateString('en-GB')
+                            : 'N/A'}
+                        </CTableDataCell>
                         <CTableDataCell className="text-nowrap">
                           <CButtonGroup size="sm">
                             <CButton
@@ -673,7 +685,13 @@ const LeaveManagementList = () => {
                         </CTableDataCell>
                         <CTableDataCell>{leave.status}</CTableDataCell>
                         <CTableDataCell>{leave.leaveType}</CTableDataCell>
-                        <CTableDataCell>{leave.appliedDate}</CTableDataCell>
+                        <CTableDataCell>
+                          {leave.metadata?.created?.datetime
+                            ? new Date(
+                                leave.metadata.created.datetime.split(' ')[0],
+                              ).toLocaleDateString('en-GB')
+                            : 'N/A'}
+                        </CTableDataCell>
                         <CTableDataCell>{leave.content}</CTableDataCell>
                         <CTableDataCell>{leave.comments || 'No comments'}</CTableDataCell>
                       </CTableRow>
@@ -694,12 +712,10 @@ const LeaveManagementList = () => {
             <div>
               <CRow className="mb-3">
                 <CCol md={6}>
-                  <strong>From:</strong>{' '}
-                  {new Date(viewModal.leave.fromDate).toLocaleDateString('en-GB')}{' '}
+                  <strong>From:</strong> {formatDate(viewModal.leave.fromDate)}
                 </CCol>
                 <CCol md={6}>
-                  <strong>To:</strong>{' '}
-                  {new Date(viewModal.leave.toDate).toLocaleDateString('en-GB')}
+                  <strong>To:</strong> {formatDate(viewModal.leave.toDate)}
                 </CCol>
               </CRow>
               <CRow className="mb-3">

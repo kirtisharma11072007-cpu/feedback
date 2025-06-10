@@ -142,11 +142,11 @@ const LeaveManagement = () => {
           <CRow className="mb-3">
             <CCol md={6}>
               <CFormLabel>Applied By</CFormLabel>
-              <CFormInput type="text" value={appliedBy} readOnly />
+              <CFormInput type="text" value={appliedBy} readOnly className="bg-light" />
             </CCol>
             <CCol md={6}>
               <CFormLabel>Designation</CFormLabel>
-              <CFormInput type="text" value={designation} readOnly />
+              <CFormInput type="text" value={designation} readOnly className="bg-light" />
             </CCol>
           </CRow>
           <CRow className="mb-3">
