@@ -1,11 +1,8 @@
 import mongoose from 'mongoose';
 import ConductedClass from '../models/ConductedClass.model.js';
 import Absent from '../models/Absent.model.js';
-import Registers from '../models/Registers.model.js';
 import SubjectEnrollment from '../models/SubjectEnrollment.model.js';
-import ScheduledSMS from '../models/ScheduledSMS.js';
 import { initializeMetadata, updateDocumentMetadata } from './metadata.controller.js';
-import { generateAbsenteeMessage } from '../utils/sms.utils.js';
 export const createConductedClass = async (req, res) => {
     try {
         const {
@@ -111,43 +108,8 @@ export const createConductedClass = async (req, res) => {
         }));
 
         if (absentRecords.length > 0) {
-            // Create absent records
-            const createdAbsents = await Absent.insertMany(absentRecords);
-
-            // Schedule SMS notifications for each absent student
-            const smsPromises = createdAbsents.map(async (absent) => {
-                const student = await Registers.findById(absent.student_id)
-                    .select('firstName surName mobileNumber')
-                    .lean();
-
-                const subject = await mongoose.model('Subject').findById(absent.subject_id)
-                    .select('name subjects_abbr')
-                    .lean();
-
-                if (student?.mobileNumber) {
-                    const content = generateAbsenteeMessage(
-                        `${student.firstName} ${student.surName}`,
-                        absent.date,
-                        [{ name: subject.name, subjects_abbr: subject.subjects_abbr || subject.name }]
-                    );
-
-                    const scheduledSMS = new ScheduledSMS({
-                        mobileNumber: student.mobileNumber,
-                        content: content,
-                        scheduledTime: new Date(),
-                        status: 'PENDING',
-                        metadata: {
-                            type: 'ABSENCE_NOTIFICATION',
-                            studentId: student._id,
-                            date: absent.date,
-                            subjectId: absent.subject_id
-                        }
-                    });
-                    return scheduledSMS.save();
-                }
-            });
-
-            await Promise.all(smsPromises.filter(Boolean));
+            // Create absent records without SMS
+            await Absent.insertMany(absentRecords);
         }
 
         const populatedClass = await ConductedClass.findById(conductedClass._id)
@@ -155,7 +117,7 @@ export const createConductedClass = async (req, res) => {
             .populate('year_id', 'name')
             .populate('division_id', 'name')
             .populate('subject_id', 'name')
-            .populate('faculty_id', 'name fullName') // Add fullName to population
+            .populate('faculty_id', 'name fullName')
             .populate('batch_id', 'name');
 
         res.status(201).json(populatedClass);

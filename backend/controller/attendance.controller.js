@@ -16,13 +16,19 @@ export const getAllocationsBySearchCriteria = async (req, res) => {
             is_deleted: false,
         };
 
-        if (branch_id) query.branch_id = new mongoose.Types.ObjectId(branch_id);
-        if (year_id) query.year_id = new mongoose.Types.ObjectId(year_id);
-        if (division_id) query.division_id = new mongoose.Types.ObjectId(division_id);
-
-        // For faculty users or when register_ids is provided
-        if (role === 'faculty' || register_ids) {
-            query.register_ids = role === 'faculty' ? adminId : register_ids;
+        // For faculty, always enforce their ID and today's date
+        if (role === 'faculty') {
+            query.register_ids = adminId;
+            
+            if (!date) {
+                return res.status(400).json({ message: 'Date is required for faculty' });
+            }
+        } else {
+            // For admin, use provided filters
+            if (branch_id) query.branch_id = new mongoose.Types.ObjectId(branch_id);
+            if (year_id) query.year_id = new mongoose.Types.ObjectId(year_id);
+            if (division_id) query.division_id = new mongoose.Types.ObjectId(division_id);
+            if (register_ids) query.register_ids = register_ids;
         }
 
         if (date) {

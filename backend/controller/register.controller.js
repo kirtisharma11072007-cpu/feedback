@@ -1859,26 +1859,21 @@ export const searchStudents = async (req, res) => {
         }
       })
       .populate('designation_id', 'name')
-      .select('-password');
+      .select('-password')
+      .lean(); // Convert to plain objects
 
-    // Custom sorting function
-    const customSort = (a, b) => {
-      if (a.rollNumber && b.rollNumber) {
-        const aNum = parseInt(a.rollNumber);
-        const bNum = parseInt(b.rollNumber);
-        if (!isNaN(aNum) && !isNaN(bNum)) {
-          return aNum - bNum;
-        }
-        return a.rollNumber.localeCompare(b.rollNumber);
+    // Custom numeric sort function for roll numbers
+    students.sort((a, b) => {
+      // Extract numeric portion from roll numbers
+      const aNum = parseInt(a.rollNumber?.replace(/[^\d]/g, '')) || 0;
+      const bNum = parseInt(b.rollNumber?.replace(/[^\d]/g, '')) || 0;
+      
+      if (aNum === bNum) {
+        // If numeric parts are equal, sort by original roll number string
+        return (a.rollNumber || '').localeCompare(b.rollNumber || '');
       }
-      
-      if (a.rollNumber) return -1;
-      if (b.rollNumber) return 1;
-      
-      return a.fullName.localeCompare(b.fullName);
-    };
-
-    students.sort(customSort);
+      return aNum - bNum;
+    });
 
     const total = students.length;
     students = students.slice(skip, skip + parseInt(limit));
@@ -1887,7 +1882,9 @@ export const searchStudents = async (req, res) => {
       const enrollments = await SubjectEnrollment.find({
         student_id: student._id,
         is_deleted: false
-      }).populate('subject_id', 'name type');
+      })
+      .populate('subject_id', 'name type')
+      .lean(); // Add lean here too
 
       const mainSubjects = enrollments
         .filter(e => e.subject_type === 'main')
@@ -1903,9 +1900,9 @@ export const searchStudents = async (req, res) => {
           subject_name: e.subject_id.name
         }));
 
-      const studentObj = student.toObject();
+      // Return directly since student is already a plain object from .lean()
       return {
-        ...studentObj,
+        ...student,
         subjects: {
           main: mainSubjects,
           elective: electiveSubjects
@@ -2209,6 +2206,25 @@ export const batchUpdateStudentSubjects = async (req, res) => {
       });
     }
 
+    // First, fetch all students to be updated
+    const studentIds = updates.map(u => u.studentId);
+    const students = await Registers.find({ _id: { $in: studentIds } }).lean();
+    
+    // Sort updates based on numeric roll numbers
+    const sortedUpdates = updates.sort((a, b) => {
+      const studentA = students.find(s => s._id.toString() === a.studentId);
+      const studentB = students.find(s => s._id.toString() === b.studentId);
+      
+      // Extract numeric portion from roll numbers
+      const aNum = parseInt(studentA?.rollNumber?.replace(/[^\d]/g, '')) || 0;
+      const bNum = parseInt(studentB?.rollNumber?.replace(/[^\d]/g, '')) || 0;
+      
+      if (aNum === bNum) {
+        return (studentA?.rollNumber || '').localeCompare(studentB?.rollNumber || '');
+      }
+      return aNum - bNum;
+    });
+
     const results = {
       successCount: 0,
       failCount: 0,
@@ -2216,7 +2232,8 @@ export const batchUpdateStudentSubjects = async (req, res) => {
       updatedEnrollments: {}
     };
 
-    for (const update of updates) {
+    // Process sorted updates
+    for (const update of sortedUpdates) {
       try {
         const { studentId, subjects } = update;
 
@@ -2504,7 +2521,7 @@ export const handleFacultyImport = async (req, res) => {
         }
 
         const rowData = headers.reduce((obj, header, index) => {
-          obj[header] = row[index]?.toString().trim() || '';
+          obj[header] = row[index] = row[index]?.toString().trim() || '';
           return obj;
         }, {});
 
