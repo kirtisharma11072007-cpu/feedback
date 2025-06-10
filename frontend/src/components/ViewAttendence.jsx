@@ -271,7 +271,14 @@ const ViewAttendence = () => {
 
       setChangedFields({})
 
-      setSelectedClassDetails(classData)
+      // Update the selectedClassDetails with all the necessary information
+      const updatedClassDetails = {
+        ...classData,
+        branch: classData.branch_id?.name || 'N/A',
+        year: classData.year_id?.name || 'N/A',
+        division: classData.division_id?.name || 'N/A',
+      }
+      setSelectedClassDetails(updatedClassDetails)
       setStudents([...present, ...absent].sort((a, b) => a.rollNumber - b.rollNumber))
       setShowAttendanceForm(true)
     } catch (error) {
@@ -498,19 +505,34 @@ const ViewAttendence = () => {
                   <CCol md={6}>
                     <div className="d-flex align-items-center">
                       <div className="me-2">
+                        <i className="fas fa-graduation-cap text-primary"></i>
+                      </div>
+                      <div>
+                        <small className="text-muted">Branch</small>
+                        <div className="fw-bold">{viewModal.classData.branch_id?.name || 'N/A'}</div>
+                      </div>
+                    </div>
+                  </CCol>
+                  <CCol md={6}>
+                    <div className="d-flex align-items-center">
+                      <div className="me-2">
+                        <i className="fas fa-calendar-alt text-primary"></i>
+                      </div>
+                      <div>
+                        <small className="text-muted">Year</small>
+                        <div className="fw-bold">{viewModal.classData.year_id?.name || 'N/A'}</div>
+                      </div>
+                    </div>
+                  </CCol>
+                  <CCol md={6}>
+                    <div className="d-flex align-items-center">
+                      <div className="me-2">
                         <i className="fas fa-user text-primary"></i>
                       </div>
                       <div>
                         <small className="text-muted">Faculty</small>
                         <div className="fw-bold">
                           {(() => {
-                            console.log('View modal faculty details:', {
-                              faculty_name: viewModal.classData.faculty_id?.fullName,
-                              firstName: viewModal.classData.faculty_id?.firstName,
-                              surName: viewModal.classData.faculty_id?.surName,
-                              name: viewModal.classData.faculty_id?.name,
-                            })
-
                             return (
                               viewModal.classData.faculty_name ||
                               viewModal.classData.faculty_id?.fullName ||
@@ -531,7 +553,9 @@ const ViewAttendence = () => {
                       </div>
                       <div>
                         <small className="text-muted">Date</small>
-                        <div className="fw-bold">{formatDate(viewModal.classData.date)}</div>
+                        <div className="fw-bold">
+                          {formatDate(viewModal.classData.date)} ({new Date(viewModal.classData.date).toLocaleDateString('en-US', { weekday: 'long' })})
+                        </div>
                       </div>
                     </div>
                   </CCol>
@@ -698,39 +722,39 @@ const ViewAttendence = () => {
             </div>
           </CCardHeader>
           <CCardBody>
-            <div className=" p-3 mb-4 rounded">
+            <div className="p-3 mb-4  rounded">
               <h5 className="mb-3">Class Details:</h5>
               <div className="row g-3">
                 <div className="col-md-3">
-                  <strong>Date:</strong> {formatDate(selectedClassDetails.date)} (
-                  {new Date(selectedClassDetails.date).toLocaleDateString('en-US', {
+                  <strong>Date:</strong> {formatDate(selectedClassDetails?.date)} (
+                  {new Date(selectedClassDetails?.date).toLocaleDateString('en-US', {
                     weekday: 'long',
                   })}
                   )
                 </div>
                 <div className="col-md-3">
-                  <strong>Branch:</strong> {selectedClassDetails.branch}
+                  <strong>Branch:</strong> {selectedClassDetails?.branch_id?.name || 'N/A'}
                 </div>
                 <div className="col-md-3">
-                  <strong>Year:</strong> {selectedClassDetails.year}
+                  <strong>Year:</strong> {selectedClassDetails?.year_id?.name || 'N/A'}
                 </div>
                 <div className="col-md-3">
-                  <strong>Division:</strong> {selectedClassDetails.division}
+                  <strong>Division:</strong> {selectedClassDetails?.division_id?.name || 'N/A'}
                 </div>
                 <div className="col-md-3">
-                  <strong>Subject:</strong> {selectedClassDetails.subject_id?.name}
+                  <strong>Subject:</strong> {selectedClassDetails?.subject_id?.name}
                 </div>
                 <div className="col-md-3">
                   <strong>Faculty:</strong>{' '}
-                  {selectedClassDetails.faculty_id?.fullName ||
-                    selectedClassDetails.faculty_id?.name}
+                  {selectedClassDetails?.faculty_id?.fullName ||
+                    selectedClassDetails?.faculty_id?.name}
                 </div>
                 <div className="col-md-3">
-                  <strong>Time:</strong> {formatTime(selectedClassDetails.startTime)} -{' '}
-                  {formatTime(selectedClassDetails.endTime)}
+                  <strong>Time:</strong> {formatTime(selectedClassDetails?.startTime)} -{' '}
+                  {formatTime(selectedClassDetails?.endTime)}
                 </div>
                 <div className="col-md-3">
-                  <strong>Batch:</strong> {selectedClassDetails.batch_id?.name || 'All'}
+                  <strong>Batch:</strong> {selectedClassDetails?.batch_id?.name || 'All'}
                 </div>
               </div>
             </div>
@@ -786,7 +810,7 @@ const ViewAttendence = () => {
 
             <CTable bordered hover responsive>
               <CTableHead>
-                <CTableRow className="bg-light">
+                <CTableRow className="">
                   <CTableHeaderCell style={{ width: '10%' }}>Roll No</CTableHeaderCell>
                   <CTableHeaderCell style={{ width: '30%' }}>Name</CTableHeaderCell>
                   <CTableHeaderCell style={{ width: '10%' }} className="text-center">
@@ -964,7 +988,7 @@ const ViewAttendence = () => {
           <CCardBody>
             <CTable bordered hover responsive>
               <CTableHead>
-                <CTableRow className="bg-light">
+                <CTableRow className="">
                   <CTableHeaderCell style={{ width: '25%' }}>Subject</CTableHeaderCell>
                   <CTableHeaderCell style={{ width: '20%' }}>Faculty</CTableHeaderCell>
                   <CTableHeaderCell style={{ width: '15%' }}>Category</CTableHeaderCell>

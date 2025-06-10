@@ -205,6 +205,42 @@ const CreateAttendence = () => {
     fetchOptions()
   }, [navigate, userRole, facultyDetails])
 
+  useEffect(() => {
+    const fetchTodaysAllocations = async () => {
+      if (userRole === 'faculty') {
+        try {
+          const headers = getAuthHeaders()
+          if (!headers) return
+
+          const today = new Date().toISOString().split('T')[0]
+          setFormData((prev) => ({ ...prev, date: today }))
+
+          const response = await axios.get('/api/attendance/allocations', {
+            ...headers,
+            params: {
+              date: today,
+              register_ids: facultyDetails?._id,
+            },
+          })
+
+          setAllocations(response.data)
+          setShowResults(true)
+
+          if (response.data.length === 0) {
+            toast.info('No classes scheduled for you today')
+          }
+        } catch (error) {
+          console.error("Error fetching today's allocations:", error)
+          toast.error("Failed to load today's schedule")
+        }
+      }
+    }
+
+    if (facultyDetails && userRole === 'faculty') {
+      fetchTodaysAllocations()
+    }
+  }, [facultyDetails, userRole])
+
   const handleInputChange = (e) => {
     const { name, value } = e.target
     setFormData((prev) => ({
@@ -651,96 +687,104 @@ const CreateAttendence = () => {
     <div className="p-4">
       {!showAttendanceForm ? (
         <>
-          <CCard>
-            <CCardHeader>
-              <strong>Search Attendance</strong>
-            </CCardHeader>
-            <CCardBody>
-              <CForm onSubmit={handleSubmit}>
-                <CRow className="g-3">
-                  <CCol md={6}>
-                    <RequiredLabel>Date</RequiredLabel>
-                    <input
-                      type="date"
-                      className="form-control"
-                      name="date"
-                      value={formData.date}
-                      onChange={handleInputChange}
-                    />
-                  </CCol>
-
-                  <CCol md={6}>
-                    <RequiredLabel>Branch</RequiredLabel>
-                    <CFormSelect
-                      name="branch"
-                      value={formData.branch}
-                      onChange={handleInputChange}
-                      required
-                    >
-                      <option value="">Select Branch</option>
-                      {options.branches.map((branch) => (
-                        <option key={branch._id} value={branch._id}>
-                          {branch.name}
-                        </option>
-                      ))}
-                    </CFormSelect>
-                  </CCol>
-
-                  <CCol md={6}>
-                    <RequiredLabel>Year</RequiredLabel>
-                    <CFormSelect
-                      name="year"
-                      value={formData.year}
-                      onChange={handleInputChange}
-                      required
-                    >
-                      <option value="">Select Year</option>
-                      {options.years.map((year) => (
-                        <option key={year._id} value={year._id}>
-                          {year.name}
-                        </option>
-                      ))}
-                    </CFormSelect>
-                  </CCol>
-
-                  <CCol md={6}>
-                    <RequiredLabel>Division</RequiredLabel>
-                    <CFormSelect
-                      name="division"
-                      value={formData.division}
-                      onChange={handleInputChange}
-                      required
-                    >
-                      <option value="">Select Division</option>
-                      {options.divisions.map((division) => (
-                        <option key={division._id} value={division._id}>
-                          {division.name}
-                        </option>
-                      ))}
-                    </CFormSelect>
-                  </CCol>
-
-                  <CCol xs={12}>
-                    <CButton type="submit" color="primary" disabled={isSubmitting}>
-                      {isSubmitting ? (
-                        <>
-                          <CSpinner size="sm" className="me-2" />
-                          Searching...
-                        </>
-                      ) : (
-                        'Search Attendance'
-                      )}
-                    </CButton>
-                  </CCol>
-                </CRow>
-              </CForm>
-            </CCardBody>
-          </CCard>
-
-          {showResults && (
-            <CCard className="mt-4">
+          {/* Show search form only for admin */}
+          {userRole !== 'faculty' && (
+            <CCard>
               <CCardHeader>
-                <strong>{userRole === 'faculty' ? 'Your Classes' : 'Matching Allocations'}</strong>
+                <strong>Search Attendance</strong>
+              </CCardHeader>
+              <CCardBody>
+                <CForm onSubmit={handleSubmit}>
+                  <CRow className="g-3">
+                    <CCol md={6}>
+                      <RequiredLabel>Date</RequiredLabel>
+                      <input
+                        type="date"
+                        className="form-control"
+                        name="date"
+                        value={formData.date}
+                        onChange={handleInputChange}
+                      />
+                    </CCol>
+
+                    <CCol md={6}>
+                      <RequiredLabel>Branch</RequiredLabel>
+                      <CFormSelect
+                        name="branch"
+                        value={formData.branch}
+                        onChange={handleInputChange}
+                        required
+                      >
+                        <option value="">Select Branch</option>
+                        {options.branches.map((branch) => (
+                          <option key={branch._id} value={branch._id}>
+                            {branch.name}
+                          </option>
+                        ))}
+                      </CFormSelect>
+                    </CCol>
+
+                    <CCol md={6}>
+                      <RequiredLabel>Year</RequiredLabel>
+                      <CFormSelect
+                        name="year"
+                        value={formData.year}
+                        onChange={handleInputChange}
+                        required
+                      >
+                        <option value="">Select Year</option>
+                        {options.years.map((year) => (
+                          <option key={year._id} value={year._id}>
+                            {year.name}
+                          </option>
+                        ))}
+                      </CFormSelect>
+                    </CCol>
+
+                    <CCol md={6}>
+                      <RequiredLabel>Division</RequiredLabel>
+                      <CFormSelect
+                        name="division"
+                        value={formData.division}
+                        onChange={handleInputChange}
+                        required
+                      >
+                        <option value="">Select Division</option>
+                        {options.divisions.map((division) => (
+                          <option key={division._id} value={division._id}>
+                            {division.name}
+                          </option>
+                        ))}
+                      </CFormSelect>
+                    </CCol>
+
+                    <CCol xs={12}>
+                      <CButton type="submit" color="primary" disabled={isSubmitting}>
+                        {isSubmitting ? (
+                          <>
+                            <CSpinner size="sm" className="me-2" />
+                            Searching...
+                          </>
+                        ) : (
+                          'Search Attendance'
+                        )}
+                      </CButton>
+                    </CCol>
+                  </CRow>
+                </CForm>
+              </CCardBody>
+            </CCard>
+          )}
+
+          {/* Show allocations table */}
+          {(showResults || userRole === 'faculty') && (
+            <CCard className={userRole !== 'faculty' ? 'mt-4' : ''}>
+              <CCardHeader>
+                <strong>
+                  {userRole === 'faculty'
+                    ? `Today's Classes (${new Date().toLocaleDateString()})`
+                    : 'Matching Allocations'}
+                </strong>
               </CCardHeader>
               <CCardBody>
                 <CTable bordered hover>
