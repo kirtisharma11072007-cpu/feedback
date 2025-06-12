@@ -43,7 +43,7 @@ const ExamMinMax = () => {
     showConfirmation: false,
   })
   const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage] = useState(5)
+  const [itemsPerPage] = useState(20)
   const [institution, setInstitution] = useState(null)
 
   const navigate = useNavigate()
@@ -314,8 +314,24 @@ const ExamMinMax = () => {
   }
 
   const getAllItemsForExport = () => {
-    // Return all data for export instead of just current page
-    return marksData.map((subject, index) => [
+    // Add header rows with exam details
+    const headerRows = [
+      [`Exam: ${activeExam?.category} (${activeExam?.code} - ${activeExam?.type})`],
+      [
+        'Sr No',
+        'Subject Name',
+        'Theory Marks - Min',
+        'Theory Marks - Max',
+        'Practical Marks - Min',
+        'Practical Marks - Max',
+        'Assignment Marks - Min',
+        'Assignment Marks - Max',
+        'Min Passing',
+        'Max Total',
+      ],
+    ]
+
+    const dataRows = marksData.map((subject, index) => [
       index + 1,
       subject.subjectName,
       subject.minTheory,
@@ -327,6 +343,8 @@ const ExamMinMax = () => {
       subject.minPass,
       subject.maxTotal,
     ])
+
+    return [...headerRows, ...dataRows]
   }
 
   const handleExportData = (type) => {
@@ -558,21 +576,7 @@ const ExamMinMax = () => {
                 filename={`${activeExam?.category}_${activeExam?.code}_marks_criteria_complete`}
                 reportTitle="Exam Marks Criteria"
                 institution={institution}
-                excelData={[
-                  [
-                    'Sr No',
-                    'Subject Name',
-                    'Theory Marks - Min',
-                    'Theory Marks - Max',
-                    'Practical Marks - Min',
-                    'Practical Marks - Max',
-                    'Assignment Marks - Min',
-                    'Assignment Marks - Max',
-                    'Min Passing',
-                    'Max Total',
-                  ],
-                  ...getAllItemsForExport(),
-                ]}
+                excelData={getAllItemsForExport()}
                 beforePDFExport={() => {
                   const rows = document.querySelectorAll('#marksDetailTable .d-none')
                   rows.forEach((row) => row.classList.remove('d-none'))

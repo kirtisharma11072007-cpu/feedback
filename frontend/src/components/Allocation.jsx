@@ -17,7 +17,12 @@ import {
 } from '@coreui/react'
 import { useDropzone } from 'react-dropzone'
 import CIcon from '@coreui/icons-react'
-import { cilCloudUpload, cilArrowCircleBottom, cilArrowCircleTop, cilCloudDownload } from '@coreui/icons'
+import {
+  cilCloudUpload,
+  cilArrowCircleBottom,
+  cilArrowCircleTop,
+  cilCloudDownload,
+} from '@coreui/icons'
 import { toast } from 'react-toastify'
 import * as XLSX from 'xlsx'
 
@@ -184,6 +189,25 @@ const AllocationForm = () => {
     e.preventDefault()
     setIsSubmitting(true)
 
+    const requiredFields = {
+      branch: 'Branch',
+      subject: 'Subject',
+      registers: 'Faculty',
+      division: 'Division',
+      year: 'Year',
+      category: 'Category',
+    }
+
+    const missingFields = Object.entries(requiredFields)
+      .filter(([key]) => !formData[key])
+      .map(([, label]) => label)
+
+    if (missingFields.length > 0) {
+      toast.error(`Required fields missing: ${missingFields.join(', ')}`)
+      setIsSubmitting(false)
+      return
+    }
+
     try {
       const selectedSubject = options.subjects.find((sub) => sub.value === formData.subject)
       if (!selectedSubject) {
@@ -226,6 +250,18 @@ const AllocationForm = () => {
       if (error.response?.status === 401) {
         toast.error('Please login to continue')
         navigate('/login')
+      } else if (error.response?.status === 409) {
+        toast.error(
+          'This allocation already exists. Please check the following:\n' +
+            '- Same faculty\n' +
+            '- Same subject\n' +
+            '- Same branch\n' +
+            '- Same year\n' +
+            '- Same division\n' +
+            '- Same batch (if applicable)\n' +
+            '- Same category',
+          { autoClose: 6000 },
+        )
       } else {
         toast.error(error.response?.data?.message || 'Failed to save allocation')
       }

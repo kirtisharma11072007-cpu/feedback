@@ -26,6 +26,7 @@ import {
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import { useNavigate } from 'react-router-dom'
+import { formatDate } from '../utils'
 
 const CreateAttendence = () => {
   const [formData, setFormData] = useState({
@@ -539,7 +540,7 @@ const CreateAttendence = () => {
             <h5 className="mb-3">Class Details:</h5>
             <div className="row g-3">
               <div className="col-md-3">
-                <strong>Date:</strong> {selectedAllocationDetails.date} (
+                <strong>Date:</strong> {formatDate(selectedAllocationDetails.date)} (
                 {getDayName(selectedAllocationDetails.date)})
               </div>
               <div className="col-md-3">
@@ -782,7 +783,7 @@ const CreateAttendence = () => {
               <CCardHeader>
                 <strong>
                   {userRole === 'faculty'
-                    ? `Today's Classes (${new Date().toLocaleDateString()})`
+                    ? `Today's Classes (${formatDate(new Date())})`
                     : 'Matching Allocations'}
                 </strong>
               </CCardHeader>
@@ -790,6 +791,9 @@ const CreateAttendence = () => {
                 <CTable bordered hover>
                   <CTableHead>
                     <CTableRow>
+                      <CTableHeaderCell>Branch</CTableHeaderCell>
+                      <CTableHeaderCell>Year</CTableHeaderCell>
+                      <CTableHeaderCell>Division</CTableHeaderCell>
                       <CTableHeaderCell>Subject</CTableHeaderCell>
                       <CTableHeaderCell>Faculty</CTableHeaderCell>
                       <CTableHeaderCell>Date & Day</CTableHeaderCell>
@@ -804,32 +808,33 @@ const CreateAttendence = () => {
                     {allocations.length > 0 ? (
                       allocations.map((allocation) => (
                         <CTableRow key={allocation._id}>
-                          <CTableDataCell>{allocation.subject_name}</CTableDataCell>
                           <CTableDataCell>
-                            {(() => {
-                              // Debug logging
-                              console.log('Allocation faculty details:', {
-                                faculty_name: allocation.faculty_name,
-                                register_ids: allocation.register_ids,
-                              })
-
-                              return (
-                                allocation.faculty_name ||
-                                (allocation.register_ids &&
-                                  (allocation.register_ids.fullName ||
-                                    `${allocation.register_ids.firstName || ''} ${allocation.register_ids.surName || ''}`.trim())) ||
-                                'Not Assigned'
-                              )
-                            })()}
+                            {options.branches.find((b) => b._id === formData.branch)?.name || '-'}
                           </CTableDataCell>
                           <CTableDataCell>
-                            {formData.date} ({getDayName(formData.date)})
+                            {options.years.find((y) => y._id === formData.year)?.name || '-'}
+                          </CTableDataCell>
+                          <CTableDataCell>
+                            {options.divisions.find((d) => d._id === formData.division)?.name || '-'}
+                          </CTableDataCell>
+                          <CTableDataCell>{allocation.subject_name}</CTableDataCell>
+                          <CTableDataCell>
+                            {allocation.faculty_name ||
+                              (allocation.register_ids &&
+                                (allocation.register_ids.fullName ||
+                                  `${allocation.register_ids.firstName || ''} ${
+                                    allocation.register_ids.surName || ''
+                                  }`.trim())) ||
+                              'Not Assigned'}
+                          </CTableDataCell>
+                          <CTableDataCell>
+                            {formatDate(formData.date)} ({getDayName(formData.date)})
                           </CTableDataCell>
                           <CTableDataCell>{allocation.category}</CTableDataCell>
                           <CTableDataCell>
                             {formatTime(allocation.startTime)} - {formatTime(allocation.endTime)}
                           </CTableDataCell>
-                          <CTableDataCell>{allocation.batch_id?.name}</CTableDataCell>
+                          <CTableDataCell>{allocation.batch_id?.name || 'All'}</CTableDataCell>
                           <CTableDataCell>{allocation.hall}</CTableDataCell>
                           <CTableDataCell>
                             <CButton
@@ -844,7 +849,7 @@ const CreateAttendence = () => {
                       ))
                     ) : (
                       <CTableRow>
-                        <CTableDataCell colSpan="8" className="text-center">
+                        <CTableDataCell colSpan="11" className="text-center">
                           No matching allocations found
                         </CTableDataCell>
                       </CTableRow>

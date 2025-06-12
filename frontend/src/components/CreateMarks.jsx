@@ -20,7 +20,7 @@ import {
   CPagination,
   CPaginationItem,
 } from '@coreui/react'
-import { cilPencil, cilCloudUpload, cilArrowCircleBottom, cilArrowCircleTop } from '@coreui/icons'
+import { cilPencil, cilCloudUpload, cilArrowCircleBottom, cilArrowCircleTop, cilCloudDownload } from '@coreui/icons'
 import CIcon from '@coreui/icons-react'
 import { toast } from 'react-toastify'
 import axios from '../utils'
@@ -799,6 +799,55 @@ const CreateMarks = () => {
     XLSX.writeFile(wb, `marks_${selectedSubject?.subject_code || 'export'}.xlsx`)
   }
 
+  const downloadImportTemplate = () => {
+    try {
+      const headers = [
+        'Roll No',
+        'Name',
+        'Theory Marks',
+        'Practical Marks',
+        'Assignment Marks',
+      ]
+
+      const sampleData = [
+        [
+          '1', // Roll No
+          'John Doe', // Student Name
+          '80', // Theory Marks
+          '85', // Practical Marks
+          '90', // Assignment Marks
+        ],
+        [
+          '2',
+          'Jane Smith',
+          'AB', // Use AB for Absent
+          '75',
+          '80',
+        ],
+      ]
+
+      const ws = XLSX.utils.aoa_to_sheet([
+        [institution?.college_name || ''],
+        [institution?.college_address || ''],
+        ['MARKS SUBMISSION'],
+        [], // Empty row
+        headers,
+        ...sampleData
+      ])
+
+      // Add column widths
+      ws['!cols'] = headers.map(() => ({ wch: 15 }))
+
+      const wb = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(wb, ws, 'Import Template')
+
+      XLSX.writeFile(wb, 'marks_import_template.xlsx')
+    } catch (error) {
+      console.error('Error generating template:', error)
+      toast.error('Error generating template file')
+    }
+  }
+
   const renderMarksCreationForm = () => {
     if (!selectedSubject) return null
 
@@ -807,7 +856,7 @@ const CreateMarks = () => {
         {!viewMode && !selectedSubject.hasMarks && (
           <CCard className="mb-4 border-0">
             <CCardHeader
-              className="d-flex justify-content-between align-items-center cursor-pointer"
+              className="d-flex justify-content-between align-items-center"
               onClick={() => setShowImport(!showImport)}
               style={{ cursor: 'pointer' }}
             >
@@ -830,6 +879,42 @@ const CreateMarks = () => {
               }}
             >
               <CCardBody className="p-4">
+                <div className="mb-4 bg-light p-3 rounded">
+                  <h6 className="mb-3">Import Instructions:</h6>
+                  <ol className="mb-3">
+                    <li>Download the template file using the button below</li>
+                    <li>
+                      Fill in the data following these guidelines:
+                      <ul className="mt-2">
+                        <li>
+                          <strong>Roll No:</strong> Must match student roll numbers exactly
+                        </li>
+                        <li>
+                          <strong>Name:</strong> For reference only, not used during import
+                        </li>
+                        <li>
+                          <strong>Theory/Practical/Assignment Marks:</strong>
+                          <ul>
+                            <li>Enter numeric values between 0-100</li>
+                            <li>Use "AB" or "ABS" for absent students</li>
+                            <li>Leave empty to skip</li>
+                          </ul>
+                        </li>
+                      </ul>
+                    </li>
+                    <li>Save the file and upload using the dropzone below</li>
+                  </ol>
+                  <CButton
+                    color="primary"
+                    variant="outline"
+                    className="d-flex align-items-center gap-2"
+                    onClick={downloadImportTemplate}
+                  >
+                    <CIcon icon={cilCloudDownload} />
+                    Download Import Template
+                  </CButton>
+                </div>
+
                 <div
                   {...getRootProps()}
                   className={`

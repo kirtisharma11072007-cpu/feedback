@@ -55,6 +55,36 @@ export const createAllocation = async (req, res) => {
             });
         }
 
+        // Check for existing allocation
+        const existingQuery = {
+            branch_id: req.body.branch_id,
+            subject_id: req.body.subject_id,
+            register_ids: new mongoose.Types.ObjectId(req.body.register_ids),
+            division_id: req.body.division_id,
+            year_id: req.body.year_id,
+            category: req.body.category,
+            is_deleted: false
+        };
+
+        // Add batch_id to query only if it exists
+        if (req.body.batch_id) {
+            existingQuery.batch_id = new mongoose.Types.ObjectId(req.body.batch_id);
+        } else {
+            existingQuery.batch_id = { $exists: false };
+        }
+
+        const existingAllocation = await Allocation.findOne(existingQuery);
+
+        if (existingAllocation) {
+            return res.status(409).json({
+                message: 'Duplicate allocation found',
+                details: {
+                    field: 'allocation',
+                    error: 'An allocation with these core details already exists'
+                }
+            });
+        }
+
         const metadata = initializeMetadata(req);
 
         // Get subject name from database to ensure consistency
