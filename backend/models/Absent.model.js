@@ -32,10 +32,12 @@ const absentSchema = new Schema({
         sent: { type: Boolean, default: false },
         sentAt: Date,
         error: String,
+        transaction_id: String,
         recipients: [{
             number: String,
             status: { type: String, enum: ['SUCCESS', 'FAILED'] },
-            sentAt: Date
+            sentAt: Date,
+            transaction_id: String
         }]
     }
 });

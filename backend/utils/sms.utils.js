@@ -9,9 +9,9 @@ const SMS_CONFIG = {
   SENDER_ID: 'KANBRO',
   TIMEOUT: 30000, // 30 seconds
   RETRY_ATTEMPTS: 3,
-  RETRY_DELAY: 5000, // 5 seconds
+  RETRY_DELAY: 1000, // Reduced to 1 second
   BATCH_SIZE: 1, // Process one at a time
-  BATCH_DELAY: 5000 // 5 seconds between batches
+  BATCH_DELAY: 500 // Reduced to 500ms between batches
 };
 
 const recentlySentMessages = new Map();
@@ -216,10 +216,10 @@ export const sendSMSBatch = async (recipients) => {
         });
       }
 
-      // Add delay between messages
+      // Reduced delay between messages
       if (i < recipients.length - 1) {
         console.log(`Waiting ${SMS_CONFIG.BATCH_DELAY}ms before next message...`);
-        await new Promise(resolve => setTimeout(resolve, SMS_CONFIG.BATCH_DELAY));
+        await sleep(SMS_CONFIG.BATCH_DELAY);
       }
 
     } catch (error) {

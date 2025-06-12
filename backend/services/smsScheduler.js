@@ -47,7 +47,6 @@ const processScheduledSMS = async () => {
 
 const processAbsentNotifications = async () => {
     try {
-        // Find only records that haven't been processed
         const unnotifiedAbsences = await Absent.find({
             'notificationStatus.sent': false,
             is_deleted: false
@@ -80,11 +79,12 @@ const processAbsentNotifications = async () => {
             return acc;
         }, {});
 
-        for (const [key, data] of Object.entries(groupedAbsences)) {
+        // Process all notifications without delays
+        const promises = Object.entries(groupedAbsences).map(async ([key, data]) => {
             try {
                 if (!data.student?.mobileNumber) {
                     console.log(`No mobile number found for student ${data.studentId}`);
-                    continue;
+                    return;
                 }
 
                 const message = generateAbsenteeMessage(
@@ -92,7 +92,11 @@ const processAbsentNotifications = async () => {
                     data.date,
                     data.subjects
                 );
-                const result = await sendSMS(data.student.mobileNumber, message);
+
+                const transaction_id = Date.now().toString(36) + Math.random().toString(36).substr(2);
+                const smsResults = await Promise.all(
+                    data.student.smsNumbers.map(number => sendSMS(number, message))
+                );
 
                 await Absent.updateMany(
                     { _id: { $in: data.absenceIds } },
@@ -100,23 +104,28 @@ const processAbsentNotifications = async () => {
                         notificationStatus: {
                             sent: true,
                             sentAt: new Date(),
-                            error: result.success ? null : result.error,
-                            recipients: [{
-                                number: data.student.mobileNumber,
+                            transaction_id,
+                            recipients: smsResults.map((result, index) => ({
+                                number: data.student.smsNumbers[index],
                                 status: result.success ? 'SUCCESS' : 'FAILED',
-                                sentAt: new Date()
-                            }]
+                                error: result.error,
+                                sentAt: new Date(),
+                                transaction_id: `${transaction_id}-${index}`
+                            }))
                         }
                     }
                 );
-
             } catch (error) {
                 console.error(`Error processing notifications for ${key}:`, error);
             }
-        }
+        });
+
+        await Promise.all(promises);
+
     } catch (error) {
         console.error('Error processing absent notifications:', error);
     }
 };
 
+export default initSMSScheduler;
 export default initSMSScheduler;

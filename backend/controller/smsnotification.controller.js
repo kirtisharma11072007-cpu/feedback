@@ -55,19 +55,40 @@ export const sendAbsenteesSMS = async (req, res) => {
                     absentData.subjects
                 );
 
-                const numbers = [
-                    absentData.mobileNumber,
-                    absentData.fatherNumber,
-                    absentData.motherNumber
-                ].filter(num => num && num.length >= 10);
+                // Use only smsNumbers array for notifications
+                const numbers = absentData.smsNumbers || [];
 
                 if (numbers.length === 0) {
-                    errors.push({ studentId, error: 'No valid contact numbers found' });
+                    errors.push({ studentId, error: 'No SMS numbers found' });
                     continue;
                 }
 
                 const smsResults = await Promise.all(
                     numbers.map(number => sendSMS(number, message))
+                );
+
+                const transaction_id = Date.now().toString(36) + Math.random().toString(36).substr(2);
+
+                // Update notification status with all recipients
+                await Absent.updateMany(
+                    {
+                        student_id: studentId,
+                        date: { $gte: today, $lt: tomorrow }
+                    },
+                    {
+                        notificationStatus: {
+                            sent: true,
+                            sentAt: new Date(),
+                            transaction_id,
+                            recipients: numbers.map((number, index) => ({
+                                number,
+                                status: smsResults[index].success ? 'SUCCESS' : 'FAILED',
+                                error: smsResults[index].error,
+                                sentAt: new Date(),
+                                transaction_id: `${transaction_id}-${index}`
+                            }))
+                        }
+                    }
                 );
 
                 results.push({
@@ -111,24 +132,21 @@ export const getTodayAbsentees = async (req, res) => {
             date: { $gte: today, $lt: tomorrow },
             is_deleted: false,
             is_disabled: false,
-            'notificationStatus.sent': { $ne: true } // Only get records not yet notified
+            'notificationStatus.sent': { $ne: true }
         })
-        .populate('student_id', 'fullName mobileNumber fatherNumber motherNumber')
+        .populate('student_id', 'fullName smsNumbers') // Changed to include smsNumbers
         .populate('subject_id', 'name subjects_abbr')
         .populate('year_id', 'name')
         .populate('division_id', 'name')
         .lean();
 
-        // Group by student
         const groupedByStudent = absentRecords.reduce((acc, record) => {
             const key = record.student_id?._id.toString();
             if (!acc[key]) {
                 acc[key] = {
                     studentId: record.student_id?._id,
                     studentName: record.student_id?.fullName || 'Unknown Student',
-                    mobileNumber: record.student_id?.mobileNumber,
-                    fatherNumber: record.student_id?.fatherNumber,
-                    motherNumber: record.student_id?.motherNumber,
+                    smsNumbers: record.student_id?.smsNumbers || [], // Changed to use smsNumbers
                     class: record.year_id?.name,
                     division: record.division_id?.name,
                     date: record.date,
@@ -137,16 +155,16 @@ export const getTodayAbsentees = async (req, res) => {
             }
             acc[key].subjects.push({
                 name: record.subject_id?.name || 'Unknown Subject',
-                subjects_abbr: record.subject_id?.subjects_abbr || record.subject_id?.name, // Using subjects_abbr
+                subjects_abbr: record.subject_id?.subjects_abbr || record.subject_id?.name,
                 time: `${record.startTime?.hours || 0}:${record.startTime?.minutes || 0}-${record.endTime?.hours || 0}:${record.endTime?.minutes || 0}`
             });
             return acc;
         }, {});
 
-        // Update batch processing logic
+        // Update batch processing logic for multiple SMS numbers
         const smsQueue = [];
         for (const studentData of Object.values(groupedByStudent)) {
-            if (!studentData.mobileNumber || studentData.subjects.length === 0) continue;
+            if (!studentData.smsNumbers?.length || studentData.subjects.length === 0) continue;
 
             const uniqueSubjects = [...new Set(studentData.subjects.map(s => s.subjects_abbr || s.name))];
             const message = generateAbsenteeMessage(
@@ -155,41 +173,58 @@ export const getTodayAbsentees = async (req, res) => {
                 uniqueSubjects.join(', ')
             );
 
-            smsQueue.push({
-                studentId: studentData.studentId,
-                mobileNumber: studentData.mobileNumber,
-                content: message
-            });
+            // Add each SMS number to the queue
+            for (const smsNumber of studentData.smsNumbers) {
+                smsQueue.push({
+                    studentId: studentData.studentId,
+                    mobileNumber: smsNumber,
+                    content: message
+                });
+            }
         }
 
         console.log(`Processing ${smsQueue.length} SMS messages...`);
         const { results, errors } = await sendSMSBatch(smsQueue);
 
-        // Process successful SMS results
-        const successfulSends = results.filter(result => result.success);
-        if (successfulSends.length > 0) {
-            const updatePromises = successfulSends.map(async (result) => {
-                await Absent.updateMany(
-                    {
-                        student_id: result.studentId,
-                        date: { $gte: today, $lt: tomorrow }
-                    },
-                    {
-                        $set: {
-                            'notificationStatus.sent': true,
-                            'notificationStatus.sentAt': new Date(),
-                            'notificationStatus.recipients': [{
-                                number: result.mobileNumber,
-                                status: 'SUCCESS',
-                                sentAt: new Date()
-                            }]
-                        }
-                    }
-                );
-            });
+        // Group results by studentId to handle multiple numbers per student
+        const groupedResults = results.reduce((acc, result) => {
+            if (!acc[result.studentId]) {
+                acc[result.studentId] = [];
+            }
+            acc[result.studentId].push(result);
+            return acc;
+        }, {});
 
-            await Promise.all(updatePromises);
-        }
+        // Process successful SMS results
+        const updatePromises = Object.entries(groupedResults).map(async ([studentId, studentResults]) => {
+            const transaction_id = Date.now().toString(36) + Math.random().toString(36).substr(2);
+            
+            // Create recipients array from all SMS results for this student
+            const recipients = studentResults.map(result => ({
+                number: result.mobileNumber,
+                status: result.success ? 'SUCCESS' : 'FAILED',
+                error: result.error,
+                sentAt: new Date(),
+                transaction_id: `${transaction_id}-${result.mobileNumber}`
+            }));
+
+            await Absent.updateMany(
+                {
+                    student_id: studentId,
+                    date: { $gte: today, $lt: tomorrow }
+                },
+                {
+                    $set: {
+                        'notificationStatus.sent': true,
+                        'notificationStatus.sentAt': new Date(),
+                        'notificationStatus.transaction_id': transaction_id,
+                        'notificationStatus.recipients': recipients
+                    }
+                }
+            );
+        });
+
+        await Promise.all(updatePromises);
 
         res.json({
             totalAbsentees: Object.keys(groupedByStudent).length,
@@ -223,8 +258,8 @@ const getTodayAbsenteesData = async (studentId) => {
         },
         is_deleted: false
     })
-    .populate('student_id', 'fullName mobileNumber fatherNumber motherNumber')
-    .populate('subject_id', 'name subjects_abbr')  // Changed to include subjects_abbr
+    .populate('student_id', 'fullName smsNumbers')
+    .populate('subject_id', 'name subjects_abbr')
     .lean();
 
     if (absentRecords.length === 0) return null;
@@ -232,13 +267,11 @@ const getTodayAbsenteesData = async (studentId) => {
     const firstRecord = absentRecords[0];
     return {
         studentName: firstRecord.student_id?.fullName,
-        mobileNumber: firstRecord.student_id?.mobileNumber,
-        fatherNumber: firstRecord.student_id?.fatherNumber,
-        motherNumber: firstRecord.student_id?.motherNumber,
+        smsNumbers: firstRecord.student_id?.smsNumbers || [],
         date: firstRecord.date,
         subjects: absentRecords.map(record => ({
             name: record.subject_id?.name,
-            subjects_abbr: record.subject_id?.subjects_abbr || record.subject_id?.name  // Using subjects_abbr
+            subjects_abbr: record.subject_id?.subjects_abbr || record.subject_id?.name
         }))
     };
 };
