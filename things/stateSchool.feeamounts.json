@@ -1,0 +1,5383 @@
+[{
+  "_id": {
+    "$oid": "680749127902f539a0a87751"
+  },
+  "code": "Old1-Monthly Fee",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557edb242dfd10ef7922b"
+    },
+    {
+      "$oid": "67d557e4b242dfd10ef79219"
+    }
+  ],
+  "fee_head": {
+    "$oid": "6807128bc114ddcdc7865618"
+  },
+  "sub_head": {
+    "$oid": "6807128bc114ddcdc7865619"
+  },
+  "sub_head_name": "Monthly Fee",
+  "base_amount": 900,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 13:38:47 IST"
+    },
+    "last_updated": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "30-04-2025 13:15:23 IST"
+    }
+  },
+  "__v": 5
+},
+{
+  "_id": {
+    "$oid": "680749127902f539a0a87753"
+  },
+  "code": "Old1-Annual Fee",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557edb242dfd10ef7922b"
+    },
+    {
+      "$oid": "67d557e4b242dfd10ef79219"
+    }
+  ],
+  "fee_head": {
+    "$oid": "6807128bc114ddcdc7865618"
+  },
+  "sub_head": {
+    "$oid": "6807128bc114ddcdc786561a"
+  },
+  "sub_head_name": "Annual Fee",
+  "base_amount": 0,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 13:38:47 IST"
+    },
+    "last_updated": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "30-04-2025 13:15:23 IST"
+    }
+  },
+  "__v": 5
+},
+{
+  "_id": {
+    "$oid": "680749297902f539a0a87889"
+  },
+  "code": "Old1-Monthly Fee",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557edb242dfd10ef7922b"
+    },
+    {
+      "$oid": "67d557e4b242dfd10ef79219"
+    }
+  ],
+  "fee_head": {
+    "$oid": "6807128bc114ddcdc7865618"
+  },
+  "sub_head": {
+    "$oid": "6807128bc114ddcdc7865619"
+  },
+  "sub_head_name": "Monthly Fee",
+  "base_amount": 900,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 13:38:47 IST"
+    },
+    "last_updated": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "30-04-2025 13:15:23 IST"
+    }
+  },
+  "__v": 4
+},
+{
+  "_id": {
+    "$oid": "680749297902f539a0a8788b"
+  },
+  "code": "Old1-Annual Fee",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557edb242dfd10ef7922b"
+    },
+    {
+      "$oid": "67d557e4b242dfd10ef79219"
+    }
+  ],
+  "fee_head": {
+    "$oid": "6807128bc114ddcdc7865618"
+  },
+  "sub_head": {
+    "$oid": "6807128bc114ddcdc786561a"
+  },
+  "sub_head_name": "Annual Fee",
+  "base_amount": 0,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 13:38:47 IST"
+    },
+    "last_updated": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "30-04-2025 13:15:23 IST"
+    }
+  },
+  "__v": 4
+},
+{
+  "_id": {
+    "$oid": "68074e8fdbf4de649fb15016"
+  },
+  "code": "Old-Monthly Fee",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557dfb242dfd10ef79215"
+    }
+  ],
+  "fee_head": {
+    "$oid": "6807128bc114ddcdc7865618"
+  },
+  "sub_head": {
+    "$oid": "6807128bc114ddcdc7865619"
+  },
+  "sub_head_name": "Monthly Fee",
+  "base_amount": 11,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 13:38:47 IST"
+    },
+    "last_updated": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "29-04-2025 15:15:17 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "68074e8fdbf4de649fb15018"
+  },
+  "code": "Old-Annual Fee",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557dfb242dfd10ef79215"
+    }
+  ],
+  "fee_head": {
+    "$oid": "6807128bc114ddcdc7865618"
+  },
+  "sub_head": {
+    "$oid": "6807128bc114ddcdc786561a"
+  },
+  "sub_head_name": "Annual Fee",
+  "base_amount": 11,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 13:38:47 IST"
+    },
+    "last_updated": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "29-04-2025 15:15:17 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0728"
+  },
+  "code": "Old-Kambiahanapalya",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7a2"
+  },
+  "sub_head_name": "Kambiahanapalya",
+  "base_amount": 16500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c072a"
+  },
+  "code": "Old-Ragadevanahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7a3"
+  },
+  "sub_head_name": "Ragadevanahalli",
+  "base_amount": 19500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c072c"
+  },
+  "code": "Old-Talavaranahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7a4"
+  },
+  "sub_head_name": "Talavaranahalli",
+  "base_amount": 19500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c072e"
+  },
+  "code": "Old-Hampalapura",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7a5"
+  },
+  "sub_head_name": "Hampalapura",
+  "base_amount": 17500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0730"
+  },
+  "code": "Old-Angarekhanahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7a6"
+  },
+  "sub_head_name": "Angarekhanahalli",
+  "base_amount": 17500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0732"
+  },
+  "code": "Old-Sampige",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7a7"
+  },
+  "sub_head_name": "Sampige",
+  "base_amount": 16000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0737"
+  },
+  "code": "Old-Sampige (Railway Station)",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7a8"
+  },
+  "sub_head_name": "Sampige (Railway Station)",
+  "base_amount": 16500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c073a"
+  },
+  "code": "Old-Vadavanaghatta",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7a9"
+  },
+  "sub_head_name": "Vadavanaghatta",
+  "base_amount": 18500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c073e"
+  },
+  "code": "Old-Manchihalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7aa"
+  },
+  "sub_head_name": "Manchihalli",
+  "base_amount": 17500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0740"
+  },
+  "code": "Old-Yalladabagi",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7ab"
+  },
+  "sub_head_name": "Yalladabagi",
+  "base_amount": 19500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0742"
+  },
+  "code": "Old-Mallasandra",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7ac"
+  },
+  "sub_head_name": "Mallasandra",
+  "base_amount": 15000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0744"
+  },
+  "code": "Old-Janakadevanahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7ad"
+  },
+  "sub_head_name": "Janakadevanahalli",
+  "base_amount": 14500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c074a"
+  },
+  "code": "Old-Sunkapura",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7ae"
+  },
+  "sub_head_name": "Sunkapura",
+  "base_amount": 14500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c074c"
+  },
+  "code": "Old-Attikatte",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7af"
+  },
+  "sub_head_name": "Attikatte",
+  "base_amount": 14000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c074e"
+  },
+  "code": "Old-Singonahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7b0"
+  },
+  "sub_head_name": "Singonahalli",
+  "base_amount": 12500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0752"
+  },
+  "code": "Old-Tippur",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7b1"
+  },
+  "sub_head_name": "Tippur",
+  "base_amount": 13000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0754"
+  },
+  "code": "Old-Tippur Palya",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7b2"
+  },
+  "sub_head_name": "Tippur Palya",
+  "base_amount": 13300,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0756"
+  },
+  "code": "Old-Ammanaghatta",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7b3"
+  },
+  "sub_head_name": "Ammanaghatta",
+  "base_amount": 12500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c075b"
+  },
+  "code": "Old-Channashettihalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7b4"
+  },
+  "sub_head_name": "Channashettihalli",
+  "base_amount": 13000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c075d"
+  },
+  "code": "Old-Siddapura",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7b5"
+  },
+  "sub_head_name": "Siddapura",
+  "base_amount": 20500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0762"
+  },
+  "code": "Old-Gubbi (Town)",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7b6"
+  },
+  "sub_head_name": "Gubbi (Town)",
+  "base_amount": 11100,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0764"
+  },
+  "code": "Old-Herur",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7b7"
+  },
+  "sub_head_name": "Herur",
+  "base_amount": 9500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0766"
+  },
+  "code": "Old-Singasandra",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7b8"
+  },
+  "sub_head_name": "Singasandra",
+  "base_amount": 15000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0768"
+  },
+  "code": "Old-Chowkonahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7b9"
+  },
+  "sub_head_name": "Chowkonahalli",
+  "base_amount": 15500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c076c"
+  },
+  "code": "Old-Aremaranahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7ba"
+  },
+  "sub_head_name": "Aremaranahalli",
+  "base_amount": 12500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0771"
+  },
+  "code": "Old-Servegaranapalya",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7bb"
+  },
+  "sub_head_name": "Servegaranapalya",
+  "base_amount": 14500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0773"
+  },
+  "code": "Old-Kallipalya",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7bc"
+  },
+  "sub_head_name": "Kallipalya",
+  "base_amount": 14500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0775"
+  },
+  "code": "Old-Gubbi (Anjanayya Temple)",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7bd"
+  },
+  "sub_head_name": "Gubbi (Anjanayya Temple)",
+  "base_amount": 12000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0778"
+  },
+  "code": "Old-Bittagondanahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7be"
+  },
+  "sub_head_name": "Bittagondanahalli",
+  "base_amount": 19500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c077b"
+  },
+  "code": "Old-Neelegowdana Palya Gate",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7bf"
+  },
+  "sub_head_name": "Neelegowdana Palya Gate",
+  "base_amount": 17500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c077f"
+  },
+  "code": "Old-C S Pura",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7c0"
+  },
+  "sub_head_name": "C S Pura",
+  "base_amount": 17500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0781"
+  },
+  "code": "Old-Doddaguni",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7c1"
+  },
+  "sub_head_name": "Doddaguni",
+  "base_amount": 14500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0785"
+  },
+  "code": "Old-Hindiskere",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7c2"
+  },
+  "sub_head_name": "Hindiskere",
+  "base_amount": 17500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0787"
+  },
+  "code": "Old-C Kunnala Gate",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7c3"
+  },
+  "sub_head_name": "C Kunnala Gate",
+  "base_amount": 16500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c078a"
+  },
+  "code": "Old-Mavanahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7c4"
+  },
+  "sub_head_name": "Mavanahalli",
+  "base_amount": 17000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c078e"
+  },
+  "code": "Old-Bettappana Palya",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7c5"
+  },
+  "sub_head_name": "Bettappana Palya",
+  "base_amount": 16500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0790"
+  },
+  "code": "Old-Surgenahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7c6"
+  },
+  "sub_head_name": "Surgenahalli",
+  "base_amount": 16000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0794"
+  },
+  "code": "Old-G Hosahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7c7"
+  },
+  "sub_head_name": "G Hosahalli",
+  "base_amount": 13500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0796"
+  },
+  "code": "Old-G Hosahalli Cross",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7c8"
+  },
+  "sub_head_name": "G Hosahalli Cross",
+  "base_amount": 13500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0799"
+  },
+  "code": "Old-Chikkonahalli Palya Gate",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7c9"
+  },
+  "sub_head_name": "Chikkonahalli Palya Gate",
+  "base_amount": 13000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c079d"
+  },
+  "code": "Old-Hale Gubbi",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7ca"
+  },
+  "sub_head_name": "Hale Gubbi",
+  "base_amount": 14000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c079f"
+  },
+  "code": "Old-Gubbi (Thotadasalu)",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7cb"
+  },
+  "sub_head_name": "Gubbi (Thotadasalu)",
+  "base_amount": 11500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07a3"
+  },
+  "code": "Old-Gubbi (Subhash Nagara)",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7cc"
+  },
+  "sub_head_name": "Gubbi (Subhash Nagara)",
+  "base_amount": 11500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07a5"
+  },
+  "code": "Old-Kallur Cross",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7cd"
+  },
+  "sub_head_name": "Kallur Cross",
+  "base_amount": 18500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07a8"
+  },
+  "code": "Old-K Matthighatta",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7ce"
+  },
+  "sub_head_name": "K Matthighatta",
+  "base_amount": 17500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07ac"
+  },
+  "code": "Old-Peddanahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7cf"
+  },
+  "sub_head_name": "Peddanahalli",
+  "base_amount": 17500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07ae"
+  },
+  "code": "Old-Kadaba",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7d0"
+  },
+  "sub_head_name": "Kadaba",
+  "base_amount": 13500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07b2"
+  },
+  "code": "Old-Kadekodi",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7d1"
+  },
+  "sub_head_name": "Kadekodi",
+  "base_amount": 14500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07b4"
+  },
+  "code": "Old-Yadavanahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7d2"
+  },
+  "sub_head_name": "Yadavanahalli",
+  "base_amount": 15500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07b7"
+  },
+  "code": "Old-K Rampura",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7d3"
+  },
+  "sub_head_name": "K Rampura",
+  "base_amount": 13500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07bb"
+  },
+  "code": "Old-Gangasandra",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7d4"
+  },
+  "sub_head_name": "Gangasandra",
+  "base_amount": 16500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07bd"
+  },
+  "code": "Old-Koppa Gate",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7d5"
+  },
+  "sub_head_name": "Koppa Gate",
+  "base_amount": 16000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07c1"
+  },
+  "code": "Old-Sagasandra",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7d6"
+  },
+  "sub_head_name": "Sagasandra",
+  "base_amount": 14500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07c3"
+  },
+  "code": "Old-Belvatta",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7d7"
+  },
+  "sub_head_name": "Belvatta",
+  "base_amount": 12500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07c6"
+  },
+  "code": "Old-Haranahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7d8"
+  },
+  "sub_head_name": "Haranahalli",
+  "base_amount": 12500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07ca"
+  },
+  "code": "Old-Pura",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7d9"
+  },
+  "sub_head_name": "Pura",
+  "base_amount": 11500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07cc"
+  },
+  "code": "Old-Ammasandra Circle",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7da"
+  },
+  "sub_head_name": "Ammasandra Circle",
+  "base_amount": 20500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07d0"
+  },
+  "code": "Old-Badavana Palya",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7db"
+  },
+  "sub_head_name": "Badavana Palya",
+  "base_amount": 15500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07d2"
+  },
+  "code": "Old-Girenahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7dc"
+  },
+  "sub_head_name": "Girenahalli",
+  "base_amount": 16500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07d5"
+  },
+  "code": "Old-Neralekere",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7dd"
+  },
+  "sub_head_name": "Neralekere",
+  "base_amount": 15500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07d9"
+  },
+  "code": "Old-Manipura",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7de"
+  },
+  "sub_head_name": "Manipura",
+  "base_amount": 13500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07db"
+  },
+  "code": "Old-Hesarahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7df"
+  },
+  "sub_head_name": "Hesarahalli",
+  "base_amount": 13500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07df"
+  },
+  "code": "Old-Devarahatti Gate",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7e0"
+  },
+  "sub_head_name": "Devarahatti Gate",
+  "base_amount": 15000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07e1"
+  },
+  "code": "Old-Alilughatta",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7e1"
+  },
+  "sub_head_name": "Alilughatta",
+  "base_amount": 14500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07e4"
+  },
+  "code": "Old-Gyarehalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7e2"
+  },
+  "sub_head_name": "Gyarehalli",
+  "base_amount": 15000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07e8"
+  },
+  "code": "Old-Bettadahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7e3"
+  },
+  "sub_head_name": "Bettadahalli",
+  "base_amount": 14500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07ea"
+  },
+  "code": "Old-M N Kote",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7e4"
+  },
+  "sub_head_name": "M N Kote",
+  "base_amount": 13500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07ee"
+  },
+  "code": "Old-Mudpura",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7e5"
+  },
+  "sub_head_name": "Mudpura",
+  "base_amount": 13500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07f0"
+  },
+  "code": "Old-Thyagaturu",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7e6"
+  },
+  "sub_head_name": "Thyagaturu",
+  "base_amount": 13000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07f3"
+  },
+  "code": "Old-Bommenahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7e7"
+  },
+  "sub_head_name": "Bommenahalli",
+  "base_amount": 12000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07f7"
+  },
+  "code": "Old-Bagur",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7e8"
+  },
+  "sub_head_name": "Bagur",
+  "base_amount": 9500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07f9"
+  },
+  "code": "Old-Segepalya",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7e9"
+  },
+  "sub_head_name": "Segepalya",
+  "base_amount": 18500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07fd"
+  },
+  "code": "Old-Guddada Palya",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7ea"
+  },
+  "sub_head_name": "Guddada Palya",
+  "base_amount": 18500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c07ff"
+  },
+  "code": "Old-Kondli Cross",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7eb"
+  },
+  "sub_head_name": "Kondli Cross",
+  "base_amount": 16000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0802"
+  },
+  "code": "Old-N Hosahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7ec"
+  },
+  "sub_head_name": "N Hosahalli",
+  "base_amount": 16000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0806"
+  },
+  "code": "Old-Yemmedoddi",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7ed"
+  },
+  "sub_head_name": "Yemmedoddi",
+  "base_amount": 16000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0808"
+  },
+  "code": "Old-Kondli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7ee"
+  },
+  "sub_head_name": "Kondli",
+  "base_amount": 16000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c080c"
+  },
+  "code": "Old-Shivasandra",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7ef"
+  },
+  "sub_head_name": "Shivasandra",
+  "base_amount": 16000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c080e"
+  },
+  "code": "Old-Javaregowdana Palya",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7f0"
+  },
+  "sub_head_name": "Javaregowdana Palya",
+  "base_amount": 13000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fc1e233eaee33c0811"
+  },
+  "code": "Old-Bommarasanahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7f1"
+  },
+  "sub_head_name": "Bommarasanahalli",
+  "base_amount": 14500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0815"
+  },
+  "code": "Old-G Harivesandra",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7f2"
+  },
+  "sub_head_name": "G Harivesandra",
+  "base_amount": 12500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0817"
+  },
+  "code": "Old-Adalagere",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7f3"
+  },
+  "sub_head_name": "Adalagere",
+  "base_amount": 14500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c081b"
+  },
+  "code": "Old-Kundaranahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7f4"
+  },
+  "sub_head_name": "Kundaranahalli",
+  "base_amount": 12500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c081d"
+  },
+  "code": "Old-Sopanahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7f5"
+  },
+  "sub_head_name": "Sopanahalli",
+  "base_amount": 13000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0820"
+  },
+  "code": "Old-Marashettihalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7f6"
+  },
+  "sub_head_name": "Marashettihalli",
+  "base_amount": 14500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0824"
+  },
+  "code": "Old-Bidarehalla Kaval",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7f7"
+  },
+  "sub_head_name": "Bidarehalla Kaval",
+  "base_amount": 12500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0826"
+  },
+  "code": "Old-Sagaranahalli Gate",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7f8"
+  },
+  "sub_head_name": "Sagaranahalli Gate",
+  "base_amount": 12500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c082a"
+  },
+  "code": "Old-Komanahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7f9"
+  },
+  "sub_head_name": "Komanahalli",
+  "base_amount": 14500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c082c"
+  },
+  "code": "Old-Bikkegudda Kaval",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7fa"
+  },
+  "sub_head_name": "Bikkegudda Kaval",
+  "base_amount": 17000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c082f"
+  },
+  "code": "Old-kadepalya",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7fb"
+  },
+  "sub_head_name": "kadepalya",
+  "base_amount": 13000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0833"
+  },
+  "code": "Old-Chikkonahalli Palya",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7fc"
+  },
+  "sub_head_name": "Chikkonahalli Palya",
+  "base_amount": 13000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0835"
+  },
+  "code": "Old-Madenahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7fd"
+  },
+  "sub_head_name": "Madenahalli",
+  "base_amount": 12500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0839"
+  },
+  "code": "Old-Thorehalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7fe"
+  },
+  "sub_head_name": "Thorehalli",
+  "base_amount": 12500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c083b"
+  },
+  "code": "Old-Hodaluru",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd7ff"
+  },
+  "sub_head_name": "Hodaluru",
+  "base_amount": 11000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c083e"
+  },
+  "code": "Old-Badakana Palya",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd800"
+  },
+  "sub_head_name": "Badakana Palya",
+  "base_amount": 14500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0842"
+  },
+  "code": "Old-Kittadakuppe",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd801"
+  },
+  "sub_head_name": "Kittadakuppe",
+  "base_amount": 10500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0844"
+  },
+  "code": "Old-Benachigere",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd802"
+  },
+  "sub_head_name": "Benachigere",
+  "base_amount": 6500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0848"
+  },
+  "code": "Old-D Rampura",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd803"
+  },
+  "sub_head_name": "D Rampura",
+  "base_amount": 14500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c084a"
+  },
+  "code": "Old-B Kodihalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd804"
+  },
+  "sub_head_name": "B Kodihalli",
+  "base_amount": 13500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c084d"
+  },
+  "code": "Old-Sankapura",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd805"
+  },
+  "sub_head_name": "Sankapura",
+  "base_amount": 13500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0851"
+  },
+  "code": "Old-Nandihalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd806"
+  },
+  "sub_head_name": "Nandihalli",
+  "base_amount": 13500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0853"
+  },
+  "code": "Old-Nandihalli Palya",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd807"
+  },
+  "sub_head_name": "Nandihalli Palya",
+  "base_amount": 13500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0857"
+  },
+  "code": "Old-Bandihalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd808"
+  },
+  "sub_head_name": "Bandihalli",
+  "base_amount": 13000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0859"
+  },
+  "code": "Old-Gorajihalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd809"
+  },
+  "sub_head_name": "Gorajihalli",
+  "base_amount": 15500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c085c"
+  },
+  "code": "Old-Karehalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd80a"
+  },
+  "sub_head_name": "Karehalli",
+  "base_amount": 13000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0860"
+  },
+  "code": "Old-Halagondanahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd80b"
+  },
+  "sub_head_name": "Halagondanahalli",
+  "base_amount": 19500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0862"
+  },
+  "code": "Old-Yagachikatte",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd80c"
+  },
+  "sub_head_name": "Yagachikatte",
+  "base_amount": 18500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0866"
+  },
+  "code": "Old-Adagondanahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd80d"
+  },
+  "sub_head_name": "Adagondanahalli",
+  "base_amount": 13500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0868"
+  },
+  "code": "Old-N Mattighatta",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd80e"
+  },
+  "sub_head_name": "N Mattighatta",
+  "base_amount": 6500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c086b"
+  },
+  "code": "Old-Karegowdanahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd80f"
+  },
+  "sub_head_name": "Karegowdanahalli",
+  "base_amount": 14000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c086f"
+  },
+  "code": "Old-Muganahunase",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd810"
+  },
+  "sub_head_name": "Muganahunase",
+  "base_amount": 15500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0871"
+  },
+  "code": "Old-Idakanahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd811"
+  },
+  "sub_head_name": "Idakanahalli",
+  "base_amount": 13500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0875"
+  },
+  "code": "Old-Somalapura",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd812"
+  },
+  "sub_head_name": "Somalapura",
+  "base_amount": 14500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0877"
+  },
+  "code": "Old-Uddehosakere",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd813"
+  },
+  "sub_head_name": "Uddehosakere",
+  "base_amount": 13000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c087a"
+  },
+  "code": "Old-Kodinagenahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd814"
+  },
+  "sub_head_name": "Kodinagenahalli",
+  "base_amount": 14500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c087e"
+  },
+  "code": "Old-N Rampura",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd815"
+  },
+  "sub_head_name": "N Rampura",
+  "base_amount": 14000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0880"
+  },
+  "code": "Old-Madanaghatta",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd816"
+  },
+  "sub_head_name": "Madanaghatta",
+  "base_amount": 12500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0884"
+  },
+  "code": "Old-Gollahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd817"
+  },
+  "sub_head_name": "Gollahalli",
+  "base_amount": 12500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0886"
+  },
+  "code": "Old-Islampura",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd818"
+  },
+  "sub_head_name": "Islampura",
+  "base_amount": 11000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0889"
+  },
+  "code": "Old-Islampura Petrol Bunk",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd819"
+  },
+  "sub_head_name": "Islampura Petrol Bunk",
+  "base_amount": 10500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c088d"
+  },
+  "code": "Old-Thotasagara",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd81a"
+  },
+  "sub_head_name": "Thotasagara",
+  "base_amount": 14500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c088f"
+  },
+  "code": "Old-Musakondli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd81b"
+  },
+  "sub_head_name": "Musakondli",
+  "base_amount": 16500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0893"
+  },
+  "code": "Old-Kakkenahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd81c"
+  },
+  "sub_head_name": "Kakkenahalli",
+  "base_amount": 14000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0895"
+  },
+  "code": "Old-Naduvalapalya",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd81d"
+  },
+  "sub_head_name": "Naduvalapalya",
+  "base_amount": 13000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c0898"
+  },
+  "code": "Old-M H Patna",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd81e"
+  },
+  "sub_head_name": "M H Patna",
+  "base_amount": 13500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c089c"
+  },
+  "code": "Old-N Mathighatta",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd81f"
+  },
+  "sub_head_name": "N Mathighatta",
+  "base_amount": 6500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c089e"
+  },
+  "code": "Old-Sigehalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd820"
+  },
+  "sub_head_name": "Sigehalli",
+  "base_amount": 15000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c08a2"
+  },
+  "code": "Old-Galaga gate",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd821"
+  },
+  "sub_head_name": "Galaga gate",
+  "base_amount": 18000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c08a4"
+  },
+  "code": "Old-K S Palya",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd822"
+  },
+  "sub_head_name": "K S Palya",
+  "base_amount": 12500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c08a7"
+  },
+  "code": "Old-Byadagere",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd823"
+  },
+  "sub_head_name": "Byadagere",
+  "base_amount": 13000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c08ab"
+  },
+  "code": "Old-Habbathanahalli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd824"
+  },
+  "sub_head_name": "Habbathanahalli",
+  "base_amount": 16500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c08ad"
+  },
+  "code": "Old-Oorukere Palya",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd825"
+  },
+  "sub_head_name": "Oorukere Palya",
+  "base_amount": 14000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c08b1"
+  },
+  "code": "Old-Basavapattana",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd826"
+  },
+  "sub_head_name": "Basavapattana",
+  "base_amount": 15500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c08b3"
+  },
+  "code": "Old-Chakovallipalya",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd827"
+  },
+  "sub_head_name": "Chakovallipalya",
+  "base_amount": 17000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c08b6"
+  },
+  "code": "Old-Dandinashivara",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd828"
+  },
+  "sub_head_name": "Dandinashivara",
+  "base_amount": 20500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c08ba"
+  },
+  "code": "Old-Maratammana Halli",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd829"
+  },
+  "sub_head_name": "Maratammana Halli",
+  "base_amount": 17500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c08bc"
+  },
+  "code": "Old-Mattikere",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd82a"
+  },
+  "sub_head_name": "Mattikere",
+  "base_amount": 15500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c08c0"
+  },
+  "code": "Old-Yallapura",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd82b"
+  },
+  "sub_head_name": "Yallapura",
+  "base_amount": 13000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c08c2"
+  },
+  "code": "Old-Nittur",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd82c"
+  },
+  "sub_head_name": "Nittur",
+  "base_amount": 11000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c08c5"
+  },
+  "code": "Old-Nittur Railway Station",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd82d"
+  },
+  "sub_head_name": "Nittur Railway Station",
+  "base_amount": 11500,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "680788fd1e233eaee33c08c7"
+  },
+  "code": "Old-Janata Mane (Chikkonahalli Cross)",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "680619034d0fd593b27fd7a1"
+  },
+  "sub_head": {
+    "$oid": "680619034d0fd593b27fd82e"
+  },
+  "sub_head_name": "Janata Mane (Chikkonahalli Cross)",
+  "base_amount": 14000,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 17:48:05 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6807c158e829030a2a7048d8"
+  },
+  "code": "SPORTS-Infrastructure",
+  "academic_year": "2029-2030",
+  "class_applicable": [
+    {
+      "$oid": "67d557dfb242dfd10ef79215"
+    },
+    {
+      "$oid": "67d557e2b242dfd10ef79217"
+    }
+  ],
+  "fee_head": {
+    "$oid": "6807128bc114ddcdc786561d"
+  },
+  "sub_head": {
+    "$oid": "6807128bc114ddcdc786561e"
+  },
+  "sub_head_name": "Infrastructure",
+  "base_amount": 0,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 21:48:32 IST"
+    },
+    "last_updated": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "22-04-2025 21:53:35 IST"
+    }
+  },
+  "__v": 3
+},
+{
+  "_id": {
+    "$oid": "68109d5299cc7ade61ecd1e5"
+  },
+  "code": "New-jebnjbejhn",
+  "academic_year": "2028-2029",
+  "class_applicable": [
+    {
+      "$oid": "67d557ecb242dfd10ef79229"
+    },
+    {
+      "$oid": "67d557f2b242dfd10ef79233"
+    },
+    {
+      "$oid": "67d557edb242dfd10ef7922b"
+    }
+  ],
+  "fee_head": {
+    "$oid": "68109d4299cc7ade61ecd0b0"
+  },
+  "sub_head": {
+    "$oid": "68109d4299cc7ade61ecd0b1"
+  },
+  "sub_head_name": "jebnjbejhn",
+  "base_amount": 210,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "29-04-2025 15:05:14 IST"
+    },
+    "last_updated": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "30-04-2025 09:59:40 IST"
+    }
+  },
+  "__v": 3
+},
+{
+  "_id": {
+    "$oid": "68109d5299cc7ade61ecd1e7"
+  },
+  "code": "New-nfrj",
+  "academic_year": "2028-2029",
+  "class_applicable": [
+    {
+      "$oid": "67d557ecb242dfd10ef79229"
+    },
+    {
+      "$oid": "67d557f2b242dfd10ef79233"
+    },
+    {
+      "$oid": "67d557edb242dfd10ef7922b"
+    }
+  ],
+  "fee_head": {
+    "$oid": "68109d4299cc7ade61ecd0b0"
+  },
+  "sub_head": {
+    "$oid": "68109d4299cc7ade61ecd0b2"
+  },
+  "sub_head_name": "nfrj",
+  "base_amount": 12,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "29-04-2025 15:05:14 IST"
+    },
+    "last_updated": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "30-04-2025 09:59:40 IST"
+    }
+  },
+  "__v": 3
+},
+{
+  "_id": {
+    "$oid": "68109db399cc7ade61ecd899"
+  },
+  "code": "Old-mjkdmkwm",
+  "academic_year": "2029-2030",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "68109d7e99cc7ade61ecd4ec"
+  },
+  "sub_head": {
+    "$oid": "68109d7e99cc7ade61ecd4ed"
+  },
+  "sub_head_name": "mjkdmkwm",
+  "base_amount": 21,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "29-04-2025 15:06:51 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "68109db399cc7ade61ecd89b"
+  },
+  "code": "Old-ejmjk",
+  "academic_year": "2029-2030",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "68109d7e99cc7ade61ecd4ec"
+  },
+  "sub_head": {
+    "$oid": "68109d7e99cc7ade61ecd4ee"
+  },
+  "sub_head_name": "ejmjk",
+  "base_amount": 12,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "29-04-2025 15:06:51 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "68109ddc99cc7ade61ecdb8d"
+  },
+  "code": "Old-jebnjbejhn",
+  "academic_year": "2029-2030",
+  "class_applicable": [
+    {
+      "$oid": "67d557ecb242dfd10ef79229"
+    }
+  ],
+  "fee_head": {
+    "$oid": "68109d4299cc7ade61ecd0b0"
+  },
+  "sub_head": {
+    "$oid": "68109d4299cc7ade61ecd0b1"
+  },
+  "sub_head_name": "jebnjbejhn",
+  "base_amount": 2100,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "29-04-2025 15:07:32 IST"
+    },
+    "last_updated": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "30-04-2025 15:07:40 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "68109ddc99cc7ade61ecdb8f"
+  },
+  "code": "Old-nfrj",
+  "academic_year": "2029-2030",
+  "class_applicable": [
+    {
+      "$oid": "67d557ecb242dfd10ef79229"
+    }
+  ],
+  "fee_head": {
+    "$oid": "68109d4299cc7ade61ecd0b0"
+  },
+  "sub_head": {
+    "$oid": "68109d4299cc7ade61ecd0b2"
+  },
+  "sub_head_name": "nfrj",
+  "base_amount": 0,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "29-04-2025 15:07:32 IST"
+    },
+    "last_updated": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "30-04-2025 15:07:40 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6810a238a32c3c5313b7284f"
+  },
+  "code": "Old-kjnkjfen",
+  "academic_year": "2029-2030",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "6810a226a32c3c5313b72707"
+  },
+  "sub_head": {
+    "$oid": "6810a226a32c3c5313b72708"
+  },
+  "sub_head_name": "kjnkjfen",
+  "base_amount": 11,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "29-04-2025 15:26:08 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6810a238a32c3c5313b72851"
+  },
+  "code": "Old-KNfjn",
+  "academic_year": "2029-2030",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "6810a226a32c3c5313b72707"
+  },
+  "sub_head": {
+    "$oid": "6810a226a32c3c5313b72709"
+  },
+  "sub_head_name": "KNfjn",
+  "base_amount": 11,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "29-04-2025 15:26:08 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6810a238a32c3c5313b72853"
+  },
+  "code": "Old-nfjenj",
+  "academic_year": "2029-2030",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "6810a226a32c3c5313b72707"
+  },
+  "sub_head": {
+    "$oid": "6810a226a32c3c5313b7270a"
+  },
+  "sub_head_name": "nfjenj",
+  "base_amount": 1,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "29-04-2025 15:26:08 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6810a238a32c3c5313b72855"
+  },
+  "code": "Old-nijefnue",
+  "academic_year": "2029-2030",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "6810a226a32c3c5313b72707"
+  },
+  "sub_head": {
+    "$oid": "6810a226a32c3c5313b7270b"
+  },
+  "sub_head_name": "nijefnue",
+  "base_amount": 12,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "29-04-2025 15:26:08 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "6810a238a32c3c5313b72857"
+  },
+  "code": "Old-rnj4ne",
+  "academic_year": "2029-2030",
+  "class_applicable": [
+    {
+      "$oid": "67d557e6b242dfd10ef7921d"
+    }
+  ],
+  "fee_head": {
+    "$oid": "6810a226a32c3c5313b72707"
+  },
+  "sub_head": {
+    "$oid": "6810a226a32c3c5313b7270c"
+  },
+  "sub_head_name": "rnj4ne",
+  "base_amount": 1,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "29-04-2025 15:26:08 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "68123594dfc67ccaead1311a"
+  },
+  "code": "NJn-kmkjdmjk",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557dfb242dfd10ef79215"
+    }
+  ],
+  "fee_head": {
+    "$oid": "68123586dfc67ccaead12fd7"
+  },
+  "sub_head": {
+    "$oid": "68123586dfc67ccaead12fd8"
+  },
+  "sub_head_name": "kmkjdmjk",
+  "base_amount": 0,
+  "categories": [],
+  "is_disabled": true,
+  "is_deleted": true,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "30-04-2025 20:16:04 IST"
+    },
+    "last_updated": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "30-04-2025 20:16:04 IST"
+    }
+  },
+  "__v": 0
+},
+{
+  "_id": {
+    "$oid": "681237cf82ae7a3400353170"
+  },
+  "code": "JR-minin",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e2b242dfd10ef79217"
+    },
+    {
+      "$oid": "67d557dfb242dfd10ef79215"
+    }
+  ],
+  "fee_head": {
+    "$oid": "681237bb82ae7a340035302c"
+  },
+  "sub_head": {
+    "$oid": "681237bb82ae7a340035302d"
+  },
+  "sub_head_name": "minin",
+  "base_amount": 10,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "30-04-2025 20:16:39 IST"
+    },
+    "last_updated": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36 Edg/136.0.0.0",
+      "datetime": "14-05-2025 14:18:29 IST"
+    }
+  },
+  "__v": 1
+},
+{
+  "_id": {
+    "$oid": "681237cf82ae7a3400353173"
+  },
+  "code": "JR-Nnjn",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e2b242dfd10ef79217"
+    },
+    {
+      "$oid": "67d557dfb242dfd10ef79215"
+    }
+  ],
+  "fee_head": {
+    "$oid": "681237bb82ae7a340035302c"
+  },
+  "sub_head": {
+    "$oid": "681237bb82ae7a340035302e"
+  },
+  "sub_head_name": "Nnjn",
+  "base_amount": 10,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "30-04-2025 20:16:39 IST"
+    },
+    "last_updated": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36 Edg/136.0.0.0",
+      "datetime": "14-05-2025 14:18:29 IST"
+    }
+  },
+  "__v": 1
+},
+{
+  "_id": {
+    "$oid": "68123973e101966f394e4e35"
+  },
+  "code": "JR-minin",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e2b242dfd10ef79217"
+    },
+    {
+      "$oid": "67d557dfb242dfd10ef79215"
+    }
+  ],
+  "fee_head": {
+    "$oid": "681237bb82ae7a340035302c"
+  },
+  "sub_head": {
+    "$oid": "681237bb82ae7a340035302d"
+  },
+  "sub_head_name": "minin",
+  "base_amount": 10,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "30-04-2025 20:23:39 IST"
+    },
+    "last_updated": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36 Edg/136.0.0.0",
+      "datetime": "14-05-2025 14:18:29 IST"
+    }
+  },
+  "__v": 2
+},
+{
+  "_id": {
+    "$oid": "68123973e101966f394e4e37"
+  },
+  "code": "JR-Nnjn",
+  "academic_year": "2025-2026",
+  "class_applicable": [
+    {
+      "$oid": "67d557e2b242dfd10ef79217"
+    },
+    {
+      "$oid": "67d557dfb242dfd10ef79215"
+    }
+  ],
+  "fee_head": {
+    "$oid": "681237bb82ae7a340035302c"
+  },
+  "sub_head": {
+    "$oid": "681237bb82ae7a340035302e"
+  },
+  "sub_head_name": "Nnjn",
+  "base_amount": 10,
+  "categories": [],
+  "is_disabled": false,
+  "is_deleted": false,
+  "metadata": {
+    "created": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0",
+      "datetime": "30-04-2025 20:23:39 IST"
+    },
+    "last_updated": {
+      "user_id": "67b2cbdacebd5a26d9c03909",
+      "ip": "127.0.0.1",
+      "browser_name": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36 Edg/136.0.0.0",
+      "datetime": "14-05-2025 14:18:29 IST"
+    }
+  },
+  "__v": 2
+}]
